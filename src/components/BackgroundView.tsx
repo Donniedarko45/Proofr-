@@ -69,7 +69,7 @@ function EditableChipGroup({
   };
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
           {label}
@@ -78,23 +78,23 @@ function EditableChipGroup({
           {items.length}
         </span>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex max-w-full flex-wrap gap-1.5">
         {items.map((item, idx) => (
           <span
             key={`${item}-${idx}`}
             className={cn(
-              "inline-flex max-w-full items-center gap-1 rounded-md px-2 py-1 text-[12.5px] font-medium leading-snug",
+              "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-md px-2 py-1 text-[12.5px] font-medium leading-snug",
               accent
                 ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                 : "border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[var(--ink-primary)]"
             )}
           >
-            <span className="truncate">{item}</span>
+            <span className="min-w-0 truncate">{item}</span>
             <button
               type="button"
               onClick={() => removeItem(idx)}
               aria-label={`Remove ${item}`}
-              className="mapped-transition ml-0.5 rounded p-0.5 opacity-65 hover:bg-black/10 hover:opacity-100"
+              className="mapped-transition ml-0.5 shrink-0 rounded p-0.5 opacity-65 hover:bg-black/10 hover:opacity-100"
             >
               <X className="h-3 w-3" />
             </button>
@@ -344,7 +344,7 @@ export function BackgroundView({
                   );
                 }}
                 className={cn(
-                  "mapped-transition group relative flex flex-col justify-between rounded-xl border p-4 text-left shadow-[var(--shadow-card)]",
+                  "mapped-transition group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left shadow-[var(--shadow-card)]",
                   isSelected
                     ? "border-[var(--accent)] bg-[var(--surface-card)] ring-1 ring-[var(--accent)]/25"
                     : "border-[var(--border-hairline)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]"
@@ -396,9 +396,9 @@ export function BackgroundView({
       {/* Main 2-Column Workspace: Left = Upload/Paste, Right = What Reach Extracted */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left Column: Upload CV OR Paste Resume + 3 Questions */}
-        <section className="space-y-4 lg:col-span-5">
+        <section className="min-w-0 space-y-4 lg:col-span-5">
           <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
               <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
                 Add Your Background
               </span>
@@ -623,7 +623,7 @@ export function BackgroundView({
         </section>
 
         {/* Right Column: "What Reach Extracted" Transparency Card */}
-        <section className="lg:col-span-7">
+        <section className="min-w-0 lg:col-span-7">
           <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3">
               <div>

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { getFounders, getStartups } from "@/lib/data-loader";
 import {
+  normalizeDomain,
   sendSafeTestEmail,
   SendSafeTestEmailInputSchema,
 } from "@/lib/mailer";
@@ -25,7 +27,44 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await sendSafeTestEmail(parsed.data);
+    // Server-side cross-startup safety hardening: unconditionally block ANY recipient
+    // on ANY curated startup domain or matching ANY curated founder email.
+    const curatedStartups = getStartups();
+    const curatedFounders = getFounders();
+
+    const recipient = parsed.data.to.trim().toLowerCase();
+    const recipientDomain = recipient.split("@")[1]?.toLowerCase() ?? "";
+
+    const matchedCuratedStartup = curatedStartups.find((startup) => {
+      const domain = normalizeDomain(startup.domain);
+      return (
+        Boolean(domain) &&
+        (recipientDomain === domain || recipientDomain.endsWith(`.${domain}`))
+      );
+    });
+
+    if (matchedCuratedStartup) {
+      return NextResponse.json(
+        {
+          ok: false,
+          blocked: true,
+          error: `Safety guardrail blocked send: recipient (${recipient}) belongs to curated startup domain (${matchedCuratedStartup.domain} · ${matchedCuratedStartup.name}). Proofr only delivers test emails to your own inbox.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    const mergedKnownFounderEmails = Array.from(
+      new Set([
+        ...(parsed.data.knownFounderEmails ?? []),
+        ...curatedFounders.map((f) => f.inferredEmail.toLowerCase()),
+      ])
+    );
+
+    const result = await sendSafeTestEmail({
+      ...parsed.data,
+      knownFounderEmails: mergedKnownFounderEmails,
+    });
 
     if (!result.ok) {
       return NextResponse.json(result, {

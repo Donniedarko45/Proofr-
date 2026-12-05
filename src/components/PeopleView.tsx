@@ -254,18 +254,18 @@ export function PeopleView({
         <button
           type="button"
           onClick={onEditBackground}
-          className="mapped-transition inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-card)] hover:border-[var(--border-strong)] sm:self-auto"
+          className="mapped-transition inline-flex max-w-full shrink-0 items-center gap-2 self-start overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-card)] hover:border-[var(--border-strong)] sm:self-auto"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10.5px] font-semibold text-[var(--accent-ink)]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10.5px] font-semibold text-[var(--accent-ink)]">
             {getInitials(profile.name)}
           </span>
-          <span className="font-medium text-[var(--ink-primary)]">
+          <span className="truncate font-medium text-[var(--ink-primary)]">
             {profile.name}
           </span>
-          <span className="hidden text-[var(--ink-muted)] sm:inline">
+          <span className="hidden truncate text-[var(--ink-muted)] sm:inline">
             · {primaryCredential}
           </span>
-          <span className="ml-1 font-medium text-[var(--accent-ink)]">
+          <span className="ml-1 shrink-0 font-medium text-[var(--accent-ink)]">
             Edit background
           </span>
         </button>
@@ -583,11 +583,11 @@ export function PeopleView({
                       onSelectFounder(item);
                     }
                   }}
-                  className="mapped-transition flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-card)] hover:border-[var(--border-strong)]"
+                  className="mapped-transition flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-card)] hover:border-[var(--border-strong)]"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         <span className="tabular-data font-mono text-[11.5px] font-medium text-[var(--ink-muted)]">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
@@ -628,11 +628,11 @@ export function PeopleView({
                       </span>
                     </div>
 
-                    <div className="mt-3 flex flex-wrap gap-1.5">
+                    <div className="mt-3 flex max-w-full flex-wrap gap-1.5">
                       {pills.visible.map((pill) => (
                         <span
                           key={pill}
-                          className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
+                          className="max-w-full truncate rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
                         >
                           {pill}
                         </span>
