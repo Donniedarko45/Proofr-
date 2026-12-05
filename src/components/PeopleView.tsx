@@ -344,18 +344,22 @@ export function PeopleView({
             <span className="tabular-data font-medium text-[var(--ink-primary)]">
               {stats.startupCount} Indian startups
             </span>{" "}
-            by shared college, ex-company, stack, interest, and role fit. Use{" "}
-            <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
-              ↑
-            </kbd>{" "}
-            <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
-              ↓
-            </kbd>{" "}
-            and{" "}
-            <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
-              Enter
-            </kbd>{" "}
-            to inspect any dossier.
+            by shared college, ex-company, stack, interest, and role fit.
+            <span className="hidden lg:inline">
+              {" "}
+              Use{" "}
+              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+                ↑
+              </kbd>{" "}
+              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+                ↓
+              </kbd>{" "}
+              and{" "}
+              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+                Enter
+              </kbd>{" "}
+              to inspect any dossier.
+            </span>
           </p>
         </div>
 
@@ -517,16 +521,16 @@ export function PeopleView({
         <>
           {/* Desktop Dense Ranked Table (Mapped Uniform ~56px Row Rhythm) */}
           <div className="hidden overflow-x-clip rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)] lg:block">
-            <table className="w-full border-collapse text-left">
+            <table className="w-full table-fixed border-collapse text-left">
               <thead className="sticky top-14 z-10">
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-muted)]/95 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)] backdrop-blur-sm">
-                  <th className="w-[54px] rounded-tl-xl py-2.5 pl-4 pr-2">Rank</th>
+                  <th className="w-[52px] rounded-tl-xl py-2.5 pl-4 pr-2">Rank</th>
                   <th className="w-[23%] px-3 py-2.5">Founder</th>
-                  <th className="w-[20%] px-3 py-2.5">Startup &amp; Stage</th>
+                  <th className="w-[19%] px-3 py-2.5">Startup &amp; Stage</th>
                   <th className="w-[10%] px-3 py-2.5">City</th>
                   <th className="px-3 py-2.5">Shared Ground</th>
-                  <th className="w-[104px] px-3 py-2.5">Match</th>
-                  <th className="w-[144px] rounded-tr-xl py-2.5 pl-3 pr-4 text-right">
+                  <th className="w-[96px] px-3 py-2.5">Match</th>
+                  <th className="w-[138px] rounded-tr-xl py-2.5 pl-3 pr-4 text-right">
                     Action
                   </th>
                 </tr>
@@ -628,11 +632,11 @@ export function PeopleView({
 
                       {/* Shared Ground: 1 primary pill + +N badge on 1 crisp row */}
                       <td className="px-3 py-2.5" title={fullSharedTitle}>
-                        <div className="flex flex-nowrap items-center gap-1.5">
+                        <div className="flex min-w-0 flex-nowrap items-center gap-1.5">
                           {desktopPills.visible.map((pill) => (
                             <span
                               key={pill}
-                              className="inline-flex max-w-[200px] items-center truncate rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
+                              className="min-w-0 truncate rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
                             >
                               {pill}
                             </span>
