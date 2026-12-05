@@ -7,6 +7,7 @@ import {
   Check,
   FileUp,
   Loader2,
+  Pencil,
   Plus,
   Sparkles,
   X,
@@ -16,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SignalMeter } from "@/components/ui/signal-meter";
-import { Tray, TrayCard, TrayFooter, TrayHeader } from "@/components/ui/tray";
+import { Tray, TrayCard, TrayHeader } from "@/components/ui/tray";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
 import { type OptionalSettings, toLlmConfigPayload } from "@/lib/storage";
 import {
@@ -27,7 +28,7 @@ import {
 } from "@/lib/types";
 import { cn, getInitials, uniqueStrings } from "@/lib/utils";
 
-interface BackgroundViewProps {
+export interface BackgroundViewProps {
   profile: UserProfile;
   onProfileChange: (profile: UserProfile) => void;
   onContinueToPeople: () => void;
@@ -49,6 +50,14 @@ const QUICK_ROLE_OPTIONS = [
   "Frontend Engineer",
 ];
 
+const COMPACT_PERSONA_LABELS: Record<string, string> = {
+  "aarav-sharma": "Aarav · IIT Delhi AI",
+  "diya-menon": "Diya · Ex-Flipkart Fintech",
+  "rohan-kulkarni": "Rohan · BITS DevTools",
+};
+
+const VISIBLE_SKILLS_LIMIT = 8;
+
 function compactTopReason(ranked: RankedFounder): string {
   const first = ranked.match.sharedFacts[0];
   if (!first) return ranked.match.reasons[0]?.label ?? ranked.startup.sector;
@@ -68,6 +77,20 @@ function compactTopReason(ranked: RankedFounder): string {
       .join(" · ");
   }
   return first.replace(/^[^:]+:\s*/, "").trim();
+}
+
+function formatStageSummary(stages: StartupStage[]): string | null {
+  if (stages.length === 0) return null;
+  if (stages.length === 1) return stages[0];
+  const ordered = STARTUP_STAGES.filter((s) => stages.includes(s));
+  const indices = ordered.map((s) => STARTUP_STAGES.indexOf(s));
+  const isContiguous = indices.every(
+    (idx, i) => i === 0 || idx === indices[i - 1] + 1
+  );
+  if (isContiguous && ordered.length >= 2) {
+    return `${ordered[0]} – ${ordered[ordered.length - 1]}`;
+  }
+  return ordered.join(" · ");
 }
 
 const AVATAR_TONES = [
@@ -128,10 +151,10 @@ function EditableChipGroup({
   };
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-medium tracking-[-0.008em] text-secondary-fg">
             {label}
           </span>
           <span className="tabular-data rounded-full bg-muted px-2 py-0.5 font-mono text-xs leading-none text-muted-foreground">
@@ -264,10 +287,10 @@ function EditableProjectList({ items, onChange }: EditableProjectListProps) {
   };
 
   return (
-    <div className="min-w-0 space-y-2.5">
+    <div className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-medium tracking-[-0.008em] text-secondary-fg">
             Shipped Projects
           </span>
           <span className="tabular-data rounded-full bg-muted px-2 py-0.5 font-mono text-xs leading-none text-muted-foreground">
@@ -387,6 +410,9 @@ export function BackgroundView({
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
 
+  const [isEditing, setIsEditing] = useState(false);
+  const [showAllSkills, setShowAllSkills] = useState(false);
+
   const [pastedResume, setPastedResume] = useState("");
   const [quickRoles, setQuickRoles] = useState<string[]>(profile.targetRoles);
   const [quickStages, setQuickStages] = useState<StartupStage[]>(
@@ -398,6 +424,7 @@ export function BackgroundView({
   const ids = {
     pasteResume: `${fieldId}-paste`,
     proudestProject: `${fieldId}-project`,
+    dossierBody: `${fieldId}-dossier`,
     name: `${fieldId}-name`,
     email: `${fieldId}-email`,
     headline: `${fieldId}-headline`,
@@ -455,6 +482,7 @@ export function BackgroundView({
       onProfileChange(data.profile);
       setQuickRoles(data.profile.targetRoles);
       setQuickStages(data.profile.targetStages);
+      setShowAllSkills(false);
       onNotify?.({
         variant: "success",
         title: "Profile updated",
@@ -509,6 +537,7 @@ export function BackgroundView({
       }
 
       onProfileChange(data.profile);
+      setShowAllSkills(false);
       onNotify?.({
         variant: "success",
         title: "Profile updated",
@@ -540,148 +569,64 @@ export function BackgroundView({
     onProfileChange({ ...profile, targetStages: next });
   };
 
+  const visibleSkills = showAllSkills
+    ? profile.skills
+    : profile.skills.slice(0, VISIBLE_SKILLS_LIMIT);
+  const hiddenSkillsCount = Math.max(
+    0,
+    profile.skills.length - VISIBLE_SKILLS_LIMIT
+  );
+  const stageSummary = formatStageSummary(profile.targetStages);
+  const interestsAndTargetTags = uniqueStrings([
+    ...profile.interests,
+    ...profile.targetRoles,
+    ...(stageSummary ? [stageSummary] : []),
+  ]);
+
   return (
-    <div className="animate-fade-up space-y-6">
-      {/* Editorial Hero Header */}
-      <section className="border-b border-border pb-5 pt-1">
-        <div className="max-w-2xl">
-          <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs uppercase tracking-wider text-secondary-fg shadow-[var(--shadow-card)]">
-            <span
-              className="size-1.5 shrink-0 rounded-full bg-brand motion-safe:animate-pulse"
-              aria-hidden="true"
-            />
-            <span className="whitespace-nowrap">
-              {startupCount} Indian startups · {rankedCount} founders
-              <span className="hidden sm:inline"> · Zero-key local</span>
-            </span>
-          </div>
-
-          <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-balance text-foreground sm:text-[42px]">
-            Map your background to India’s best startup founders.
-          </h1>
-          <p className="mt-2.5 max-w-[58ch] text-pretty text-sm leading-relaxed text-secondary-fg sm:text-[15px]">
-            Upload your CV, paste a bio, or switch a sample persona. Reach extracts your real facts transparently, scores every founder across 5 dimensions, and drafts zero-fluff cold emails.
-          </p>
-        </div>
+    <div className="animate-fade-up mx-auto w-full max-w-[740px] space-y-6">
+      {/* 1. Tight, Confident Hero */}
+      <section className="pt-2 sm:pt-4">
+        <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-balance text-foreground sm:text-[38px]">
+          Map your background to India’s top founders.
+        </h1>
+        <p className="mt-2.5 max-w-[580px] text-pretty text-[15px] leading-relaxed text-muted-foreground">
+          Drop your resume or pick a sample builder profile. Reach extracts your real facts and ranks{" "}
+          <span className="tabular-data font-medium text-foreground">
+            {rankedCount} founders
+          </span>{" "}
+          across{" "}
+          <span className="tabular-data font-medium text-foreground">
+            {startupCount} Indian startups
+          </span>
+          .
+        </p>
       </section>
 
-      {/* 1-Click Sample Builder Personas */}
-      <section className="space-y-3" aria-labelledby="personas-heading">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
-            <h2
-              id="personas-heading"
-              className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-            >
-              1-Click Sample Builder Personas
-            </h2>
-            <p className="mt-0.5 text-xs text-secondary-fg">
-              Switch personas to watch the 5-bar Signal Meter, shared alma mater &amp; company overlap, and grounded drafts re-rank live.
-            </p>
-          </div>
-        </div>
-
+      {/* 2. Unified Input Tray (Upload CV | Paste + 3 Qs + Compact Inline Persona Pills) */}
+      <section aria-label="Provide your background">
         <Tray>
-          <div className="grid gap-2 md:grid-cols-3">
-            {SAMPLE_PROFILES.map((preset) => {
-              const isSelected = activePresetId === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    onProfileChange(preset.profile);
-                    setQuickRoles(preset.profile.targetRoles);
-                    setQuickStages(preset.profile.targetStages);
-                    setParseError(null);
-                    onNotify?.({
-                      variant: "success",
-                      title: "Persona loaded",
-                      description: `${preset.label} — ${rankedCount} founders re-ranked instantly.`,
-                    });
-                  }}
-                  className={cn(
-                    "pressable group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-4 text-left",
-                    isSelected
-                      ? "border-foreground/25 bg-card shadow-[var(--shadow-card)]"
-                      : "border-transparent bg-card/65 hover:border-border hover:bg-card"
-                  )}
-                >
-                  {isSelected && (
-                    <span
-                      className="absolute inset-y-0 left-0 w-[3px] bg-brand"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
-                        {preset.label}
-                      </span>
-                      {isSelected ? (
-                        <Badge variant="brand">
-                          <Check className="size-3" aria-hidden="true" />
-                          Active
-                        </Badge>
-                      ) : (
-                        <span className="mapped-transition text-xs font-medium text-brand-ink opacity-0 group-hover:opacity-100">
-                          Use →
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-1.5 inline-block rounded-lg bg-muted px-2 py-0.5 text-xs font-medium text-secondary-fg">
-                      {preset.badge}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-pretty text-secondary-fg">
-                      {preset.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2.5">
-                    {preset.profile.skills.slice(0, 3).map((skill) => (
-                      <span
-                        key={skill}
-                        className="rounded-lg bg-subtle px-2 py-0.5 font-mono text-xs text-muted-foreground"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                    {preset.profile.skills.length > 3 && (
-                      <span className="tabular-data rounded-lg px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
-                        +{preset.profile.skills.length - 3}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </Tray>
-      </section>
-
-      {/* Main 2-Column Workspace: Left = Sticky Upload + Live Top 3, Right = What Reach Extracted */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
-        {/* Left Column */}
-        <section className="min-w-0 space-y-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
-          {/* Add Your Background Tray */}
-          <Tray>
-            <TrayHeader>
-              <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Add Your Background
-              </span>
-              <SegmentedControl
-                value={inputMode}
-                onChange={setInputMode}
-                ariaLabel="Choose CV input mode"
-                options={[
-                  { value: "upload", label: "Upload CV" },
-                  { value: "paste", label: "Paste + 3 Qs" },
-                ]}
+          <TrayHeader>
+            <SegmentedControl
+              value={inputMode}
+              onChange={setInputMode}
+              ariaLabel="Choose CV input mode"
+              options={[
+                { value: "upload", label: "Upload CV" },
+                { value: "paste", label: "Paste + 3 Qs" },
+              ]}
+            />
+            <span className="hidden items-center gap-1.5 text-xs font-medium text-muted-foreground sm:inline-flex">
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-success"
+                aria-hidden="true"
               />
-            </TrayHeader>
+              Zero-key local parser
+            </span>
+          </TrayHeader>
 
-            <TrayCard className="space-y-4 p-4">
+          <TrayCard className="overflow-hidden">
+            <div className="space-y-4 p-4 sm:p-5">
               {inputMode === "upload" ? (
                 <>
                   <input
@@ -715,41 +660,37 @@ export function BackgroundView({
                       "pressable flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center",
                       isDragging
                         ? "border-brand bg-brand-soft/65"
-                        : "hover-accent-border border-input bg-subtle"
+                        : "hover-accent-border border-input bg-subtle/80"
                     )}
                   >
-                    <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-card text-brand-ink shadow-[var(--shadow-card)]">
+                    <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-[var(--shadow-card)]">
                       {isParsing ? (
-                        <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+                        <Loader2
+                          className="size-5 animate-spin text-brand-ink"
+                          aria-hidden="true"
+                        />
                       ) : (
                         <FileUp className="size-5" aria-hidden="true" />
                       )}
                     </div>
-                    <p className="mt-3 text-sm font-semibold text-foreground">
+                    <p className="mt-3 text-sm font-medium tracking-[-0.01em] text-foreground">
                       {isParsing
                         ? "Parsing your resume locally…"
-                        : "Drag and drop your resume, or click to browse"}
+                        : "Drop your resume PDF, TXT, or Markdown"}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      PDF, TXT, or Markdown up to 5 MB · Parsed locally via unpdf
+                      Up to 5 MB · parsed locally via unpdf — no OAuth or API key required
                     </p>
                   </button>
-
-                  <p className="text-xs leading-relaxed text-secondary-fg">
-                    <span className="font-semibold text-foreground">
-                      No OAuth wall:
-                    </span>{" "}
-                    Reach extracts colleges, past companies, stack, and projects locally so you verify every fact before reaching out.
-                  </p>
                 </>
               ) : (
                 <div className="space-y-4">
                   <div>
                     <label
                       htmlFor={ids.pasteResume}
-                      className="mb-1.5 block text-xs font-semibold text-foreground"
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
                     >
-                      Paste Resume or Bio Text
+                      Resume or builder bio
                     </label>
                     <textarea
                       id={ids.pasteResume}
@@ -761,15 +702,10 @@ export function BackgroundView({
                     />
                   </div>
 
-                  {/* 3 Quick Context Questions Resumes Miss */}
-                  <div className="space-y-3 border-t border-border pt-3.5">
-                    <p className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      3 Quick Context Questions
-                    </p>
-
+                  <div className="space-y-3.5 border-t border-border pt-4">
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-secondary-fg">
-                        1. Target roles you’re aiming for
+                        Target roles
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {QUICK_ROLE_OPTIONS.map((role) => {
@@ -796,7 +732,7 @@ export function BackgroundView({
 
                     <div className="space-y-1.5">
                       <span className="block text-xs font-medium text-secondary-fg">
-                        2. Preferred startup stages
+                        Preferred startup stages
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {STARTUP_STAGES.map((stage) => {
@@ -826,7 +762,7 @@ export function BackgroundView({
                         htmlFor={ids.proudestProject}
                         className="mb-1.5 block text-xs font-medium text-secondary-fg"
                       >
-                        3. Proudest thing you’ve built (1 line)
+                        Proudest shipped project (1 line)
                       </label>
                       <input
                         id={ids.proudestProject}
@@ -848,13 +784,16 @@ export function BackgroundView({
                   >
                     {isParsing ? (
                       <>
-                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        <Loader2
+                          className="size-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         Extracting facts…
                       </>
                     ) : (
                       <>
                         <Sparkles className="size-4" aria-hidden="true" />
-                        Extract &amp; Rank Founders
+                        Extract &amp; Rank
                       </>
                     )}
                   </Button>
@@ -866,293 +805,599 @@ export function BackgroundView({
                   role="alert"
                   className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-3 text-xs text-danger-ink"
                 >
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <AlertCircle
+                    className="mt-0.5 size-4 shrink-0"
+                    aria-hidden="true"
+                  />
                   <span>{parseError}</span>
                 </div>
               )}
-            </TrayCard>
-          </Tray>
+            </div>
 
-          {/* Signature Device on Screen 1: Live Top 3 Matched Founders Tray */}
-          {topMatches.length > 0 && (
-            <Tray>
-              <TrayHeader>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="size-2 rounded-full bg-success"
-                    aria-hidden="true"
-                  />
-                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Top 3 Live Matches
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onContinueToPeople}
-                  className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-ink hover:underline"
-                >
-                  <span className="tabular-data">View all {rankedCount}</span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
-                </button>
-              </TrayHeader>
-
-              <TrayCard className="divide-y divide-border overflow-hidden">
-                {topMatches.slice(0, 3).map((item, idx) => (
+            {/* Compact Inline Persona Pills Footer Strip */}
+            <div
+              role="group"
+              aria-label="Try a sample builder profile"
+              className="flex flex-wrap items-center gap-2 border-t border-border bg-subtle/70 px-4 py-3 sm:px-5"
+            >
+              <span className="text-xs font-medium text-muted-foreground">
+                Or try a sample:
+              </span>
+              {SAMPLE_PROFILES.map((preset) => {
+                const isSelected = activePresetId === preset.id;
+                const compactLabel =
+                  COMPACT_PERSONA_LABELS[preset.id] ?? preset.label;
+                return (
                   <button
-                    key={item.founder.id}
+                    key={preset.id}
                     type="button"
-                    onClick={() => onSelectTopMatch(item)}
-                    className="hover-surface flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      onProfileChange(preset.profile);
+                      setQuickRoles(preset.profile.targetRoles);
+                      setQuickStages(preset.profile.targetStages);
+                      setParseError(null);
+                      setShowAllSkills(false);
+                      onNotify?.({
+                        variant: "success",
+                        title: "Sample loaded",
+                        description: `${preset.label} — ${rankedCount} founders re-ranked instantly.`,
+                      });
+                    }}
+                    className={cn(
+                      "pressable inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-[-0.008em] sm:min-h-[30px]",
+                      isSelected
+                        ? "border-foreground/25 bg-card text-foreground shadow-[var(--shadow-card)]"
+                        : "hover-border border-border bg-card/65 text-secondary-fg hover:bg-card hover:text-foreground"
+                    )}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="tabular-data w-5 shrink-0 font-mono text-xs font-medium text-muted-foreground">
-                        {String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span
-                        className={cn(
-                          "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
-                          avatarToneForId(item.founder.id)
-                        )}
+                    {isSelected && (
+                      <Check
+                        className="size-3.5 shrink-0 text-brand-ink"
                         aria-hidden="true"
-                      >
-                        {getInitials(item.founder.name)}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-foreground">
-                          {item.founder.name}
+                      />
+                    )}
+                    <span>{compactLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </TrayCard>
+        </Tray>
+      </section>
+
+      {/* 3. Sleek Read-First "What Reach Read" Dossier Summary Card + Live Top 3 Matches */}
+      <section aria-labelledby="dossier-heading">
+        <Tray>
+          <TrayHeader>
+            <div className="flex items-baseline gap-2">
+              <h2
+                id="dossier-heading"
+                className="text-[13px] font-semibold tracking-[-0.015em] text-foreground"
+              >
+                What Reach read
+              </h2>
+              <span className="hidden text-xs text-muted-foreground sm:inline">
+                Only these verified facts drive scores and drafts
+              </span>
+            </div>
+            {typeof topMatchScore === "number" && (
+              <Badge variant="brand" dot>
+                <span>Top match</span>
+                <span className="tabular-data font-mono font-semibold">
+                  {topMatchScore}/100
+                </span>
+              </Badge>
+            )}
+          </TrayHeader>
+
+          <TrayCard className="overflow-hidden">
+            {/* Dossier Identity Header */}
+            <div className="flex flex-col gap-3.5 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+              <div className="flex min-w-0 items-start gap-3">
+                <span
+                  className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand/25 bg-brand-soft text-xs font-semibold text-brand-ink"
+                  aria-hidden="true"
+                >
+                  {getInitials(profile.name)}
+                </span>
+                <div className="min-w-0">
+                  <h3 className="truncate text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground">
+                    {profile.name}
+                  </h3>
+                  <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                    {profile.headline || "Builder"}
+                    {profile.location ? ` · ${profile.location}` : ""}
+                  </p>
+                  {profile.email && (
+                    <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground">
+                      {profile.email}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-expanded={isEditing}
+                  aria-controls={ids.dossierBody}
+                  onClick={() => setIsEditing((prev) => !prev)}
+                >
+                  {isEditing ? (
+                    <>
+                      <Check className="size-3.5" aria-hidden="true" />
+                      <span>Done editing</span>
+                    </>
+                  ) : (
+                    <>
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      <span>Edit profile</span>
+                    </>
+                  )}
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={onContinueToPeople}
+                  className="hidden sm:inline-flex"
+                >
+                  <span className="tabular-data">
+                    View {rankedCount} Ranked Founders
+                  </span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Read-First Summary OR Expanded Inline Editor */}
+            <div id={ids.dossierBody}>
+              {!isEditing ? (
+                <dl className="divide-y divide-border">
+                  {/* Education */}
+                  <div className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-start sm:gap-4 sm:px-5">
+                    <dt className="text-xs font-medium text-muted-foreground sm:pt-1">
+                      Education
+                    </dt>
+                    <dd className="min-w-0">
+                      {profile.education.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {profile.education.map((edu) => (
+                            <span
+                              key={edu}
+                              className="inline-flex max-w-full items-center truncate rounded-lg border border-border bg-subtle px-2.5 py-1 text-xs font-medium text-foreground"
+                            >
+                              {edu}
+                            </span>
+                          ))}
                         </div>
-                        <div className="flex items-center gap-1.5 text-xs text-secondary-fg">
-                          <span className="truncate">{item.startup.name}</span>
-                          <span className="text-muted-foreground" aria-hidden="true">
-                            ·
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Not listed
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+
+                  {/* Past Companies */}
+                  <div className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-start sm:gap-4 sm:px-5">
+                    <dt className="text-xs font-medium text-muted-foreground sm:pt-1">
+                      Past Companies
+                    </dt>
+                    <dd className="min-w-0">
+                      {profile.pastCompanies.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {profile.pastCompanies.map((company) => (
+                            <span
+                              key={company}
+                              className="inline-flex max-w-full items-center truncate rounded-lg border border-border bg-subtle px-2.5 py-1 text-xs font-medium text-foreground"
+                            >
+                              {company}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Not listed
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+
+                  {/* Skills */}
+                  <div className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-start sm:gap-4 sm:px-5">
+                    <dt className="text-xs font-medium text-muted-foreground sm:pt-1">
+                      Skills
+                    </dt>
+                    <dd className="min-w-0">
+                      {profile.skills.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {visibleSkills.map((skill) => (
+                            <span
+                              key={skill}
+                              className="rounded-lg bg-muted px-2.5 py-1 text-xs font-medium text-secondary-fg"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                          {hiddenSkillsCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAllSkills((prev) => !prev)}
+                              className="pressable inline-flex min-h-[28px] cursor-pointer items-center rounded-lg border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-secondary-fg hover-border hover:text-foreground"
+                            >
+                              {showAllSkills ? (
+                                "Show less"
+                              ) : (
+                                <>
+                                  <span className="tabular-data font-mono">
+                                    +{hiddenSkillsCount}
+                                  </span>
+                                  <span className="ml-1">more</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Not listed
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+
+                  {/* Interests & Target */}
+                  <div className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-start sm:gap-4 sm:px-5">
+                    <dt className="text-xs font-medium text-muted-foreground sm:pt-1">
+                      Interests &amp; Target
+                    </dt>
+                    <dd className="min-w-0">
+                      {interestsAndTargetTags.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {interestsAndTargetTags.map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-secondary-fg"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          Not listed
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+
+                  {/* Shipped Projects */}
+                  <div className="grid gap-1.5 px-4 py-3.5 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-start sm:gap-4 sm:px-5">
+                    <dt className="text-xs font-medium text-muted-foreground sm:pt-0.5">
+                      Shipped Projects
+                    </dt>
+                    <dd className="min-w-0">
+                      {profile.projects.length > 0 ? (
+                        <ul className="space-y-2">
+                          {profile.projects.map((proj, idx) => (
+                            <li
+                              key={`${proj}-${idx}`}
+                              className="flex min-w-0 items-baseline gap-2.5 text-[13px] leading-snug text-foreground"
+                            >
+                              <span className="tabular-data shrink-0 font-mono text-xs font-medium text-muted-foreground">
+                                {String(idx + 1).padStart(2, "0")}
+                              </span>
+                              <span className="min-w-0 break-words text-pretty">
+                                {proj}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          None listed — click Edit profile to add proof-of-work
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              ) : (
+                /* Clean Inline Editor */
+                <div className="space-y-5 p-4 sm:p-5">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor={ids.name}
+                        className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                      >
+                        Name
+                      </label>
+                      <input
+                        id={ids.name}
+                        type="text"
+                        autoComplete="name"
+                        value={profile.name}
+                        onChange={(e) =>
+                          onProfileChange({
+                            ...profile,
+                            name: e.target.value || "Builder",
+                          })
+                        }
+                        className="reach-input h-10 w-full rounded-lg px-3 text-base font-medium sm:h-9 sm:text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={ids.email}
+                        className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                      >
+                        Email (Safe Test-Send)
+                      </label>
+                      <input
+                        id={ids.email}
+                        type="email"
+                        autoComplete="email"
+                        value={profile.email}
+                        onChange={(e) =>
+                          onProfileChange({ ...profile, email: e.target.value })
+                        }
+                        placeholder="you@gmail.com"
+                        className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={ids.headline}
+                        className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                      >
+                        Headline
+                      </label>
+                      <input
+                        id={ids.headline}
+                        type="text"
+                        autoComplete="organization-title"
+                        value={profile.headline}
+                        onChange={(e) =>
+                          onProfileChange({
+                            ...profile,
+                            headline: e.target.value,
+                          })
+                        }
+                        placeholder="Full-Stack & Applied AI Builder"
+                        className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={ids.location}
+                        className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                      >
+                        Location
+                      </label>
+                      <input
+                        id={ids.location}
+                        type="text"
+                        autoComplete="address-level2"
+                        value={profile.location}
+                        onChange={(e) =>
+                          onProfileChange({
+                            ...profile,
+                            location: e.target.value,
+                          })
+                        }
+                        placeholder="Bengaluru / Remote"
+                        className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
+                    <EditableChipGroup
+                      label="Education"
+                      items={profile.education}
+                      placeholder="e.g. IIT Delhi (B.Tech CS)"
+                      accent
+                      onChange={(education) =>
+                        onProfileChange({ ...profile, education })
+                      }
+                    />
+                    <EditableChipGroup
+                      label="Past Companies"
+                      items={profile.pastCompanies}
+                      placeholder="e.g. Razorpay, Flipkart"
+                      accent
+                      onChange={(pastCompanies) =>
+                        onProfileChange({ ...profile, pastCompanies })
+                      }
+                    />
+                  </div>
+
+                  <div className="border-t border-border pt-5">
+                    <EditableChipGroup
+                      label="Skills"
+                      items={profile.skills}
+                      placeholder="Add skill (TypeScript, Go, PyTorch, UPI…)"
+                      onChange={(skills) =>
+                        onProfileChange({ ...profile, skills })
+                      }
+                    />
+                  </div>
+
+                  <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
+                    <EditableChipGroup
+                      label="Interests"
+                      items={profile.interests}
+                      placeholder="e.g. Voice AI, Fintech, DevTools"
+                      onChange={(interests) =>
+                        onProfileChange({ ...profile, interests })
+                      }
+                    />
+                    <EditableChipGroup
+                      label="Target Roles"
+                      items={profile.targetRoles}
+                      placeholder="e.g. Founding Engineer"
+                      onChange={(targetRoles) =>
+                        onProfileChange({ ...profile, targetRoles })
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-2 border-t border-border pt-5">
+                    <span className="block text-xs font-medium tracking-[-0.008em] text-secondary-fg">
+                      Target Stages
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {STARTUP_STAGES.map((stage) => {
+                        const active = profile.targetStages.includes(stage);
+                        return (
+                          <button
+                            key={stage}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => toggleProfileStage(stage)}
+                            className={cn(
+                              "pressable min-h-[36px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[30px]",
+                              active
+                                ? "border-brand/40 bg-brand-soft text-brand-ink"
+                                : "hover-border border-border bg-subtle text-secondary-fg"
+                            )}
+                          >
+                            {stage}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-border pt-5">
+                    <EditableProjectList
+                      items={profile.projects}
+                      onChange={(projects) =>
+                        onProfileChange({ ...profile, projects })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                    <span className="text-xs text-muted-foreground">
+                      Edits save locally and re-rank all{" "}
+                      <span className="tabular-data font-mono font-medium text-secondary-fg">
+                        {rankedCount}
+                      </span>{" "}
+                      founders live.
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setIsEditing(false)}
+                    >
+                      <Check className="size-3.5" aria-hidden="true" />
+                      Done editing
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Live Top 3 Matches Preview Footer */}
+            {topMatches.length > 0 && (
+              <div className="border-t border-border bg-subtle/50">
+                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-5">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-success"
+                      aria-hidden="true"
+                    />
+                    <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
+                      Top live matches for this profile
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onContinueToPeople}
+                    className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-1.5 text-xs font-medium text-brand-ink hover:underline"
+                  >
+                    <span className="tabular-data">See all {rankedCount}</span>
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <div className="divide-y divide-border bg-card">
+                  {topMatches.slice(0, 3).map((item, idx) => (
+                    <button
+                      key={item.founder.id}
+                      type="button"
+                      onClick={() => onSelectTopMatch(item)}
+                      className="hover-surface flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left sm:px-5"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                        <span className="tabular-data w-5 shrink-0 font-mono text-xs font-medium text-muted-foreground">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span
+                          className={cn(
+                            "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                            avatarToneForId(item.founder.id)
+                          )}
+                          aria-hidden="true"
+                        >
+                          {getInitials(item.founder.name)}
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                          <span className="truncate text-[13px] font-semibold tracking-[-0.015em] text-foreground">
+                            {item.founder.name}
                           </span>
-                          <span className="truncate font-medium text-brand-ink">
-                            {compactTopReason(item)}
+                          <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                            <span className="truncate text-secondary-fg">
+                              {item.startup.name}
+                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span className="truncate font-medium text-brand-ink">
+                              {compactTopReason(item)}
+                            </span>
                           </span>
                         </div>
                       </div>
-                    </div>
 
-                    <SignalMeter
-                      score={item.match.score}
-                      breakdown={item.match.breakdown}
-                      size="sm"
-                      align="right"
-                      className="shrink-0"
-                    />
-                  </button>
-                ))}
-              </TrayCard>
-            </Tray>
-          )}
-        </section>
-
-        {/* Right Column: "What Reach Extracted" Transparency Tray */}
-        <section className="min-w-0 lg:col-span-7">
-          <Tray>
-            <TrayHeader>
-              <div>
-                <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
-                  What Reach extracted
-                </h2>
-                <p className="text-xs text-secondary-fg">
-                  Every score and email draft uses only these verified facts — edit anything live.
-                </p>
-              </div>
-              {typeof topMatchScore === "number" && (
-                <Badge variant="brand" dot>
-                  Top match {topMatchScore}/100
-                </Badge>
-              )}
-            </TrayHeader>
-
-            <TrayCard className="space-y-5 p-5">
-              {/* Identity Fields */}
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor={ids.name}
-                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Name
-                  </label>
-                  <input
-                    id={ids.name}
-                    type="text"
-                    autoComplete="name"
-                    value={profile.name}
-                    onChange={(e) =>
-                      onProfileChange({
-                        ...profile,
-                        name: e.target.value || "Builder",
-                      })
-                    }
-                    className="reach-input h-10 w-full rounded-lg px-3 text-base font-medium sm:h-9 sm:text-sm"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={ids.email}
-                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Your Email (Safe Test-Send)
-                  </label>
-                  <input
-                    id={ids.email}
-                    type="email"
-                    autoComplete="email"
-                    value={profile.email}
-                    onChange={(e) =>
-                      onProfileChange({ ...profile, email: e.target.value })
-                    }
-                    placeholder="you@gmail.com"
-                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={ids.headline}
-                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Headline
-                  </label>
-                  <input
-                    id={ids.headline}
-                    type="text"
-                    autoComplete="organization-title"
-                    value={profile.headline}
-                    onChange={(e) =>
-                      onProfileChange({ ...profile, headline: e.target.value })
-                    }
-                    placeholder="Full-Stack & Applied AI Builder"
-                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor={ids.location}
-                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
-                  >
-                    Location
-                  </label>
-                  <input
-                    id={ids.location}
-                    type="text"
-                    autoComplete="address-level2"
-                    value={profile.location}
-                    onChange={(e) =>
-                      onProfileChange({ ...profile, location: e.target.value })
-                    }
-                    placeholder="Bengaluru / Remote"
-                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
-                  />
+                      <SignalMeter
+                        score={item.match.score}
+                        breakdown={item.match.breakdown}
+                        size="sm"
+                        align="right"
+                        className="shrink-0"
+                      />
+                    </button>
+                  ))}
                 </div>
               </div>
+            )}
 
-              {/* Structured Editable Chip Groups */}
-              <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
-                <EditableChipGroup
-                  label="Education"
-                  items={profile.education}
-                  placeholder="e.g. IIT Delhi (B.Tech CS)"
-                  accent
-                  onChange={(education) =>
-                    onProfileChange({ ...profile, education })
-                  }
-                />
-                <EditableChipGroup
-                  label="Past Companies"
-                  items={profile.pastCompanies}
-                  placeholder="e.g. Razorpay, Flipkart"
-                  accent
-                  onChange={(pastCompanies) =>
-                    onProfileChange({ ...profile, pastCompanies })
-                  }
-                />
-              </div>
-
-              <div className="border-t border-border pt-5">
-                <EditableChipGroup
-                  label="Skills & Tech Stack"
-                  items={profile.skills}
-                  placeholder="Add skill (TypeScript, Go, PyTorch, UPI…)"
-                  onChange={(skills) => onProfileChange({ ...profile, skills })}
-                />
-              </div>
-
-              <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
-                <EditableChipGroup
-                  label="Interests & Domains"
-                  items={profile.interests}
-                  placeholder="e.g. Voice AI, Fintech, DevTools"
-                  onChange={(interests) =>
-                    onProfileChange({ ...profile, interests })
-                  }
-                />
-                <EditableChipGroup
-                  label="Target Roles"
-                  items={profile.targetRoles}
-                  placeholder="e.g. Founding Engineer"
-                  onChange={(targetRoles) =>
-                    onProfileChange({ ...profile, targetRoles })
-                  }
-                />
-              </div>
-
-              {/* Full-Width Readable Shipped Projects Rows */}
-              <div className="border-t border-border pt-5">
-                <EditableProjectList
-                  items={profile.projects}
-                  onChange={(projects) =>
-                    onProfileChange({ ...profile, projects })
-                  }
-                />
-              </div>
-
-              {/* Target Stages */}
-              <div className="space-y-2.5 border-t border-border pt-5">
-                <span className="block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  Target Startup Stages
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {STARTUP_STAGES.map((stage) => {
-                    const active = profile.targetStages.includes(stage);
-                    return (
-                      <button
-                        key={stage}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => toggleProfileStage(stage)}
-                        className={cn(
-                          "pressable min-h-[36px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[32px]",
-                          active
-                            ? "border-brand/40 bg-brand-soft text-brand-ink"
-                            : "hover-border border-border bg-subtle text-secondary-fg"
-                        )}
-                      >
-                        {stage}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </TrayCard>
-
-            {/* Tray Footer with Single Prominent Near-Black CTA */}
-            <TrayFooter>
-              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                {startupCount} startups · Live 5-dim re-ranking
+            {/* Bottom Full-Clarity CTA Bar (Mobile & Desktop) */}
+            <div className="flex flex-col gap-3 border-t border-border bg-subtle/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <span className="text-xs text-muted-foreground">
+                <span className="tabular-data font-mono font-medium text-secondary-fg">
+                  {startupCount}
+                </span>{" "}
+                Indian startups · 5-dimension live ranking
               </span>
-              <Button variant="primary" size="md" onClick={onContinueToPeople}>
+              <Button
+                variant="primary"
+                size="md"
+                onClick={onContinueToPeople}
+                className="w-full sm:w-auto"
+              >
                 <span className="tabular-data">
                   View {rankedCount} Ranked Founders
                 </span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
-            </TrayFooter>
-          </Tray>
-        </section>
-      </div>
+            </div>
+          </TrayCard>
+        </Tray>
+      </section>
     </div>
   );
 }
