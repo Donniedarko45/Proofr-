@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -12,6 +12,11 @@ import {
   X,
 } from "lucide-react";
 import type { ToastInput } from "@/components/Toast";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SignalMeter } from "@/components/ui/signal-meter";
+import { Tray, TrayCard, TrayFooter, TrayHeader } from "@/components/ui/tray";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
 import { type OptionalSettings, toLlmConfigPayload } from "@/lib/storage";
 import {
@@ -65,6 +70,20 @@ function compactTopReason(ranked: RankedFounder): string {
   return first.replace(/^[^:]+:\s*/, "").trim();
 }
 
+const AVATAR_TONES = [
+  "bg-brand-soft text-brand-ink border-brand/20",
+  "bg-info-soft text-info-ink border-info/20",
+  "bg-success-soft text-success-ink border-success/20",
+];
+
+function avatarToneForId(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+}
+
 interface EditableChipGroupProps {
   label: string;
   items: string[];
@@ -85,142 +104,7 @@ function EditableChipGroup({
   const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (isAdding) {
-      inputRef.current?.focus();
-    }
-  }, [isAdding]);
-
-  const addItem = () => {
-    const trimmed = inputValue.trim();
-    if (!trimmed) {
-      setIsAdding(false);
-      return;
-    }
-    onChange(uniqueStrings([...items, trimmed]));
-    setInputValue("");
-    setIsAdding(false);
-  };
-
-  const removeItem = (idx: number) => {
-    onChange(items.filter((_, i) => i !== idx));
-  };
-
-  return (
-    <div className="min-w-0 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-            {label}
-          </span>
-          <span className="tabular-data rounded bg-[var(--surface-muted)] px-1.5 py-0.25 font-mono text-[10.5px] text-[var(--ink-muted)]">
-            {items.length}
-          </span>
-        </div>
-        {!isAdding && (
-          <button
-            type="button"
-            onClick={() => setIsAdding(true)}
-            className="pressable inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover-muted hover:text-[var(--ink-primary)]"
-          >
-            <Plus className="h-3 w-3" />
-            <span>{addLabel}</span>
-          </button>
-        )}
-      </div>
-
-      <div className="flex max-w-full flex-wrap gap-1.5">
-        {items.length > 0 ? (
-          items.map((item, idx) => (
-            <span
-              key={`${item}-${idx}`}
-              className={cn(
-                "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-md px-2 py-1 text-[12.5px] font-medium leading-snug",
-                accent
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[var(--ink-primary)]"
-              )}
-            >
-              <span className="min-w-0 truncate">{item}</span>
-              <button
-                type="button"
-                onClick={() => removeItem(idx)}
-                aria-label={`Remove ${item}`}
-                className="mapped-transition ml-0.5 shrink-0 rounded p-0.5 opacity-60 hover:bg-black/10 hover:opacity-100"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))
-        ) : (
-          <span className="text-[12px] text-[var(--ink-muted)]">
-            None added yet
-          </span>
-        )}
-      </div>
-
-      {isAdding && (
-        <div className="flex items-center gap-1.5 pt-0.5">
-          <input
-            ref={inputRef}
-            type="text"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addItem();
-              } else if (e.key === "Escape") {
-                setInputValue("");
-                setIsAdding(false);
-              }
-            }}
-            onBlur={() => {
-              if (!inputValue.trim()) {
-                setIsAdding(false);
-              }
-            }}
-            placeholder={placeholder}
-            className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
-          />
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={addItem}
-            disabled={!inputValue.trim()}
-            className="pressable hover-border inline-flex h-[31px] shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-40"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Add
-          </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              setInputValue("");
-              setIsAdding(false);
-            }}
-            aria-label={`Cancel adding to ${label}`}
-            className="pressable inline-flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface EditableProjectListProps {
-  items: string[];
-  onChange: (next: string[]) => void;
-}
-
-function EditableProjectList({ items, onChange }: EditableProjectListProps) {
-  const [isAdding, setIsAdding] = useState(false);
-  const [inputValue, setInputValue] = useState("");
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const formId = useId();
 
   useEffect(() => {
     if (isAdding) {
@@ -246,61 +130,198 @@ function EditableProjectList({ items, onChange }: EditableProjectListProps) {
   return (
     <div className="min-w-0 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-            Shipped Projects
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
           </span>
-          <span className="tabular-data rounded bg-[var(--surface-muted)] px-1.5 py-0.25 font-mono text-[10.5px] text-[var(--ink-muted)]">
+          <span className="tabular-data rounded-full bg-muted px-2 py-0.5 font-mono text-xs leading-none text-muted-foreground">
             {items.length}
           </span>
         </div>
-        {!isAdding && (
-          <button
-            type="button"
-            onClick={() => setIsAdding(true)}
-            className="pressable inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover-muted hover:text-[var(--ink-primary)]"
-          >
-            <Plus className="h-3 w-3" />
-            <span>Add project</span>
-          </button>
+        <button
+          type="button"
+          aria-expanded={isAdding}
+          aria-controls={formId}
+          onClick={() => setIsAdding((prev) => !prev)}
+          className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground"
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          <span>{addLabel}</span>
+        </button>
+      </div>
+
+      <div className="flex max-w-full flex-wrap gap-1.5">
+        {items.length > 0 ? (
+          items.map((item, idx) => (
+            <span
+              key={`${item}-${idx}`}
+              className={cn(
+                "inline-flex max-w-full items-center gap-1.5 overflow-hidden rounded-lg border px-2.5 py-1 text-xs font-medium leading-snug",
+                accent
+                  ? "border-brand/20 bg-brand-soft text-brand-ink"
+                  : "border-border bg-muted text-foreground"
+              )}
+            >
+              <span className="min-w-0 truncate">{item}</span>
+              <button
+                type="button"
+                onClick={() => removeItem(idx)}
+                aria-label={`Remove ${item}`}
+                className="mapped-transition -mr-1 inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 hover:bg-black/10 hover:opacity-100 dark:hover:bg-white/10"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
+          ))
+        ) : (
+          <span className="text-xs text-muted-foreground">None added yet</span>
         )}
       </div>
 
+      {isAdding && (
+        <div id={formId} className="flex items-center gap-2 pt-0.5">
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label={`Add ${label}`}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addItem();
+              } else if (e.key === "Escape") {
+                setInputValue("");
+                setIsAdding(false);
+              }
+            }}
+            onBlur={() => {
+              if (!inputValue.trim()) {
+                setIsAdding(false);
+              }
+            }}
+            placeholder={placeholder}
+            className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-8 sm:text-sm"
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={addItem}
+            disabled={!inputValue.trim()}
+          >
+            <Plus className="size-3.5" aria-hidden="true" />
+            Add
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setInputValue("");
+              setIsAdding(false);
+            }}
+            aria-label={`Cancel adding to ${label}`}
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface EditableProjectListProps {
+  items: string[];
+  onChange: (next: string[]) => void;
+}
+
+function EditableProjectList({ items, onChange }: EditableProjectListProps) {
+  const [isAdding, setIsAdding] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const formId = useId();
+
+  useEffect(() => {
+    if (isAdding) {
+      inputRef.current?.focus();
+    }
+  }, [isAdding]);
+
+  const addItem = () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed) {
+      setIsAdding(false);
+      return;
+    }
+    onChange(uniqueStrings([...items, trimmed]));
+    setInputValue("");
+    setIsAdding(false);
+  };
+
+  const removeItem = (idx: number) => {
+    onChange(items.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="min-w-0 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Shipped Projects
+          </span>
+          <span className="tabular-data rounded-full bg-muted px-2 py-0.5 font-mono text-xs leading-none text-muted-foreground">
+            {items.length}
+          </span>
+        </div>
+        <button
+          type="button"
+          aria-expanded={isAdding}
+          aria-controls={formId}
+          onClick={() => setIsAdding((prev) => !prev)}
+          className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground"
+        >
+          <Plus className="size-3.5" aria-hidden="true" />
+          <span>Add project</span>
+        </button>
+      </div>
+
       {items.length > 0 ? (
-        <ul className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-subtle">
           {items.map((proj, idx) => (
             <li
               key={`${proj}-${idx}`}
-              className="group flex items-start justify-between gap-3 px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--ink-primary)]"
+              className="group flex items-start justify-between gap-3 px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground"
             >
-              <div className="flex min-w-0 items-start gap-2">
-                <span className="tabular-data mt-0.5 shrink-0 font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="tabular-data mt-0.5 shrink-0 font-mono text-xs font-medium text-muted-foreground">
                   {String(idx + 1).padStart(2, "0")}
                 </span>
-                <span className="min-w-0 break-words">{proj}</span>
+                <span className="min-w-0 break-words text-pretty">{proj}</span>
               </div>
               <button
                 type="button"
                 onClick={() => removeItem(idx)}
                 aria-label={`Remove project ${proj}`}
-                className="pressable mt-0.5 shrink-0 rounded p-1 text-[var(--ink-muted)] opacity-70 hover-muted hover:text-[var(--ink-primary)] hover:opacity-100"
+                className="pressable inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground opacity-75 hover-muted hover:text-foreground hover:opacity-100 sm:size-7"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="size-3.5" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-[12px] text-[var(--ink-muted)]">
-          Add shipped projects with concrete metrics so Reach can ground your cold emails in proof-of-work.
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          Add shipped projects with concrete metrics so Reach can ground your cold emails in real proof-of-work.
         </p>
       )}
 
       {isAdding && (
-        <div className="flex items-center gap-1.5 pt-0.5">
+        <div id={formId} className="flex items-center gap-2 pt-0.5">
           <input
             ref={inputRef}
             type="text"
+            aria-label="New shipped project"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={(e) => {
@@ -318,30 +339,30 @@ function EditableProjectList({ items, onChange }: EditableProjectListProps) {
               }
             }}
             placeholder="Project name — what you built + concrete metric"
-            className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+            className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-8 sm:text-sm"
           />
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onMouseDown={(e) => e.preventDefault()}
             onClick={addItem}
             disabled={!inputValue.trim()}
-            className="pressable hover-border inline-flex h-[31px] shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-40"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="size-3.5" aria-hidden="true" />
             Add
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setInputValue("");
               setIsAdding(false);
             }}
             aria-label="Cancel adding project"
-            className="pressable inline-flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
+            <X className="size-3.5" aria-hidden="true" />
+          </Button>
         </div>
       )}
     </div>
@@ -366,13 +387,22 @@ export function BackgroundView({
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
 
-  // Paste + 3 Quick Context Questions state
   const [pastedResume, setPastedResume] = useState("");
   const [quickRoles, setQuickRoles] = useState<string[]>(profile.targetRoles);
   const [quickStages, setQuickStages] = useState<StartupStage[]>(
     profile.targetStages
   );
   const [proudestProject, setProudestProject] = useState("");
+
+  const fieldId = useId();
+  const ids = {
+    pasteResume: `${fieldId}-paste`,
+    proudestProject: `${fieldId}-project`,
+    name: `${fieldId}-name`,
+    email: `${fieldId}-email`,
+    headline: `${fieldId}-headline`,
+    location: `${fieldId}-location`,
+  };
 
   const activePresetId = SAMPLE_PROFILES.find(
     (p) => p.profile.name === profile.name && p.profile.email === profile.email
@@ -382,7 +412,9 @@ export function BackgroundView({
     setParseError(null);
 
     if (file.size > 5 * 1024 * 1024) {
-      setParseError("File exceeds the 5 MB limit. Upload a compact PDF or TXT CV.");
+      setParseError(
+        "File exceeds the 5 MB limit. Upload a compact PDF or TXT CV."
+      );
       return;
     }
 
@@ -439,7 +471,9 @@ export function BackgroundView({
     setParseError(null);
 
     if (!pastedResume.trim() && !proudestProject.trim()) {
-      setParseError("Paste your resume/bio text or describe your proudest project first.");
+      setParseError(
+        "Paste your resume or bio text, or describe your proudest project first."
+      );
       return;
     }
 
@@ -507,146 +541,162 @@ export function BackgroundView({
   };
 
   return (
-    <div className="animate-fade-up space-y-8 pb-20 md:pb-12">
+    <div className="animate-fade-up space-y-6">
       {/* Editorial Hero Header */}
-      <section className="border-b border-[var(--border-hairline)] pb-6 pt-2">
+      <section className="border-b border-border pb-5 pt-1">
         <div className="max-w-2xl">
-          <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1 text-[11.5px] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-card)] sm:text-[12px]">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+          <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-xs uppercase tracking-wider text-secondary-fg shadow-[var(--shadow-card)]">
+            <span
+              className="size-1.5 shrink-0 rounded-full bg-brand motion-safe:animate-pulse"
+              aria-hidden="true"
+            />
             <span className="truncate whitespace-nowrap">
               {startupCount} Indian startups · {rankedCount} founders · Zero-key local
             </span>
           </div>
-          <h1 className="font-editorial text-[34px] font-medium leading-[1.08] tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[46px]">
-            Map your background to India&apos;s best startup founders.
+
+          <h1 className="font-editorial text-[36px] font-medium leading-[1.06] tracking-[-0.025em] text-balance text-foreground sm:text-[44px]">
+            Map your background to India’s best startup founders.
           </h1>
-          <p className="mt-2.5 max-w-xl text-pretty text-[14.5px] leading-[1.55] text-[var(--ink-secondary)]">
-            Upload your CV, paste a bio, or pick a sample persona. Reach extracts your real facts
-            transparently, ranks founders by shared context, and drafts grounded cold emails.
+          <p className="mt-2.5 max-w-[58ch] text-pretty text-sm leading-relaxed text-secondary-fg sm:text-[15px]">
+            Upload your CV, paste a bio, or switch a sample persona. Reach extracts your real facts transparently, scores every founder across 5 dimensions, and drafts zero-fluff cold emails.
           </p>
         </div>
       </section>
 
       {/* 1-Click Sample Builder Personas */}
-      <section className="space-y-3">
-        <div>
-          <h2 className="text-[12.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-            1-Click Sample Builder Personas
-          </h2>
-          <p className="text-[12.5px] text-[var(--ink-secondary)]">
-            Switch personas to watch live re-ranking, shared alma mater/company overlap, and grounded email drafts update instantly.
-          </p>
+      <section className="space-y-3" aria-labelledby="personas-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2
+              id="personas-heading"
+              className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+            >
+              1-Click Sample Builder Personas
+            </h2>
+            <p className="mt-0.5 text-xs text-secondary-fg">
+              Switch personas to watch the 5-bar Signal Meter, shared alma mater &amp; company overlap, and grounded drafts re-rank live.
+            </p>
+          </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-3">
-          {SAMPLE_PROFILES.map((preset) => {
-            const isSelected = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => {
-                  onProfileChange(preset.profile);
-                  setQuickRoles(preset.profile.targetRoles);
-                  setQuickStages(preset.profile.targetStages);
-                  setParseError(null);
-                  onNotify?.({
-                    variant: "success",
-                    title: "Persona loaded",
-                    description: `${preset.label} — ${rankedCount} founders re-ranked instantly.`,
-                  });
-                }}
-                className={cn(
-                  "pressable group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left shadow-[var(--shadow-card)]",
-                  isSelected
-                    ? "border-[var(--accent)] bg-[var(--surface-card)] ring-1 ring-[var(--accent)]/25"
-                    : "hover-border border-[var(--border-hairline)] bg-[var(--surface-card)]"
-                )}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
-                      {preset.label}
-                    </span>
-                    {isSelected ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)]">
-                        <Check className="h-3 w-3" />
-                        Active
+        <Tray>
+          <div className="grid gap-2 md:grid-cols-3">
+            {SAMPLE_PROFILES.map((preset) => {
+              const isSelected = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    onProfileChange(preset.profile);
+                    setQuickRoles(preset.profile.targetRoles);
+                    setQuickStages(preset.profile.targetStages);
+                    setParseError(null);
+                    onNotify?.({
+                      variant: "success",
+                      title: "Persona loaded",
+                      description: `${preset.label} — ${rankedCount} founders re-ranked instantly.`,
+                    });
+                  }}
+                  className={cn(
+                    "pressable group relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-xl border p-4 text-left",
+                    isSelected
+                      ? "border-foreground/25 bg-card shadow-[var(--shadow-card)]"
+                      : "border-transparent bg-card/65 hover:border-border hover:bg-card"
+                  )}
+                >
+                  {isSelected && (
+                    <span
+                      className="absolute inset-y-0 left-0 w-[3px] bg-brand"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-semibold tracking-[-0.01em] text-foreground">
+                        {preset.label}
                       </span>
-                    ) : (
-                      <span className="mapped-transition text-[11.5px] font-medium text-[var(--accent-ink)] opacity-0 group-hover:opacity-100">
-                        Use persona →
+                      {isSelected ? (
+                        <Badge variant="brand">
+                          <Check className="size-3" aria-hidden="true" />
+                          Active
+                        </Badge>
+                      ) : (
+                        <span className="mapped-transition text-xs font-medium text-brand-ink opacity-0 group-hover:opacity-100">
+                          Use →
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1.5 inline-block rounded-lg bg-muted px-2 py-0.5 text-xs font-medium text-secondary-fg">
+                      {preset.badge}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-pretty text-secondary-fg">
+                      {preset.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-2.5">
+                    {preset.profile.skills.slice(0, 3).map((skill) => (
+                      <span
+                        key={skill}
+                        className="rounded-lg bg-subtle px-2 py-0.5 font-mono text-xs text-muted-foreground"
+                      >
+                        {skill}
+                      </span>
+                    ))}
+                    {preset.profile.skills.length > 3 && (
+                      <span className="tabular-data rounded-lg px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                        +{preset.profile.skills.length - 3}
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 inline-block rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)]">
-                    {preset.badge}
-                  </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
-                    {preset.description}
-                  </p>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1 border-t border-[var(--border-hairline)] pt-2.5">
-                  {preset.profile.skills.slice(0, 4).map((skill) => (
-                    <span
-                      key={skill}
-                      className="rounded bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--ink-muted)]"
-                    >
-                      {skill}
-                    </span>
-                  ))}
-                  <span className="tabular-data rounded px-1 py-0.5 text-[10.5px] text-[var(--ink-muted)]">
-                    +{preset.profile.skills.length - 4}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+                </button>
+              );
+            })}
+          </div>
+        </Tray>
       </section>
 
       {/* Main 2-Column Workspace: Left = Sticky Upload + Live Top 3, Right = What Reach Extracted */}
       <div className="grid items-start gap-6 lg:grid-cols-12">
-        {/* Left Column: Sticky Upload/Paste + Live Top 3 Matches */}
-        <section className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
-          <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
-              <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
+        {/* Left Column */}
+        <section className="min-w-0 space-y-5 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
+          {/* Add Your Background Tray */}
+          <Tray>
+            <TrayHeader>
+              <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Add Your Background
               </span>
-              <div className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setInputMode("upload")}
-                  className={cn(
-                    "pressable rounded px-2.5 py-1 text-[12px] font-medium",
-                    inputMode === "upload"
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                  )}
-                >
-                  Upload PDF / TXT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInputMode("paste")}
-                  className={cn(
-                    "pressable rounded px-2.5 py-1 text-[12px] font-medium",
-                    inputMode === "paste"
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-                  )}
-                >
-                  Paste + 3 Questions
-                </button>
-              </div>
-            </div>
+              <SegmentedControl
+                value={inputMode}
+                onChange={setInputMode}
+                ariaLabel="Choose CV input mode"
+                options={[
+                  { value: "upload", label: "Upload CV" },
+                  { value: "paste", label: "Paste + 3 Qs" },
+                ]}
+              />
+            </TrayHeader>
 
-            <div className="space-y-4 p-4">
+            <TrayCard className="space-y-4 p-4">
               {inputMode === "upload" ? (
                 <>
-                  <div
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+                    className="sr-only"
+                    aria-label="Upload resume PDF, TXT, or Markdown file"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleFileUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                  <button
+                    type="button"
                     onDragOver={(e) => {
                       e.preventDefault();
                       setIsDragging(true);
@@ -659,51 +709,33 @@ export function BackgroundView({
                       if (file) void handleFileUpload(file);
                     }}
                     onClick={() => fileInputRef.current?.click()}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
+                    disabled={isParsing}
                     className={cn(
-                      "pressable flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center",
+                      "pressable flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center",
                       isDragging
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]/70"
-                        : "hover-accent-border border-[var(--border-strong)] bg-[var(--surface-subtle)]"
+                        ? "border-brand bg-brand-soft/65"
+                        : "hover-accent-border border-input bg-subtle"
                     )}
                   >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) void handleFileUpload(file);
-                        e.target.value = "";
-                      }}
-                    />
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] text-[var(--accent-ink)] shadow-xs">
+                    <div className="flex size-10 items-center justify-center rounded-xl border border-border bg-card text-brand-ink shadow-[var(--shadow-card)]">
                       {isParsing ? (
-                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <Loader2 className="size-5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <FileUp className="h-5 w-5" />
+                        <FileUp className="size-5" aria-hidden="true" />
                       )}
                     </div>
-                    <p className="mt-3 text-[13.5px] font-semibold text-[var(--ink-primary)]">
+                    <p className="mt-3 text-sm font-semibold text-foreground">
                       {isParsing
-                        ? "Parsing your resume locally..."
+                        ? "Parsing your resume locally…"
                         : "Drag and drop your resume, or click to browse"}
                     </p>
-                    <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
+                    <p className="mt-1 text-xs text-muted-foreground">
                       PDF, TXT, or Markdown up to 5 MB · Parsed locally via unpdf
                     </p>
-                  </div>
+                  </button>
 
-                  <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
-                    <span className="font-medium text-[var(--ink-primary)]">
+                  <p className="text-xs leading-relaxed text-secondary-fg">
+                    <span className="font-semibold text-foreground">
                       No OAuth wall:
                     </span>{" "}
                     Reach extracts colleges, past companies, stack, and projects locally so you verify every fact before reaching out.
@@ -712,28 +744,32 @@ export function BackgroundView({
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label className="mb-1.5 block text-[12px] font-semibold text-[var(--ink-primary)]">
+                    <label
+                      htmlFor={ids.pasteResume}
+                      className="mb-1.5 block text-xs font-semibold text-foreground"
+                    >
                       Paste Resume or Bio Text
                     </label>
                     <textarea
+                      id={ids.pasteResume}
                       rows={5}
                       value={pastedResume}
                       onChange={(e) => setPastedResume(e.target.value)}
-                      placeholder="Paste your resume text, LinkedIn About section, or quick builder bio (education, companies, stack, projects)..."
-                      className="reach-input w-full rounded-lg bg-[var(--surface-card)] p-2.5 text-[13px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                      placeholder="Paste your resume text, LinkedIn About section, or quick builder bio (education, companies, stack, projects)…"
+                      className="reach-input w-full rounded-xl p-3 text-base leading-relaxed sm:text-sm"
                     />
                   </div>
 
                   {/* 3 Quick Context Questions Resumes Miss */}
-                  <div className="space-y-3 border-t border-[var(--border-hairline)] pt-3">
-                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                      3 Quick Context Questions (What resumes miss)
+                  <div className="space-y-3 border-t border-border pt-3.5">
+                    <p className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      3 Quick Context Questions
                     </p>
 
-                    <div>
-                      <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                        1. Target roles you&apos;re aiming for
-                      </label>
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-medium text-secondary-fg">
+                        1. Target roles you’re aiming for
+                      </span>
                       <div className="flex flex-wrap gap-1.5">
                         {QUICK_ROLE_OPTIONS.map((role) => {
                           const active = quickRoles.includes(role);
@@ -741,12 +777,13 @@ export function BackgroundView({
                             <button
                               key={role}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => toggleQuickRole(role)}
                               className={cn(
-                                "pressable rounded-md border px-2 py-1 text-[11.5px] font-medium",
+                                "pressable min-h-[34px] cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium sm:min-h-[30px]",
                                 active
-                                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                                  : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                                  ? "border-brand/40 bg-brand-soft text-brand-ink"
+                                  : "hover-border border-border bg-subtle text-secondary-fg"
                               )}
                             >
                               {role}
@@ -756,10 +793,10 @@ export function BackgroundView({
                       </div>
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
+                    <div className="space-y-1.5">
+                      <span className="block text-xs font-medium text-secondary-fg">
                         2. Preferred startup stages
-                      </label>
+                      </span>
                       <div className="flex flex-wrap gap-1.5">
                         {STARTUP_STAGES.map((stage) => {
                           const active = quickStages.includes(stage);
@@ -767,12 +804,13 @@ export function BackgroundView({
                             <button
                               key={stage}
                               type="button"
+                              aria-pressed={active}
                               onClick={() => toggleQuickStage(stage)}
                               className={cn(
-                                "pressable rounded-md border px-2 py-1 text-[11.5px] font-medium",
+                                "pressable min-h-[34px] cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium sm:min-h-[30px]",
                                 active
-                                  ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                                  : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                                  ? "border-brand/40 bg-brand-soft text-brand-ink"
+                                  : "hover-border border-border bg-subtle text-secondary-fg"
                               )}
                             >
                               {stage}
@@ -783,137 +821,164 @@ export function BackgroundView({
                     </div>
 
                     <div>
-                      <label className="mb-1.5 block text-[12px] font-medium text-[var(--ink-secondary)]">
-                        3. Proudest thing you&apos;ve built (1 line)
+                      <label
+                        htmlFor={ids.proudestProject}
+                        className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                      >
+                        3. Proudest thing you’ve built (1 line)
                       </label>
                       <input
+                        id={ids.proudestProject}
                         type="text"
                         value={proudestProject}
                         onChange={(e) => setProudestProject(e.target.value)}
-                        placeholder="e.g. Shipped a sub-200ms Hindi voice bot in Next.js + WebRTC with 1.2k users"
-                        className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                        placeholder="e.g. Shipped a sub-200ms Hindi voice bot in Next.js + WebRTC"
+                        className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
                       />
                     </div>
                   </div>
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="md"
+                    className="w-full"
                     onClick={() => void handleParsePasteAndAnswers()}
                     disabled={isParsing}
-                    className="pressable inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
                   >
                     {isParsing ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Extracting facts...
+                        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        Extracting facts…
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-4 w-4" />
+                        <Sparkles className="size-4" aria-hidden="true" />
                         Extract &amp; Rank Founders
                       </>
                     )}
-                  </button>
+                  </Button>
                 </div>
               )}
 
-              {/* Inline Parse Error */}
               {parseError && (
-                <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-danger)]/30 bg-[var(--sem-danger-soft)] p-3 text-[12.5px] text-[var(--sem-danger)]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-3 text-xs text-danger-ink"
+                >
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   <span>{parseError}</span>
                 </div>
               )}
-            </div>
-          </div>
+            </TrayCard>
+          </Tray>
 
-          {/* Live Top 3 Matched Founders Preview Card */}
+          {/* Signature Device on Screen 1: Live Top 3 Matched Founders Tray */}
           {topMatches.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
+            <Tray>
+              <TrayHeader>
                 <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sem-success)]" />
-                  <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
-                    Top 3 Matched Founders
+                  <span
+                    className="size-2 rounded-full bg-success"
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Top 3 Live Matches
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={onContinueToPeople}
-                  className="pressable inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-ink)] hover:underline"
+                  className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-ink hover:underline"
                 >
                   <span className="tabular-data">View all {rankedCount}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </button>
-              </div>
+              </TrayHeader>
 
-              <div className="divide-y divide-[var(--border-hairline)]">
+              <TrayCard className="divide-y divide-border overflow-hidden">
                 {topMatches.slice(0, 3).map((item, idx) => (
                   <button
                     key={item.founder.id}
                     type="button"
                     onClick={() => onSelectTopMatch(item)}
-                    className="hover-surface flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
+                    className="hover-surface flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="tabular-data w-4 shrink-0 font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+                      <span className="tabular-data w-5 shrink-0 font-mono text-xs font-medium text-muted-foreground">
                         {String(idx + 1).padStart(2, "0")}
                       </span>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[10.5px] font-semibold text-[var(--ink-primary)]">
+                      <span
+                        className={cn(
+                          "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                          avatarToneForId(item.founder.id)
+                        )}
+                        aria-hidden="true"
+                      >
                         {getInitials(item.founder.name)}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
+                        <div className="truncate text-[13px] font-semibold text-foreground">
                           {item.founder.name}
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--ink-secondary)]">
+                        <div className="flex items-center gap-1.5 text-xs text-secondary-fg">
                           <span className="truncate">{item.startup.name}</span>
-                          <span className="text-[var(--ink-muted)]">·</span>
-                          <span className="truncate font-medium text-[var(--accent-ink)]">
+                          <span className="text-muted-foreground" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="truncate font-medium text-brand-ink">
                             {compactTopReason(item)}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    <span className="tabular-data shrink-0 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--accent-ink)]">
-                      {item.match.score}
-                    </span>
+                    <SignalMeter
+                      score={item.match.score}
+                      breakdown={item.match.breakdown}
+                      size="sm"
+                      align="right"
+                      className="shrink-0"
+                    />
                   </button>
                 ))}
-              </div>
-            </div>
+              </TrayCard>
+            </Tray>
           )}
         </section>
 
-        {/* Right Column: "What Reach Extracted" Transparency Card */}
+        {/* Right Column: "What Reach Extracted" Transparency Tray */}
         <section className="min-w-0 lg:col-span-7">
-          <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3">
+          <Tray>
+            <TrayHeader>
               <div>
-                <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
+                <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
                   What Reach extracted
                 </h2>
-                <p className="text-[12px] text-[var(--ink-secondary)]">
-                  Every match score and email draft uses only these verified facts — edit anything live.
+                <p className="text-xs text-secondary-fg">
+                  Every score and email draft uses only these verified facts — edit anything live.
                 </p>
               </div>
               {typeof topMatchScore === "number" && (
-                <span className="tabular-data rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--accent-ink)]">
+                <Badge variant="brand" dot>
                   Top match {topMatchScore}/100
-                </span>
+                </Badge>
               )}
-            </div>
+            </TrayHeader>
 
-            <div className="space-y-5 p-5">
+            <TrayCard className="space-y-5 p-5">
               {/* Identity Fields */}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                  <label
+                    htmlFor={ids.name}
+                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  >
                     Name
                   </label>
                   <input
+                    id={ids.name}
                     type="text"
+                    autoComplete="name"
                     value={profile.name}
                     onChange={(e) =>
                       onProfileChange({
@@ -921,55 +986,70 @@ export function BackgroundView({
                         name: e.target.value || "Builder",
                       })
                     }
-                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--ink-primary)]"
+                    className="reach-input h-10 w-full rounded-lg px-3 text-base font-medium sm:h-9 sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                    Your Email (for Safe Test-Send)
+                  <label
+                    htmlFor={ids.email}
+                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  >
+                    Your Email (Safe Test-Send)
                   </label>
                   <input
+                    id={ids.email}
                     type="email"
+                    autoComplete="email"
                     value={profile.email}
                     onChange={(e) =>
                       onProfileChange({ ...profile, email: e.target.value })
                     }
                     placeholder="you@gmail.com"
-                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                  <label
+                    htmlFor={ids.headline}
+                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  >
                     Headline
                   </label>
                   <input
+                    id={ids.headline}
                     type="text"
+                    autoComplete="organization-title"
                     value={profile.headline}
                     onChange={(e) =>
                       onProfileChange({ ...profile, headline: e.target.value })
                     }
                     placeholder="Full-Stack & Applied AI Builder"
-                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                  <label
+                    htmlFor={ids.location}
+                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  >
                     Location
                   </label>
                   <input
+                    id={ids.location}
                     type="text"
+                    autoComplete="address-level2"
                     value={profile.location}
                     onChange={(e) =>
                       onProfileChange({ ...profile, location: e.target.value })
                     }
                     placeholder="Bengaluru / Remote"
-                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                    className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
                   />
                 </div>
               </div>
 
               {/* Structured Editable Chip Groups */}
-              <div className="grid gap-5 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
+              <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
                 <EditableChipGroup
                   label="Education"
                   items={profile.education}
@@ -990,16 +1070,16 @@ export function BackgroundView({
                 />
               </div>
 
-              <div className="border-t border-[var(--border-hairline)] pt-4">
+              <div className="border-t border-border pt-5">
                 <EditableChipGroup
                   label="Skills & Tech Stack"
                   items={profile.skills}
-                  placeholder="Add skill (TypeScript, Go, PyTorch, UPI...)"
+                  placeholder="Add skill (TypeScript, Go, PyTorch, UPI…)"
                   onChange={(skills) => onProfileChange({ ...profile, skills })}
                 />
               </div>
 
-              <div className="grid gap-5 border-t border-[var(--border-hairline)] pt-4 sm:grid-cols-2">
+              <div className="grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
                 <EditableChipGroup
                   label="Interests & Domains"
                   items={profile.interests}
@@ -1019,7 +1099,7 @@ export function BackgroundView({
               </div>
 
               {/* Full-Width Readable Shipped Projects Rows */}
-              <div className="border-t border-[var(--border-hairline)] pt-4">
+              <div className="border-t border-border pt-5">
                 <EditableProjectList
                   items={profile.projects}
                   onChange={(projects) =>
@@ -1029,8 +1109,8 @@ export function BackgroundView({
               </div>
 
               {/* Target Stages */}
-              <div className="space-y-2 border-t border-[var(--border-hairline)] pt-4">
-                <span className="block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+              <div className="space-y-2.5 border-t border-border pt-5">
+                <span className="block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Target Startup Stages
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -1040,12 +1120,13 @@ export function BackgroundView({
                       <button
                         key={stage}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => toggleProfileStage(stage)}
                         className={cn(
-                          "pressable rounded-md border px-2.5 py-1 text-[12px] font-medium",
+                          "pressable min-h-[36px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[32px]",
                           active
-                            ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                            : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
+                            ? "border-brand/40 bg-brand-soft text-brand-ink"
+                            : "hover-border border-border bg-subtle text-secondary-fg"
                         )}
                       >
                         {stage}
@@ -1054,27 +1135,21 @@ export function BackgroundView({
                   })}
                 </div>
               </div>
-            </div>
+            </TrayCard>
 
-            {/* Card Footer CTA */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3.5">
-              <p className="text-[12px] text-[var(--ink-secondary)]">
-                Matches update live across all{" "}
-                <span className="tabular-data font-semibold text-[var(--ink-primary)]">
-                  {startupCount}
-                </span>{" "}
-                startups as you edit.
-              </p>
-              <button
-                type="button"
-                onClick={onContinueToPeople}
-                className="pressable inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)]"
-              >
-                <span className="tabular-data">View {rankedCount} Ranked Founders</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
+            {/* Tray Footer with Single Prominent Near-Black CTA */}
+            <TrayFooter>
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                {startupCount} startups · Live 5-dim re-ranking
+              </span>
+              <Button variant="primary" size="md" onClick={onContinueToPeople}>
+                <span className="tabular-data">
+                  View {rankedCount} Ranked Founders
+                </span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            </TrayFooter>
+          </Tray>
         </section>
       </div>
     </div>

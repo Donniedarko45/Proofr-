@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Building2,
@@ -12,6 +12,10 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SignalMeter } from "@/components/ui/signal-meter";
+import { Tray, TrayCard } from "@/components/ui/tray";
 import type { DatasetStats } from "@/lib/data-loader";
 import { rankFounders } from "@/lib/matcher";
 import {
@@ -53,39 +57,49 @@ const STAGE_PRIORITY: Record<StartupStage, number> = {
 
 const OUTREACH_STATUS_META: Record<
   OutreachStatus,
-  { label: string; dotClass: string; badgeClass: string }
+  { label: string; dotClass: string; badgeVariant: BadgeProps["variant"] }
 > = {
   drafted: {
     label: "Drafted",
-    dotClass: "bg-[var(--ink-muted)]",
-    badgeClass:
-      "bg-[var(--surface-muted)] text-[var(--ink-secondary)] border-[var(--border-hairline)]",
+    dotClass: "bg-muted-foreground",
+    badgeVariant: "neutral",
   },
   test_sent: {
     label: "Test Sent",
-    dotClass: "bg-[var(--sem-info)]",
-    badgeClass:
-      "bg-[var(--sem-info-soft)] text-[var(--sem-info)] border-[var(--sem-info)]/20",
+    dotClass: "bg-info",
+    badgeVariant: "info",
   },
   replied: {
     label: "Replied",
-    dotClass: "bg-[var(--sem-success)]",
-    badgeClass:
-      "bg-[var(--sem-success-soft)] text-[var(--sem-success)] border-[var(--sem-success)]/20",
+    dotClass: "bg-success",
+    badgeVariant: "success",
   },
   interviewing: {
     label: "Interviewing",
-    dotClass: "bg-[var(--accent)]",
-    badgeClass:
-      "bg-[var(--accent-soft)] text-[var(--accent-ink)] border-[var(--accent)]/20",
+    dotClass: "bg-brand",
+    badgeVariant: "brand",
   },
   archived: {
     label: "Archived",
-    dotClass: "bg-[var(--ink-muted)]",
-    badgeClass:
-      "bg-[var(--surface-muted)] text-[var(--ink-muted)] border-[var(--border-hairline)]",
+    dotClass: "bg-muted-foreground",
+    badgeVariant: "neutral",
   },
 };
+
+const AVATAR_TONES = [
+  "bg-brand-soft text-brand-ink border-brand/20",
+  "bg-info-soft text-info-ink border-info/20",
+  "bg-success-soft text-success-ink border-success/20",
+  "bg-muted text-foreground border-border",
+];
+
+function avatarToneForId(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  }
+  return AVATAR_TONES[Math.abs(hash) % AVATAR_TONES.length];
+}
 
 function formatCompactSharedPill(raw: string): string {
   if (/^shared alma mater:\s*/i.test(raw)) {
@@ -148,18 +162,18 @@ function getSharedPills(
   return { all: pills, visible, overflow };
 }
 
-function getStageBadgeClass(stage: StartupStage): string {
+function getStageBadgeVariant(stage: StartupStage): BadgeProps["variant"] {
   switch (stage) {
     case "Pre-seed":
     case "Seed":
-      return "bg-[var(--sem-success-soft)] text-[var(--sem-success)]";
+      return "success";
     case "Series A":
     case "Series B":
-      return "bg-[var(--sem-info-soft)] text-[var(--sem-info)]";
+      return "info";
     case "Bootstrapped":
-      return "bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]";
+      return "warning";
     default:
-      return "bg-[var(--surface-muted)] text-[var(--ink-secondary)]";
+      return "neutral";
   }
 }
 
@@ -176,6 +190,7 @@ export function PeopleView({
   keyboardDisabled = false,
 }: PeopleViewProps) {
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const [sector, setSector] = useState("all");
   const [stage, setStage] = useState("all");
   const [city, setCity] = useState("all");
@@ -187,7 +202,7 @@ export function PeopleView({
 
   const filteredAndSorted = useMemo(() => {
     const list = rankFounders(profile, startups, founders, {
-      search: search.trim() || undefined,
+      search: deferredSearch.trim() || undefined,
       sector: sector !== "all" ? sector : undefined,
       stage: stage !== "all" ? stage : undefined,
       city: city !== "all" ? city : undefined,
@@ -211,9 +226,8 @@ export function PeopleView({
     }
 
     return list;
-  }, [profile, startups, founders, search, sector, stage, city, sortBy]);
+  }, [profile, startups, founders, deferredSearch, sector, stage, city, sortBy]);
 
-  // Reset active row index when filtered result length shrinks below cursor
   useEffect(() => {
     if (activeRowIndex >= filteredAndSorted.length) {
       setActiveRowIndex(filteredAndSorted.length > 0 ? 0 : -1);
@@ -233,7 +247,6 @@ export function PeopleView({
         tag === "select" ||
         Boolean(target?.isContentEditable);
 
-      // ⌘K or Ctrl+K focuses search from anywhere
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchInputRef.current?.focus();
@@ -241,14 +254,12 @@ export function PeopleView({
         return;
       }
 
-      // `/` focuses search when not already typing
       if (e.key === "/" && !isTextInput) {
         e.preventDefault();
         searchInputRef.current?.focus();
         return;
       }
 
-      // Escape clears keyboard highlight and blurs search
       if (e.key === "Escape") {
         if (activeRowIndex !== -1) {
           setActiveRowIndex(-1);
@@ -261,7 +272,6 @@ export function PeopleView({
 
       if (filteredAndSorted.length === 0) return;
 
-      // ↑ / ↓ navigate rows instantly (works even right after typing in search, except inside <select>)
       if (e.key === "ArrowDown" && tag !== "select" && tag !== "textarea") {
         e.preventDefault();
         const nextIdx =
@@ -275,14 +285,12 @@ export function PeopleView({
 
       if (e.key === "ArrowUp" && tag !== "select" && tag !== "textarea") {
         e.preventDefault();
-        const prevIdx =
-          activeRowIndex <= 0 ? 0 : activeRowIndex - 1;
+        const prevIdx = activeRowIndex <= 0 ? 0 : activeRowIndex - 1;
         setActiveRowIndex(prevIdx);
         rowRefs.current[prevIdx]?.scrollIntoView({ block: "nearest" });
         return;
       }
 
-      // Enter opens the highlighted founder drawer
       if (
         e.key === "Enter" &&
         activeRowIndex >= 0 &&
@@ -325,37 +333,48 @@ export function PeopleView({
     profile.skills[0] ||
     "Custom background";
 
+  const sortLabel =
+    sortBy === "best-match"
+      ? "best match"
+      : sortBy === "newest-stage"
+        ? "earliest stage"
+        : "company A–Z";
+
   return (
-    <div className="animate-fade-up space-y-5 pb-20 md:pb-12">
-      {/* Header Row */}
+    <div className="animate-fade-up space-y-5">
+      {/* Screen-reader live region announcing filter counts */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {filteredAndSorted.length} founders shown
+      </div>
+
+      {/* Editorial Header Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-editorial text-[28px] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">
               People
             </h1>
-            <span className="tabular-data text-[13.5px] font-medium text-[var(--ink-secondary)]">
-              · {filteredAndSorted.length} founder
-              {filteredAndSorted.length === 1 ? "" : "s"} ranked for you
-            </span>
+            <Badge variant="neutral">
+              {filteredAndSorted.length} ranked
+            </Badge>
           </div>
-          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+          <p className="mt-1 max-w-[65ch] text-pretty text-[13px] text-secondary-fg">
             Scored across{" "}
-            <span className="tabular-data font-medium text-[var(--ink-primary)]">
+            <span className="tabular-data font-medium text-foreground">
               {stats.startupCount} Indian startups
             </span>{" "}
             by shared college, ex-company, stack, interest, and role fit.
             <span className="hidden lg:inline">
               {" "}
               Use{" "}
-              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+              <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs text-secondary-fg">
                 ↑
               </kbd>{" "}
-              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+              <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs text-secondary-fg">
                 ↓
               </kbd>{" "}
               and{" "}
-              <kbd className="rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1 py-0.25 font-mono text-[10.5px] text-[var(--ink-secondary)]">
+              <kbd className="rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs text-secondary-fg">
                 Enter
               </kbd>{" "}
               to inspect any dossier.
@@ -363,179 +382,218 @@ export function PeopleView({
           </p>
         </div>
 
-        {/* Active Profile Chip */}
+        {/* Active Profile Switcher Chip */}
         <button
           type="button"
           onClick={onEditBackground}
-          className="pressable hover-border inline-flex max-w-full shrink-0 items-center gap-2 self-start overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1.5 text-[12.5px] shadow-[var(--shadow-card)] sm:self-auto"
+          className="pressable hover-border inline-flex min-h-[44px] max-w-full shrink-0 cursor-pointer items-center gap-2.5 self-start overflow-hidden rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-[var(--shadow-card)] sm:min-h-[38px] sm:self-auto"
         >
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[10.5px] font-semibold text-[var(--accent-ink)]">
+          <span
+            className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
+            aria-hidden="true"
+          >
             {getInitials(profile.name)}
           </span>
-          <span className="truncate font-medium text-[var(--ink-primary)]">
+          <span className="truncate font-semibold text-foreground">
             {profile.name}
           </span>
-          <span className="hidden truncate text-[var(--ink-muted)] sm:inline">
+          <span className="hidden truncate text-muted-foreground sm:inline">
             · {primaryCredential}
           </span>
-          <span className="ml-1 shrink-0 font-medium text-[var(--accent-ink)]">
-            Edit background
+          <span className="ml-0.5 shrink-0 font-semibold text-brand-ink">
+            Edit profile
           </span>
         </button>
       </div>
 
-      {/* Crisp Filter Bar */}
-      <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-3 shadow-[var(--shadow-card)]">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
-          {/* Instant Search */}
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search founder, startup, college, company, or skill..."
-              className="reach-input h-9 w-full rounded-lg bg-[var(--surface-subtle)] pl-8 pr-10 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:bg-[var(--surface-card)]"
-            />
-            {search ? (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="pressable absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <kbd
-                title="Press / or ⌘K to focus search"
-                className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-[var(--border-hairline)] bg-[var(--surface-card)] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-none text-[var(--ink-muted)] sm:inline-block"
-              >
-                /
-              </kbd>
-            )}
+      {/* Warm Tray -> Card Filter Bar */}
+      <Tray>
+        <TrayCard className="p-3">
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+            {/* Instant Search */}
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchInputRef}
+                type="search"
+                aria-label="Search founders, startups, colleges, companies, or skills"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search founder, startup, college, company, or skill…"
+                className="reach-input h-10 w-full rounded-lg pl-9 pr-10 text-base sm:h-9 sm:text-sm"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="pressable absolute right-2 top-1/2 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <kbd
+                  title="Press / or ⌘K to focus search"
+                  className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded-md border border-border bg-subtle px-1.5 py-0.5 font-mono text-xs font-medium leading-none text-muted-foreground sm:inline-block"
+                >
+                  /
+                </kbd>
+              )}
+            </div>
+
+            {/* Dropdown Filters */}
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
+              <div className="relative">
+                <select
+                  aria-label="Filter by sector"
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value)}
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                >
+                  <option value="all">All Sectors ({sectorOptions.length})</option>
+                  {sectorOptions.map(([sec, count]) => (
+                    <option key={sec} value={sec}>
+                      {sec} ({count})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="relative">
+                <select
+                  aria-label="Filter by stage"
+                  value={stage}
+                  onChange={(e) => setStage(e.target.value)}
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                >
+                  <option value="all">All Stages</option>
+                  {STARTUP_STAGES.filter((st) => stats.stages[st]).map((st) => (
+                    <option key={st} value={st}>
+                      {st} ({stats.stages[st]})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="relative">
+                <select
+                  aria-label="Filter by city"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                >
+                  <option value="all">All Cities</option>
+                  {cityOptions.map(([c, count]) => (
+                    <option key={c} value={c}>
+                      {c} ({count})
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
+
+              <div className="relative">
+                <SlidersHorizontal
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <select
+                  aria-label="Sort founders"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as SortMode)}
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-8 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                >
+                  <option value="best-match">Sort: Best Match</option>
+                  <option value="newest-stage">Sort: Newest Stage</option>
+                  <option value="company-az">Sort: Company A–Z</option>
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
+
+              {hasActiveFilters && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="col-span-2 lg:col-span-1"
+                >
+                  <FilterX className="size-3.5" aria-hidden="true" />
+                  Clear
+                </Button>
+              )}
+            </div>
           </div>
-
-          {/* Dropdown Filters: symmetric 2x2 grid on mobile, inline flex on desktop */}
-          <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
-            <div className="relative">
-              <select
-                aria-label="Filter by sector"
-                value={sector}
-                onChange={(e) => setSector(e.target.value)}
-                className="reach-select h-9 w-full appearance-none rounded-lg bg-[var(--surface-subtle)] pl-2.5 pr-8 text-[12.5px] font-medium text-[var(--ink-primary)] lg:w-auto"
-              >
-                <option value="all">All Sectors ({sectorOptions.length})</option>
-                {sectorOptions.map(([sec, count]) => (
-                  <option key={sec} value={sec}>
-                    {sec} ({count})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-            </div>
-
-            <div className="relative">
-              <select
-                aria-label="Filter by stage"
-                value={stage}
-                onChange={(e) => setStage(e.target.value)}
-                className="reach-select h-9 w-full appearance-none rounded-lg bg-[var(--surface-subtle)] pl-2.5 pr-8 text-[12.5px] font-medium text-[var(--ink-primary)] lg:w-auto"
-              >
-                <option value="all">All Stages</option>
-                {STARTUP_STAGES.filter((st) => stats.stages[st]).map((st) => (
-                  <option key={st} value={st}>
-                    {st} ({stats.stages[st]})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-            </div>
-
-            <div className="relative">
-              <select
-                aria-label="Filter by city"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="reach-select h-9 w-full appearance-none rounded-lg bg-[var(--surface-subtle)] pl-2.5 pr-8 text-[12.5px] font-medium text-[var(--ink-primary)] lg:w-auto"
-              >
-                <option value="all">All Cities</option>
-                {cityOptions.map(([c, count]) => (
-                  <option key={c} value={c}>
-                    {c} ({count})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-            </div>
-
-            <div className="relative">
-              <SlidersHorizontal className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-              <select
-                aria-label="Sort founders"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortMode)}
-                className="reach-select h-9 w-full appearance-none rounded-lg bg-[var(--surface-subtle)] pl-8 pr-8 text-[12.5px] font-medium text-[var(--ink-primary)] lg:w-auto"
-              >
-                <option value="best-match">Sort: Best Match</option>
-                <option value="newest-stage">Sort: Newest Stage</option>
-                <option value="company-az">Sort: Company A–Z</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
-            </div>
-
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="pressable hover-border col-span-2 inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] lg:col-span-1"
-              >
-                <FilterX className="h-3.5 w-3.5" />
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+        </TrayCard>
+      </Tray>
 
       {/* Empty State */}
       {filteredAndSorted.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-12 text-center shadow-[var(--shadow-card)]">
-          <p className="text-[14.5px] font-semibold text-[var(--ink-primary)]">
+        <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center shadow-[var(--shadow-card)]">
+          <p className="text-sm font-semibold text-foreground">
             No founders match the current filters
           </p>
-          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+          <p className="mt-1 text-xs text-secondary-fg">
             Try clearing a filter or broadening your search term.
           </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="pressable mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3.5 py-2 text-[12.5px] font-medium text-white hover:bg-[var(--accent-hover)]"
-          >
-            <FilterX className="h-3.5 w-3.5" />
+          <Button variant="primary" size="md" onClick={clearFilters} className="mt-4">
+            <FilterX className="size-4" aria-hidden="true" />
             Reset all filters
-          </button>
+          </Button>
         </div>
       ) : (
         <>
-          {/* Desktop Dense Ranked Table (Mapped Uniform ~56px Row Rhythm) */}
-          <div className="hidden overflow-x-clip rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)] lg:block">
+          {/* Desktop Ranked Table (table-fixed preserved, calm bordered panel) */}
+          <div className="hidden overflow-x-clip rounded-2xl border border-border bg-card shadow-[var(--shadow-card)] lg:block">
             <table className="w-full table-fixed border-collapse text-left">
+              <caption className="sr-only">
+                Ranked Indian startup founders matched to your background
+              </caption>
               <thead className="sticky top-14 z-10">
-                <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-muted)]/95 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)] backdrop-blur-sm">
-                  <th className="w-[52px] rounded-tl-xl py-2.5 pl-4 pr-2">Rank</th>
-                  <th className="w-[23%] px-3 py-2.5">Founder</th>
-                  <th className="w-[19%] px-3 py-2.5">Startup &amp; Stage</th>
-                  <th className="w-[10%] px-3 py-2.5">City</th>
-                  <th className="px-3 py-2.5">Shared Ground</th>
-                  <th className="w-[96px] px-3 py-2.5">Match</th>
-                  <th className="w-[138px] rounded-tr-xl py-2.5 pl-3 pr-4 text-right">
+                <tr className="border-b border-border bg-subtle/95 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+                  <th scope="col" className="w-[56px] rounded-tl-2xl py-3 pl-4 pr-2">
+                    Rank
+                  </th>
+                  <th scope="col" className="w-[22%] px-3 py-3">
+                    Founder
+                  </th>
+                  <th scope="col" className="w-[19%] px-3 py-3">
+                    Startup &amp; Stage
+                  </th>
+                  <th scope="col" className="w-[10%] px-3 py-3">
+                    City
+                  </th>
+                  <th scope="col" className="px-3 py-3">
+                    Shared Ground
+                  </th>
+                  <th scope="col" className="w-[126px] px-3 py-3">
+                    Signal
+                  </th>
+                  <th
+                    scope="col"
+                    className="w-[138px] rounded-tr-2xl py-3 pl-3 pr-4 text-right"
+                  >
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border-hairline)]">
+              <tbody className="divide-y divide-border">
                 {filteredAndSorted.map((item, idx) => {
                   const { founder, startup, match } = item;
                   const desktopPills = getSharedPills(match, 1);
@@ -566,77 +624,82 @@ export function PeopleView({
                       className={cn(
                         "group cursor-pointer",
                         isKeyboardActive
-                          ? "bg-[var(--accent-soft)]/55 shadow-[inset_2px_0_0_var(--accent)]"
+                          ? "bg-brand-soft/60 shadow-[inset_3px_0_0_var(--brand)]"
                           : "hover-surface"
                       )}
                     >
                       {/* Rank */}
-                      <td className="tabular-data py-2.5 pl-4 pr-2 font-mono text-[12px] font-medium text-[var(--ink-muted)]">
+                      <td className="tabular-data py-3 pl-4 pr-2 font-mono text-xs font-medium text-muted-foreground">
                         {String(idx + 1).padStart(2, "0")}
                       </td>
 
                       {/* Founder */}
-                      <td className="px-3 py-2.5">
+                      <th scope="row" className="px-3 py-3 text-left font-normal">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[11.5px] font-semibold text-[var(--ink-primary)]">
+                          <span
+                            className={cn(
+                              "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                              avatarToneForId(founder.id)
+                            )}
+                            aria-hidden="true"
+                          >
                             {getInitials(founder.name)}
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[13.5px] font-semibold leading-tight tracking-[-0.01em] text-[var(--ink-primary)] group-hover:text-[var(--accent-ink)]">
+                              <span className="truncate text-[13px] font-semibold leading-tight tracking-[-0.01em] text-foreground group-hover:text-brand-ink">
                                 {founder.name}
                               </span>
                               {statusMeta && (
                                 <span
                                   title={`Outreach status: ${statusMeta.label}`}
                                   className={cn(
-                                    "h-2 w-2 shrink-0 rounded-full",
+                                    "size-2 shrink-0 rounded-full",
                                     statusMeta.dotClass
                                   )}
                                 />
                               )}
                             </div>
-                            <p className="truncate text-[12px] leading-tight text-[var(--ink-secondary)]">
+                            <p className="mt-0.5 truncate text-xs leading-tight text-secondary-fg">
                               {founder.role}
                             </p>
                           </div>
                         </div>
-                      </td>
+                      </th>
 
                       {/* Startup & Stage */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-[13.5px] font-medium leading-tight text-[var(--ink-primary)]">
+                            <span className="truncate text-[13px] font-medium leading-tight text-foreground">
                               {startup.name}
                             </span>
-                            <span
-                              className={cn(
-                                "shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
-                                getStageBadgeClass(startup.stage)
-                              )}
+                            <Badge
+                              variant={getStageBadgeVariant(startup.stage)}
+                              shape="tag"
+                              className="shrink-0"
                             >
                               {startup.stage}
-                            </span>
+                            </Badge>
                           </div>
-                          <p className="mt-0.5 truncate text-[11.5px] leading-tight text-[var(--ink-muted)]">
+                          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
                             {startup.sector} · {startup.teamSize}
                           </p>
                         </div>
                       </td>
 
                       {/* City */}
-                      <td className="px-3 py-2.5 text-[12.5px] text-[var(--ink-secondary)]">
+                      <td className="px-3 py-3 text-xs text-secondary-fg">
                         <span className="block truncate">{startup.city}</span>
                       </td>
 
-                      {/* Shared Ground: 1 primary pill + +N badge on 1 crisp row */}
-                      <td className="px-3 py-2.5" title={fullSharedTitle}>
+                      {/* Shared Ground */}
+                      <td className="px-3 py-3" title={fullSharedTitle}>
                         <div className="flex min-w-0 flex-nowrap items-center gap-1.5">
                           {desktopPills.visible.map((pill) => (
                             <span
                               key={pill}
-                              className="min-w-0 truncate rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
+                              className="min-w-0 truncate rounded-lg border border-brand/20 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-ink"
                             >
                               {pill}
                             </span>
@@ -644,7 +707,7 @@ export function PeopleView({
                           {desktopPills.overflow > 0 && (
                             <span
                               title={fullSharedTitle}
-                              className="tabular-data inline-flex shrink-0 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]"
+                              className="tabular-data inline-flex shrink-0 items-center rounded-lg border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-secondary-fg"
                             >
                               +{desktopPills.overflow}
                             </span>
@@ -652,64 +715,51 @@ export function PeopleView({
                         </div>
                       </td>
 
-                      {/* Match Score + Visual Bar */}
-                      <td className="px-3 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={cn(
-                              "tabular-data w-7 font-mono text-[13px] font-semibold",
-                              match.score >= 70
-                                ? "text-[var(--accent-ink)]"
-                                : match.score >= 45
-                                  ? "text-[var(--ink-primary)]"
-                                  : "text-[var(--ink-secondary)]"
-                            )}
-                          >
-                            {match.score}
-                          </span>
-                          <div className="h-1.5 w-12 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                            <div
-                              className={cn(
-                                "h-full rounded-full",
-                                match.score >= 70
-                                  ? "bg-[var(--accent)]"
-                                  : match.score >= 45
-                                    ? "bg-[var(--sem-info)]"
-                                    : "bg-[var(--ink-muted)]"
-                              )}
-                              style={{ width: `${Math.max(6, match.score)}%` }}
-                            />
-                          </div>
-                        </div>
+                      {/* Signal Meter */}
+                      <td className="px-3 py-3">
+                        <SignalMeter
+                          score={match.score}
+                          breakdown={match.breakdown}
+                          size="sm"
+                        />
                       </td>
 
-                      {/* Action (guaranteed single-line) */}
-                      <td className="py-2.5 pl-3 pr-4 text-right">
-                        <button
-                          type="button"
+                      {/* Action — calm secondary outline button */}
+                      <td className="py-3 pl-3 pr-4 text-right">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          aria-label={
+                            outreach || hasDraft
+                              ? `Open draft for ${founder.name}`
+                              : `Draft email to ${founder.name}`
+                          }
                           onClick={(e) => {
                             e.stopPropagation();
                             onDraftEmail(item);
                           }}
-                          className={cn(
-                            "pressable inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[12px] font-medium",
-                            outreach || hasDraft
-                              ? "border-[var(--border-strong)] bg-[var(--surface-card)] text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
-                              : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-primary)] hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-white"
-                          )}
+                          className="hover:border-foreground/40"
                         >
-                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                           <span>{outreach || hasDraft ? "Open draft" : "Draft email"}</span>
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+
+            {/* Quiet Instrument Table Footer */}
+            <div className="flex items-center justify-between border-t border-border bg-subtle px-4 py-2.5 font-mono text-xs text-muted-foreground">
+              <span className="tabular-data">
+                Showing {filteredAndSorted.length} of {founders.length} founders · sorted by {sortLabel}
+              </span>
+              <span>Click any row to open Signal Dossier</span>
+            </div>
           </div>
 
-          {/* Mobile / Tablet Compact Card List */}
+          {/* Mobile / Tablet Card Grid — ZERO nested interactive elements! */}
           <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
             {filteredAndSorted.map((item, idx) => {
               const { founder, startup, match } = item;
@@ -723,58 +773,63 @@ export function PeopleView({
                   : null;
 
               return (
-                <div
+                <article
                   key={founder.id}
-                  onClick={() => onSelectFounder(item)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onSelectFounder(item);
-                    }
-                  }}
-                  className="hover-border flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 shadow-[var(--shadow-card)]"
+                  className="hover-border relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]"
                 >
                   <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="tabular-data font-mono text-[11.5px] font-medium text-[var(--ink-muted)]">
+                        <span className="tabular-data font-mono text-xs font-medium text-muted-foreground">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[11.5px] font-semibold text-[var(--ink-primary)]">
+                        <span
+                          className={cn(
+                            "flex size-9 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
+                            avatarToneForId(founder.id)
+                          )}
+                          aria-hidden="true"
+                        >
                           {getInitials(founder.name)}
                         </span>
                         <div className="min-w-0">
-                          <div className="truncate text-[14px] font-semibold text-[var(--ink-primary)]">
-                            {founder.name}
-                          </div>
-                          <div className="truncate text-[12px] text-[var(--ink-secondary)]">
+                          <h2 className="truncate text-sm font-semibold text-foreground">
+                            <button
+                              type="button"
+                              onClick={() => onSelectFounder(item)}
+                              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                            >
+                              {founder.name}
+                            </button>
+                          </h2>
+                          <div className="truncate text-xs text-secondary-fg">
                             {founder.role}
                           </div>
                         </div>
                       </div>
 
-                      <span className="tabular-data shrink-0 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[12.5px] font-semibold text-[var(--accent-ink)]">
-                        {match.score}
-                      </span>
+                      <SignalMeter
+                        score={match.score}
+                        breakdown={match.breakdown}
+                        size="sm"
+                        align="right"
+                        className="shrink-0 pt-0.5"
+                      />
                     </div>
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-[var(--ink-secondary)]">
-                      <span className="inline-flex items-center gap-1 font-medium text-[var(--ink-primary)]">
-                        <Building2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-secondary-fg">
+                      <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                        <Building2
+                          className="size-3.5 text-muted-foreground"
+                          aria-hidden="true"
+                        />
                         {startup.name}
                       </span>
-                      <span
-                        className={cn(
-                          "rounded px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
-                          getStageBadgeClass(startup.stage)
-                        )}
-                      >
+                      <Badge variant={getStageBadgeVariant(startup.stage)} shape="tag">
                         {startup.stage}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[var(--ink-muted)]">
-                        <MapPin className="h-3 w-3" />
+                      </Badge>
+                      <span className="inline-flex items-center gap-1 text-muted-foreground">
+                        <MapPin className="size-3.5" aria-hidden="true" />
                         {startup.city}
                       </span>
                     </div>
@@ -783,49 +838,47 @@ export function PeopleView({
                       {pills.visible.map((pill) => (
                         <span
                           key={pill}
-                          className="max-w-full truncate rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--accent-ink)]"
+                          className="max-w-full truncate rounded-lg border border-brand/20 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-ink"
                         >
                           {pill}
                         </span>
                       ))}
                       {pills.overflow > 0 && (
-                        <span className="tabular-data rounded-md bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--ink-secondary)]">
+                        <span className="tabular-data rounded-lg border border-border bg-muted px-2 py-0.5 font-mono text-xs font-medium text-secondary-fg">
                           +{pills.overflow}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-3">
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
                     {statusMeta ? (
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                          statusMeta.badgeClass
-                        )}
-                      >
-                        <span className={cn("h-1.5 w-1.5 rounded-full", statusMeta.dotClass)} />
+                      <Badge variant={statusMeta.badgeVariant} dot>
                         {statusMeta.label}
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--ink-muted)]">
-                        Inspect dossier <ArrowUpRight className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                        Inspect dossier
+                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
                       </span>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDraftEmail(item);
-                      }}
-                      className="pressable inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md bg-[var(--accent)] px-3 text-[12px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={
+                        outreach || hasDraft
+                          ? `Open draft for ${founder.name}`
+                          : `Draft email to ${founder.name}`
+                      }
+                      onClick={() => onDraftEmail(item)}
+                      className="relative z-10 min-h-[40px]"
                     >
-                      <Mail className="h-3.5 w-3.5 shrink-0" />
-                      {outreach || hasDraft ? "Open draft" : "Draft email"}
-                    </button>
+                      <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{outreach || hasDraft ? "Open draft" : "Draft email"}</span>
+                    </Button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
