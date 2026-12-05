@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -24,16 +24,24 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Reach — Indian Startup Founder Outreach",
   description:
-    "Map your background to India's top startup founders with transparent 5-dimension matching, live DNS email verification, and grounded zero-key cold emailing.",
+    "Map your background to India’s top startup founders with transparent 5-dimension matching, live DNS email verification, and grounded zero-key cold emailing.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f2ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#121318" },
+  ],
 };
 
 const THEME_INIT_SCRIPT = `
 (function() {
   try {
     var stored = localStorage.getItem('reach_theme');
-    if (stored === 'dark') {
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    if (stored === 'dark' || (!stored && prefersDark)) {
       document.documentElement.classList.add('dark');
-    } else if (stored === 'light') {
+    } else {
       document.documentElement.classList.remove('dark');
     }
   } catch (e) {}
@@ -49,12 +57,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${inter.variable} ${ebGaramond.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${ebGaramond.variable} ${jetbrainsMono.variable} scroll-pt-20`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)] antialiased selection:bg-[var(--accent)] selection:text-white">
+      <body className="min-h-screen bg-canvas text-foreground antialiased selection:bg-brand/20 selection:text-foreground">
         {children}
       </body>
     </html>

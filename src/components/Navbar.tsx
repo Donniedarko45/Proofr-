@@ -31,10 +31,10 @@ const NAV_ITEMS: Array<{
   shortLabel: string;
   icon: typeof FileText;
 }> = [
-  { id: "background", label: "Background", shortLabel: "Background", icon: FileText },
+  { id: "background", label: "Background", shortLabel: "Profile", icon: FileText },
   { id: "people", label: "People", shortLabel: "People", icon: Users },
   { id: "outreach", label: "Outreach", shortLabel: "Outreach", icon: Send },
-  { id: "email-lab", label: "Email Lab", shortLabel: "Email Lab", icon: FlaskConical },
+  { id: "email-lab", label: "Email Lab", shortLabel: "Lab", icon: FlaskConical },
 ];
 
 export function Navbar({
@@ -51,21 +51,21 @@ export function Navbar({
     settings.llm.provider === "ollama"
       ? "Local Ollama"
       : settings.llm.provider === "byok" && settings.llm.byokApiKey
-        ? "BYOK Mode"
-        : "Zero-Key Mode";
+        ? "BYOK"
+        : "Zero-Key";
 
   return (
     <>
-      <header className="surface-translucent sticky top-0 z-40 h-14 border-b border-[var(--border-hairline)]">
-        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
+      <header className="surface-translucent sticky top-0 z-40 h-14 border-b border-border">
+        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Brand Mark */}
           <button
             type="button"
             onClick={() => onTabChange("background")}
-            className="pressable group flex items-center gap-2.5 text-left focus-visible:rounded-md"
+            className="pressable group flex min-h-[44px] cursor-pointer items-center gap-2.5 text-left focus-visible:rounded-lg sm:min-h-0"
           >
             <span
-              className="mapped-transition flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--accent)] text-white shadow-xs group-hover:bg-[var(--accent-hover)]"
+              className="mapped-transition flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-[var(--shadow-card)] group-hover:bg-primary-hover"
               aria-hidden="true"
             >
               <svg
@@ -76,9 +76,9 @@ export function Navbar({
                 xmlns="http://www.w3.org/2000/svg"
               >
                 <circle cx="4" cy="11.5" r="2" fill="currentColor" />
-                <circle cx="12" cy="4.5" r="2" fill="currentColor" />
+                <circle cx="12" cy="4.5" r="2.2" fill="var(--brand)" />
                 <path
-                  d="M5.5 10.2L10.5 5.8"
+                  d="M5.5 10.2L10.3 6"
                   stroke="currentColor"
                   strokeWidth="1.75"
                   strokeLinecap="round"
@@ -86,33 +86,33 @@ export function Navbar({
                 <path
                   d="M4 4.5H7.2"
                   stroke="currentColor"
-                  strokeOpacity="0.65"
+                  strokeOpacity="0.55"
                   strokeWidth="1.5"
                   strokeLinecap="round"
                 />
                 <path
                   d="M8.8 11.5H12"
                   stroke="currentColor"
-                  strokeOpacity="0.65"
+                  strokeOpacity="0.55"
                   strokeWidth="1.5"
                   strokeLinecap="round"
                 />
               </svg>
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
                 Reach
               </span>
-              <span className="hidden text-[11.5px] font-medium text-[var(--ink-muted)] sm:inline">
-                Indian Startup Outreach
+              <span className="hidden text-xs font-medium text-muted-foreground sm:inline">
+                Signal Dossier
               </span>
             </div>
           </button>
 
-          {/* Desktop Navigation Tabs */}
+          {/* Desktop Navigation Tabs — calm monochrome segmented pill rail */}
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-0.5 rounded-xl border border-border/70 bg-muted/85 p-1 md:flex"
           >
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -128,23 +128,31 @@ export function Navbar({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => onTabChange(item.id)}
                   className={cn(
-                    "pressable relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13.5px] font-medium tracking-[-0.01em]",
+                    "pressable relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium tracking-[-0.01em]",
                     isActive
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                      : "hover-muted text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                      ? "bg-card text-foreground shadow-[var(--shadow-card)]"
+                      : "text-secondary-fg hover:text-foreground"
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+                  <Icon
+                    className={cn(
+                      "size-3.5 shrink-0",
+                      isActive ? "text-brand-ink" : "text-muted-foreground"
+                    )}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
                   <span>{item.label}</span>
                   {badge !== null && badge > 0 && (
                     <span
                       className={cn(
-                        "tabular-data ml-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
+                        "tabular-data ml-0.5 rounded-full px-1.5 py-0.5 font-mono text-xs font-medium leading-none",
                         isActive
-                          ? "bg-[var(--accent)]/12 text-[var(--accent-ink)]"
-                          : "bg-[var(--surface-muted)] text-[var(--ink-secondary)]"
+                          ? "bg-brand-soft text-brand-ink"
+                          : "bg-card/70 text-muted-foreground"
                       )}
                     >
                       {badge}
@@ -160,12 +168,21 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              className="pressable hover-border inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-secondary-fg shadow-[var(--shadow-card)] hover:text-foreground sm:h-8 sm:px-2.5"
               title="Configure optional Ollama, BYOK, or SMTP settings"
+              aria-label={`Engine and delivery settings (${modeLabel})`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--sem-success)]" />
-              <span className="hidden sm:inline">{modeLabel}</span>
-              <Settings2 className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
+              <span
+                className="size-1.5 shrink-0 rounded-full bg-success"
+                aria-hidden="true"
+              />
+              <span className="hidden font-mono uppercase tracking-wider sm:inline">
+                {modeLabel}
+              </span>
+              <Settings2
+                className="size-4 text-muted-foreground sm:size-3.5"
+                aria-hidden="true"
+              />
             </button>
 
             <button
@@ -174,24 +191,21 @@ export function Navbar({
               aria-label={
                 theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
               }
-              className="pressable hover-border inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+              className="pressable hover-border inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-secondary-fg shadow-[var(--shadow-card)] hover:text-foreground sm:size-8"
             >
-              {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5" />
-              ) : (
-                <Moon className="h-3.5 w-3.5" />
-              )}
+              <Sun className="hidden size-4 dark:block" aria-hidden="true" />
+              <Moon className="block size-4 dark:hidden" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Tab Bar */}
+      {/* Mobile Bottom Tab Bar — >=48px touch targets, >=12px readable floor */}
       <nav
         aria-label="Mobile navigation"
-        className="surface-translucent fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-hairline)] pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="surface-translucent fixed inset-x-0 bottom-0 z-40 border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        <div className="grid grid-cols-4 px-2 py-1.5">
+        <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -206,23 +220,34 @@ export function Navbar({
               <button
                 key={item.id}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  "pressable relative flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium",
+                  "pressable relative flex min-h-[48px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-xs font-medium",
                   isActive
-                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                    : "text-[var(--ink-secondary)]"
+                    ? "bg-card text-foreground shadow-[var(--shadow-card)] ring-1 ring-border"
+                    : "text-secondary-fg"
                 )}
               >
-                <div className="relative flex h-4 w-4 items-center justify-center">
-                  <Icon className="h-4 w-4" strokeWidth={1.9} />
+                <span className="relative inline-flex items-center justify-center">
+                  <Icon
+                    className={cn(
+                      "size-4",
+                      isActive ? "text-brand-ink" : "text-muted-foreground"
+                    )}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
                   {badge !== null && badge > 0 && (
-                    <span className="tabular-data absolute -right-4 -top-1.5 min-w-[16px] rounded-full bg-[var(--accent)] px-1 py-0.5 text-center text-[9px] font-semibold leading-none text-white ring-2 ring-[var(--surface-card)]">
+                    <span
+                      className="tabular-data ml-1 rounded-full bg-brand-soft px-1.5 font-mono text-xs font-semibold leading-tight text-brand-ink"
+                      aria-label={`${badge} items`}
+                    >
                       {badge}
                     </span>
                   )}
-                </div>
-                <span>{item.shortLabel}</span>
+                </span>
+                <span className="leading-none">{item.shortLabel}</span>
               </button>
             );
           })}

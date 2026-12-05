@@ -28,16 +28,21 @@ export interface ToastItem extends ToastInput {
 interface ToastStackProps {
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
+  onPause?: (id: string) => void;
+  onResume?: (id: string) => void;
 }
 
-export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
-  if (toasts.length === 0) return null;
-
+export function ToastStack({
+  toasts,
+  onDismiss,
+  onPause,
+  onResume,
+}: ToastStackProps) {
   return (
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed bottom-[72px] right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-[360px] flex-col gap-2 md:bottom-5 md:right-5"
+      className="pointer-events-none fixed bottom-[80px] right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2 md:bottom-5 md:right-5"
     >
       {toasts.map((toast) => {
         const Icon =
@@ -49,26 +54,33 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
 
         const iconColor =
           toast.variant === "success"
-            ? "text-[var(--sem-success)]"
+            ? "text-success-ink"
             : toast.variant === "error"
-              ? "text-[var(--sem-danger)]"
-              : "text-[var(--accent-ink)]";
+              ? "text-danger-ink"
+              : "text-brand-ink";
 
         return (
           <div
             key={toast.id}
             data-exiting={toast.exiting ? "true" : "false"}
             role={toast.variant === "error" ? "alert" : "status"}
-            className="toast-item pointer-events-auto flex items-start gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3.5 py-3 shadow-[var(--shadow-elevated)]"
+            onMouseEnter={() => onPause?.(toast.id)}
+            onMouseLeave={() => onResume?.(toast.id)}
+            onFocus={() => onPause?.(toast.id)}
+            onBlur={() => onResume?.(toast.id)}
+            className="toast-item pointer-events-auto flex items-start gap-2.5 rounded-xl border border-border bg-card px-3.5 py-3 shadow-[var(--shadow-elevated)]"
           >
-            <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconColor)} />
+            <Icon
+              className={cn("mt-0.5 size-4 shrink-0", iconColor)}
+              aria-hidden="true"
+            />
 
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold leading-snug text-[var(--ink-primary)]">
+              <div className="text-[13px] font-semibold leading-snug text-foreground">
                 {toast.title}
               </div>
               {toast.description && (
-                <p className="mt-0.5 text-[12px] leading-snug text-[var(--ink-secondary)]">
+                <p className="mt-0.5 text-xs leading-relaxed text-secondary-fg">
                   {toast.description}
                 </p>
               )}
@@ -79,10 +91,10 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
                       href={toast.action.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-ink)] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-ink hover:underline"
                     >
                       {toast.action.label}
-                      <ExternalLink className="h-3 w-3" />
+                      <ExternalLink className="size-3" aria-hidden="true" />
                     </a>
                   ) : (
                     <button
@@ -91,7 +103,7 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
                         toast.action?.onClick?.();
                         onDismiss(toast.id);
                       }}
-                      className="text-[12px] font-semibold text-[var(--accent-ink)] hover:underline"
+                      className="cursor-pointer text-xs font-semibold text-brand-ink hover:underline"
                     >
                       {toast.action.label}
                     </button>
@@ -104,9 +116,9 @@ export function ToastStack({ toasts, onDismiss }: ToastStackProps) {
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="pressable shrink-0 rounded-md p-1 text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
+              className="pressable inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground hover-muted hover:text-foreground sm:size-7"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           </div>
         );

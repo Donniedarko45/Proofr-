@@ -138,6 +138,7 @@ export function ReachWorkspace({
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map()
   );
+  const toastDurationsRef = useRef<Map<string, number>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
     const existingTimer = toastTimersRef.current.get(id);
@@ -145,6 +146,7 @@ export function ReachWorkspace({
       clearTimeout(existingTimer);
       toastTimersRef.current.delete(id);
     }
+    toastDurationsRef.current.delete(id);
     setToasts((prev) =>
       prev.map((t) => (t.id === id ? { ...t, exiting: true } : t))
     );
@@ -153,24 +155,55 @@ export function ReachWorkspace({
     }, 190);
   }, []);
 
+  const scheduleToastDismiss = useCallback(
+    (id: string, durationMs: number) => {
+      const existing = toastTimersRef.current.get(id);
+      if (existing) clearTimeout(existing);
+      const timer = setTimeout(() => {
+        dismissToast(id);
+      }, durationMs);
+      toastTimersRef.current.set(id, timer);
+    },
+    [dismissToast]
+  );
+
+  const pauseToast = useCallback((id: string) => {
+    const existing = toastTimersRef.current.get(id);
+    if (existing) {
+      clearTimeout(existing);
+      toastTimersRef.current.delete(id);
+    }
+  }, []);
+
+  const resumeToast = useCallback(
+    (id: string) => {
+      const duration = toastDurationsRef.current.get(id);
+      if (duration) {
+        scheduleToastDismiss(id, Math.max(2500, Math.round(duration * 0.6)));
+      }
+    },
+    [scheduleToastDismiss]
+  );
+
   const showToast = useCallback(
     (input: ToastInput) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const variant = input.variant ?? "info";
+      const durationMs =
+        input.durationMs ?? (variant === "error" ? 7500 : 5200);
       const item: ToastItem = {
         id,
         title: input.title,
         description: input.description,
-        variant: input.variant ?? "info",
+        variant,
         action: input.action,
-        durationMs: input.durationMs ?? 3200,
+        durationMs,
       };
       setToasts((prev) => [...prev.slice(-2), item]);
-      const timer = setTimeout(() => {
-        dismissToast(id);
-      }, item.durationMs);
-      toastTimersRef.current.set(id, timer);
+      toastDurationsRef.current.set(id, durationMs);
+      scheduleToastDismiss(id, durationMs);
     },
-    [dismissToast]
+    [scheduleToastDismiss]
   );
 
   useEffect(() => {
@@ -193,9 +226,13 @@ export function ReachWorkspace({
     if (Object.keys(storedDrafts).length > 0) setDraftsByFounderId(storedDrafts);
 
     setSettings(loadOptionalSettings());
-    const storedTheme = loadTheme();
-    setTheme(storedTheme);
-    saveTheme(storedTheme);
+    const resolvedTheme = loadTheme();
+    setTheme(resolvedTheme);
+    if (resolvedTheme === "dark") {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
     setHydrated(true);
   }, []);
 
@@ -467,7 +504,14 @@ export function ReachWorkspace({
   );
 
   return (
-    <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
+    <div className="min-h-screen bg-canvas text-foreground">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-[var(--shadow-elevated)] focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
+
       <Navbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -479,7 +523,11 @@ export function ReachWorkspace({
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
-      <main className="mx-auto max-w-[1280px] px-4 py-6 sm:px-6">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[1280px] px-4 py-6 pb-24 outline-none sm:px-6 md:pb-10 lg:px-8"
+      >
         {activeTab === "background" && (
           <BackgroundView
             profile={profile}
@@ -558,7 +606,12 @@ export function ReachWorkspace({
         onResetWorkspace={handleResetWorkspace}
       />
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
+      <ToastStack
+        toasts={toasts}
+        onDismiss={dismissToast}
+        onPause={pauseToast}
+        onResume={resumeToast}
+      />
     </div>
   );
 }

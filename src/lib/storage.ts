@@ -183,7 +183,14 @@ export function loadTheme(): ThemeMode {
   if (!isBrowser()) return "light";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS.theme);
-    return stored === "dark" ? "dark" : "light";
+    if (stored === "dark" || stored === "light") return stored;
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    ) {
+      return "dark";
+    }
+    return "light";
   } catch {
     return "light";
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -13,6 +13,10 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tray, TrayCard } from "@/components/ui/tray";
+import { useModalDialog } from "@/components/ui/use-modal-dialog";
 import type { OptionalSettings } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -38,19 +42,29 @@ export function SettingsModal({
   const [savedToast, setSavedToast] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const dialogRef = useModalDialog({ open, onClose });
+  const baseId = useId();
+  const ids = {
+    title: `${baseId}-title`,
+    ollamaPanel: `${baseId}-ollama-panel`,
+    ollamaUrl: `${baseId}-ollama-url`,
+    ollamaModel: `${baseId}-ollama-model`,
+    byokPanel: `${baseId}-byok-panel`,
+    byokUrl: `${baseId}-byok-url`,
+    byokModel: `${baseId}-byok-model`,
+    byokKey: `${baseId}-byok-key`,
+    smtpPanel: `${baseId}-smtp-panel`,
+    smtpEnabled: `${baseId}-smtp-enabled`,
+    smtpHost: `${baseId}-smtp-host`,
+    smtpPort: `${baseId}-smtp-port`,
+    smtpUser: `${baseId}-smtp-user`,
+    smtpPass: `${baseId}-smtp-pass`,
+  };
+
   useEffect(() => {
     setDraft(settings);
     setConfirmReset(false);
   }, [settings, open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -62,136 +76,161 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="settings-modal-title"
+      aria-labelledby={ids.title}
     >
       <div
-        className="animate-modal-in flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
+        className="animate-backdrop-in fixed inset-0 bg-black/45 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-modal-in relative z-10 flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-elevated)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
           <div>
             <h2
-              id="settings-modal-title"
-              className="text-[15px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]"
+              id={ids.title}
+              className="font-editorial text-[22px] font-medium leading-tight tracking-[-0.02em] text-foreground"
             >
               Engine &amp; Delivery Settings
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-[var(--ink-secondary)]">
+            <p className="mt-1 text-xs text-secondary-fg">
               Zero paid API keys required — optional local or BYOK upgrades stay strictly in your browser.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label="Close settings"
-            className="mapped-transition rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)]"
           >
-            <X className="h-4 w-4" />
-          </button>
+            <X className="size-4" aria-hidden="true" />
+          </Button>
         </div>
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           {/* Active Zero-Key Banner */}
-          <div className="rounded-lg border border-[var(--sem-success)]/25 bg-[var(--sem-success-soft)] p-3.5">
+          <div className="rounded-xl border border-success/25 bg-success-soft p-3.5">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--sem-success)]" />
-              <div className="space-y-1 text-[12.5px]">
-                <p className="font-semibold text-[var(--sem-success)]">
+              <ShieldCheck
+                className="mt-0.5 size-4 shrink-0 text-success-ink"
+                aria-hidden="true"
+              />
+              <div className="space-y-1 text-xs">
+                <p className="font-semibold text-success-ink">
                   Zero-Key Local Mode Active by Default
                 </p>
-                <p className="text-[var(--ink-secondary)] leading-relaxed">
-                  PDF parsing (`unpdf`), 5-dimension TF-IDF matching, anti-fluff grounded email drafting,
-                  live DNS MX/SPF/DMARC verification, and Ethereal Email test previews all work locally
-                  with <strong className="font-medium text-[var(--ink-primary)]">$0 cost</strong>.
+                <p className="leading-relaxed text-secondary-fg">
+                  PDF parsing (<code className="font-mono">unpdf</code>), 5-dimension TF-IDF matching, anti-fluff grounded email drafting, live DNS MX/SPF/DMARC verification, and Ethereal Email test previews all work locally at{" "}
+                  <strong className="font-semibold text-foreground">$0 cost</strong>.
                 </p>
               </div>
             </div>
           </div>
 
           {/* LLM Provider Selector */}
-          <div className="space-y-2">
-            <label className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+          <fieldset className="space-y-2">
+            <legend className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Drafting &amp; CV Enhancement Engine
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: "none", label: "Local Engine", sub: "Zero-key · Instant" },
-                  { id: "ollama", label: "Local Ollama", sub: "Self-hosted LLM" },
-                  { id: "byok", label: "Free-Tier BYOK", sub: "Groq / Gemini" },
-                ] as const
-              ).map((opt) => {
-                const selected = draft.llm.provider === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setDraft((prev) => ({
-                        ...prev,
-                        llm: { ...prev.llm, provider: opt.id },
-                      }));
-                      if (opt.id === "ollama") setOpenSection("ollama");
-                      if (opt.id === "byok") setOpenSection("byok");
-                    }}
-                    className={cn(
-                      "mapped-transition rounded-lg border px-3 py-2.5 text-left",
-                      selected
-                        ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                        : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-strong)]"
-                    )}
-                  >
-                    <div
+            </legend>
+            <Tray>
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                {(
+                  [
+                    { id: "none", label: "Local Engine", sub: "Zero-key · Instant" },
+                    { id: "ollama", label: "Local Ollama", sub: "Self-hosted LLM" },
+                    { id: "byok", label: "Free-Tier BYOK", sub: "Groq / Gemini" },
+                  ] as const
+                ).map((opt) => {
+                  const selected = draft.llm.provider === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        setDraft((prev) => ({
+                          ...prev,
+                          llm: { ...prev.llm, provider: opt.id },
+                        }));
+                        if (opt.id === "ollama") setOpenSection("ollama");
+                        if (opt.id === "byok") setOpenSection("byok");
+                      }}
                       className={cn(
-                        "text-[13px] font-semibold",
-                        selected ? "text-[var(--accent-ink)]" : "text-[var(--ink-primary)]"
+                        "pressable min-h-[56px] cursor-pointer rounded-xl border px-3 py-2.5 text-left",
+                        selected
+                          ? "border-foreground/25 bg-card shadow-[var(--shadow-card)] ring-1 ring-brand/30"
+                          : "border-transparent bg-transparent hover:bg-card/60"
                       )}
                     >
-                      {opt.label}
-                    </div>
-                    <div className="mt-0.5 text-[11.5px] text-[var(--ink-muted)]">
-                      {opt.sub}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold text-foreground">
+                          {opt.label}
+                        </span>
+                        {selected && (
+                          <span
+                            className="size-2 rounded-full bg-brand"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {opt.sub}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Tray>
+          </fieldset>
 
           {/* Collapsible: Local Ollama */}
-          <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)]">
+          <TrayCard className="overflow-hidden">
             <button
               type="button"
+              aria-expanded={openSection === "ollama"}
+              aria-controls={ids.ollamaPanel}
               onClick={() =>
                 setOpenSection((cur) => (cur === "ollama" ? null : "ollama"))
               }
-              className="flex w-full items-center justify-between bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left text-[13px] font-medium text-[var(--ink-primary)]"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between bg-subtle px-3.5 py-2.5 text-left text-[13px] font-medium text-foreground hover:bg-muted/60"
             >
               <span className="flex items-center gap-2">
-                <Cpu className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
+                <Cpu className="size-4 text-muted-foreground" aria-hidden="true" />
                 Optional: Local Ollama Configuration
               </span>
               {openSection === "ollama" ? (
-                <ChevronDown className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
             </button>
             {openSection === "ollama" && (
-              <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
+              <div
+                id={ids.ollamaPanel}
+                className="space-y-3 border-t border-border bg-card p-4"
+              >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.ollamaUrl}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       Ollama Base URL
                     </label>
                     <input
+                      id={ids.ollamaUrl}
                       type="url"
+                      autoComplete="url"
                       value={draft.llm.ollamaBaseUrl}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -200,15 +239,20 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="http://localhost:11434"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12.5px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.ollamaModel}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       Model Name
                     </label>
                     <input
+                      id={ids.ollamaModel}
                       type="text"
+                      autoComplete="off"
                       value={draft.llm.ollamaModel}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -217,41 +261,47 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="llama3.2"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12.5px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
-                <p className="text-[11.5px] text-[var(--ink-muted)]">
+                <p className="text-xs text-muted-foreground">
                   If Ollama is unreachable, Reach automatically falls back to the deterministic zero-key local engine.
                 </p>
               </div>
             )}
-          </div>
+          </TrayCard>
 
           {/* Collapsible: Optional Free-Tier BYOK */}
-          <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)]">
+          <TrayCard className="overflow-hidden">
             <button
               type="button"
+              aria-expanded={openSection === "byok"}
+              aria-controls={ids.byokPanel}
               onClick={() =>
                 setOpenSection((cur) => (cur === "byok" ? null : "byok"))
               }
-              className="flex w-full items-center justify-between bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left text-[13px] font-medium text-[var(--ink-primary)]"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between bg-subtle px-3.5 py-2.5 text-left text-[13px] font-medium text-foreground hover:bg-muted/60"
             >
               <span className="flex items-center gap-2">
-                <KeyRound className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
-                Optional: Free-Tier BYOK (Groq / Gemini OpenAI-Compatible)
+                <KeyRound className="size-4 text-muted-foreground" aria-hidden="true" />
+                Optional: Free-Tier BYOK (Groq / Gemini)
               </span>
               {openSection === "byok" ? (
-                <ChevronDown className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
             </button>
             {openSection === "byok" && (
-              <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
+              <div
+                id={ids.byokPanel}
+                className="space-y-3 border-t border-border bg-card p-4"
+              >
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() =>
                       setDraft((prev) => ({
                         ...prev,
@@ -263,12 +313,12 @@ export function SettingsModal({
                         },
                       }))
                     }
-                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-2 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   >
                     Preset: Groq Free Tier
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() =>
                       setDraft((prev) => ({
                         ...prev,
@@ -281,18 +331,22 @@ export function SettingsModal({
                         },
                       }))
                     }
-                    className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-muted)] px-2 py-1 text-[11px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   >
                     Preset: Gemini OpenAI-Compat
-                  </button>
+                  </Button>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.byokUrl}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       API Base URL
                     </label>
                     <input
+                      id={ids.byokUrl}
                       type="url"
+                      autoComplete="url"
                       value={draft.llm.byokBaseUrl}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -301,15 +355,20 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="https://api.groq.com/openai/v1"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.byokModel}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       Model ID
                     </label>
                     <input
+                      id={ids.byokModel}
                       type="text"
+                      autoComplete="off"
                       value={draft.llm.byokModel}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -318,16 +377,21 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="llama-3.3-70b-versatile"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                  <label
+                    htmlFor={ids.byokKey}
+                    className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                  >
                     API Key (stored only in your browser localStorage)
                   </label>
                   <input
+                    id={ids.byokKey}
                     type="password"
+                    autoComplete="off"
                     value={draft.llm.byokApiKey}
                     onChange={(e) =>
                       setDraft((prev) => ({
@@ -336,41 +400,50 @@ export function SettingsModal({
                       }))
                     }
                     placeholder="gsk_... or AIza..."
-                    className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                    className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                   />
                 </div>
               </div>
             )}
-          </div>
+          </TrayCard>
 
           {/* Collapsible: Optional Personal SMTP */}
-          <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)]">
+          <TrayCard className="overflow-hidden">
             <button
               type="button"
+              aria-expanded={openSection === "smtp"}
+              aria-controls={ids.smtpPanel}
               onClick={() =>
                 setOpenSection((cur) => (cur === "smtp" ? null : "smtp"))
               }
-              className="flex w-full items-center justify-between bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left text-[13px] font-medium text-[var(--ink-primary)]"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between bg-subtle px-3.5 py-2.5 text-left text-[13px] font-medium text-foreground hover:bg-muted/60"
             >
-              <span className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 text-[var(--ink-secondary)]" />
-                Optional: Personal SMTP (Gmail App Password for real self-test)
+              <span className="flex flex-wrap items-center gap-2">
+                <Mail className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span>Optional: Personal SMTP (Gmail App Password)</span>
                 {draft.smtp.enabled && (
-                  <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--accent-ink)]">
+                  <Badge variant="brand" dot>
                     Enabled
-                  </span>
+                  </Badge>
                 )}
               </span>
               {openSection === "smtp" ? (
-                <ChevronDown className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronDown className="size-4 text-muted-foreground" aria-hidden="true" />
               ) : (
-                <ChevronRight className="h-4 w-4 text-[var(--ink-muted)]" />
+                <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
               )}
             </button>
             {openSection === "smtp" && (
-              <div className="space-y-3 border-t border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
-                <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--ink-primary)]">
+              <div
+                id={ids.smtpPanel}
+                className="space-y-3 border-t border-border bg-card p-4"
+              >
+                <label
+                  htmlFor={ids.smtpEnabled}
+                  className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground"
+                >
                   <input
+                    id={ids.smtpEnabled}
                     type="checkbox"
                     checked={draft.smtp.enabled}
                     onChange={(e) =>
@@ -379,18 +452,23 @@ export function SettingsModal({
                         smtp: { ...prev.smtp, enabled: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 rounded accent-[var(--accent)]"
+                    className="size-4 rounded accent-[var(--brand)]"
                   />
                   Use custom SMTP instead of zero-config Ethereal Preview inbox
                 </label>
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-2">
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.smtpHost}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       SMTP Host
                     </label>
                     <input
+                      id={ids.smtpHost}
                       type="text"
+                      autoComplete="off"
                       value={draft.smtp.host}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -399,14 +477,18 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="smtp.gmail.com"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.smtpPort}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       Port
                     </label>
                     <input
+                      id={ids.smtpPort}
                       type="number"
                       value={draft.smtp.port}
                       onChange={(e) =>
@@ -418,18 +500,23 @@ export function SettingsModal({
                           },
                         }))
                       }
-                      className="tabular-data w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                      className="reach-input tabular-data h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.smtpUser}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       Username / Email
                     </label>
                     <input
+                      id={ids.smtpUser}
                       type="email"
+                      autoComplete="email"
                       value={draft.smtp.user}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -438,15 +525,20 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="you@gmail.com"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11.5px] font-medium text-[var(--ink-secondary)]">
+                    <label
+                      htmlFor={ids.smtpPass}
+                      className="mb-1.5 block text-xs font-medium text-secondary-fg"
+                    >
                       App Password
                     </label>
                     <input
+                      id={ids.smtpPass}
                       type="password"
+                      autoComplete="current-password"
                       value={draft.smtp.pass}
                       onChange={(e) =>
                         setDraft((prev) => ({
@@ -455,85 +547,81 @@ export function SettingsModal({
                         }))
                       }
                       placeholder="16-char Gmail App Password"
-                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--ink-primary)]"
+                      className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
 
-                <p className="text-[11.5px] text-[var(--ink-muted)]">
+                <p className="text-xs text-muted-foreground">
                   Safe Test-Send guardrails remain hardcoded even with custom SMTP — target startup domains and founder emails are always blocked.
                 </p>
               </div>
             )}
-          </div>
+          </TrayCard>
 
           {/* Privacy Guarantee */}
-          <div className="flex items-start gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 text-[12px] text-[var(--ink-secondary)]">
-            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)]" />
-            <span>
+          <div className="flex items-start gap-2.5 rounded-xl border border-border bg-subtle p-3.5 text-xs text-secondary-fg">
+            <Lock
+              className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <span className="leading-relaxed">
               All optional keys and SMTP credentials stay exclusively in your browser{" "}
-              <code className="font-mono text-[11px]">localStorage</code> and are sent only per-request over local API routes. Nothing is persisted server-side.
+              <code className="font-mono text-foreground">localStorage</code> and are sent only per-request over local API routes. Nothing is persisted server-side.
             </span>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-subtle px-5 py-3.5">
           <div>
             {!confirmReset ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setConfirmReset(true)}
-                className="mapped-transition inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-[var(--sem-danger)] hover:bg-[var(--sem-danger-soft)]"
+                className="text-danger-ink hover:bg-danger-soft hover:text-danger-ink"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="size-3.5" aria-hidden="true" />
                 Reset demo state
-              </button>
+              </Button>
             ) : (
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => {
                     onResetWorkspace();
                     setConfirmReset(false);
                     onClose();
                   }}
-                  className="rounded-md bg-[var(--sem-danger)] px-2.5 py-1 text-[12px] font-medium text-white"
                 >
                   Confirm reset
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setConfirmReset(false)}
-                  className="text-[12px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             )}
           </div>
 
           <div className="flex items-center gap-2">
             {savedToast && (
-              <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--sem-success)]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-success-ink">
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 Saved locally
               </span>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="mapped-transition rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
-            >
+            <Button variant="secondary" size="sm" onClick={onClose}>
               Close
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="mapped-transition rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:bg-[var(--accent-hover)]"
-            >
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleSave}>
               Save settings
-            </button>
+            </Button>
           </div>
         </div>
       </div>
