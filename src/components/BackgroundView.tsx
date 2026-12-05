@@ -550,8 +550,9 @@ export function BackgroundView({
               className="size-1.5 shrink-0 rounded-full bg-brand motion-safe:animate-pulse"
               aria-hidden="true"
             />
-            <span className="truncate whitespace-nowrap">
-              {startupCount} Indian startups · {rankedCount} founders · Zero-key local
+            <span className="whitespace-nowrap">
+              {startupCount} Indian startups · {rankedCount} founders
+              <span className="hidden sm:inline"> · Zero-key local</span>
             </span>
           </div>
 

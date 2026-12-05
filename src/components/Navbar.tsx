@@ -200,10 +200,10 @@ export function Navbar({
         </div>
       </header>
 
-      {/* Mobile Bottom Tab Bar — >=48px touch targets, >=12px readable floor */}
+      {/* Mobile Bottom Tab Bar — opaque bg-background, >=48px touch targets, >=12px readable floor */}
       <nav
         aria-label="Mobile navigation"
-        className="surface-translucent fixed inset-x-0 bottom-0 z-40 border-t border-border pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="grid grid-cols-4 gap-1 px-2 py-1.5">
           {NAV_ITEMS.map((item) => {

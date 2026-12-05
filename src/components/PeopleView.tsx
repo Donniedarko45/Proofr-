@@ -451,9 +451,9 @@ export function PeopleView({
                   aria-label="Filter by sector"
                   value={sector}
                   onChange={(e) => setSector(e.target.value)}
-                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-2.5 pr-7 text-base font-medium sm:h-9 sm:pl-3 sm:pr-8 sm:text-xs lg:w-auto"
                 >
-                  <option value="all">All Sectors ({sectorOptions.length})</option>
+                  <option value="all">Sectors ({sectorOptions.length})</option>
                   {sectorOptions.map(([sec, count]) => (
                     <option key={sec} value={sec}>
                       {sec} ({count})
@@ -461,7 +461,7 @@ export function PeopleView({
                   ))}
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:right-2.5"
                   aria-hidden="true"
                 />
               </div>
@@ -471,7 +471,7 @@ export function PeopleView({
                   aria-label="Filter by stage"
                   value={stage}
                   onChange={(e) => setStage(e.target.value)}
-                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-2.5 pr-7 text-base font-medium sm:h-9 sm:pl-3 sm:pr-8 sm:text-xs lg:w-auto"
                 >
                   <option value="all">All Stages</option>
                   {STARTUP_STAGES.filter((st) => stats.stages[st]).map((st) => (
@@ -481,7 +481,7 @@ export function PeopleView({
                   ))}
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:right-2.5"
                   aria-hidden="true"
                 />
               </div>
@@ -491,7 +491,7 @@ export function PeopleView({
                   aria-label="Filter by city"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="reach-select h-10 w-full appearance-none rounded-lg pl-3 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-2.5 pr-7 text-base font-medium sm:h-9 sm:pl-3 sm:pr-8 sm:text-xs lg:w-auto"
                 >
                   <option value="all">All Cities</option>
                   {cityOptions.map(([c, count]) => (
@@ -501,7 +501,7 @@ export function PeopleView({
                   ))}
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:right-2.5"
                   aria-hidden="true"
                 />
               </div>
@@ -515,14 +515,14 @@ export function PeopleView({
                   aria-label="Sort founders"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortMode)}
-                  className="reach-select h-10 w-full appearance-none rounded-lg pl-8 pr-8 text-base font-medium sm:h-9 sm:text-xs lg:w-auto"
+                  className="reach-select h-10 w-full appearance-none rounded-lg pl-8 pr-7 text-base font-medium sm:h-9 sm:pr-8 sm:text-xs lg:w-auto"
                 >
-                  <option value="best-match">Sort: Best Match</option>
-                  <option value="newest-stage">Sort: Newest Stage</option>
-                  <option value="company-az">Sort: Company A–Z</option>
+                  <option value="best-match">Best Match</option>
+                  <option value="newest-stage">Earliest Stage</option>
+                  <option value="company-az">Company A–Z</option>
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:right-2.5"
                   aria-hidden="true"
                 />
               </div>
@@ -567,13 +567,13 @@ export function PeopleView({
               </caption>
               <thead className="sticky top-14 z-10">
                 <tr className="border-b border-border bg-subtle/95 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
-                  <th scope="col" className="w-[56px] rounded-tl-2xl py-3 pl-4 pr-2">
+                  <th scope="col" className="w-[60px] rounded-tl-2xl py-3 pl-4 pr-2">
                     Rank
                   </th>
                   <th scope="col" className="w-[22%] px-3 py-3">
                     Founder
                   </th>
-                  <th scope="col" className="w-[19%] px-3 py-3">
+                  <th scope="col" className="w-[20%] px-3 py-3">
                     Startup &amp; Stage
                   </th>
                   <th scope="col" className="w-[10%] px-3 py-3">
@@ -582,12 +582,12 @@ export function PeopleView({
                   <th scope="col" className="px-3 py-3">
                     Shared Ground
                   </th>
-                  <th scope="col" className="w-[126px] px-3 py-3">
+                  <th scope="col" className="w-[132px] px-3 py-3">
                     Signal
                   </th>
                   <th
                     scope="col"
-                    className="w-[138px] rounded-tr-2xl py-3 pl-3 pr-4 text-right"
+                    className="w-[148px] rounded-tr-2xl py-3 pl-3 pr-4 text-right"
                   >
                     Action
                   </th>
@@ -633,9 +633,17 @@ export function PeopleView({
                         {String(idx + 1).padStart(2, "0")}
                       </td>
 
-                      {/* Founder */}
+                      {/* Founder — semantic focusable trigger for keyboard Tab + focus restore */}
                       <th scope="row" className="px-3 py-3 text-left font-normal">
-                        <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveRowIndex(idx);
+                            onSelectFounder(item);
+                          }}
+                          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        >
                           <span
                             className={cn(
                               "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold",
@@ -645,8 +653,8 @@ export function PeopleView({
                           >
                             {getInitials(founder.name)}
                           </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
                               <span className="truncate text-[13px] font-semibold leading-tight tracking-[-0.01em] text-foreground group-hover:text-brand-ink">
                                 {founder.name}
                               </span>
@@ -659,12 +667,12 @@ export function PeopleView({
                                   )}
                                 />
                               )}
-                            </div>
-                            <p className="mt-0.5 truncate text-xs leading-tight text-secondary-fg">
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs leading-tight text-secondary-fg">
                               {founder.role}
-                            </p>
-                          </div>
-                        </div>
+                            </span>
+                          </span>
+                        </button>
                       </th>
 
                       {/* Startup & Stage */}
