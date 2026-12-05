@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BackgroundView } from "@/components/BackgroundView";
+import { FounderProfileDrawer } from "@/components/FounderProfileDrawer";
 import { type ActiveTab, Navbar } from "@/components/Navbar";
+import { PeopleView } from "@/components/PeopleView";
 import { SettingsModal } from "@/components/SettingsModal";
 import type { DatasetStats } from "@/lib/data-loader";
 import { rankFounders } from "@/lib/matcher";
@@ -27,6 +29,7 @@ import type {
   EmailDraft,
   Founder,
   OutreachRecord,
+  RankedFounder,
   Startup,
   UserProfile,
 } from "@/lib/types";
@@ -112,9 +115,12 @@ export function ReachWorkspace({
   );
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedFounderId, setSelectedFounderId] = useState<string | null>(
+    null
+  );
   const [hydrated, setHydrated] = useState(false);
 
-  // Hydrate persisted browser state once after mount (zero SSR flash)
+  // Hydrate persisted browser state once after mount
   useEffect(() => {
     const storedProfile = loadUserProfile();
     if (storedProfile) setProfile(storedProfile);
@@ -164,6 +170,7 @@ export function ReachWorkspace({
     setOutreachRecords([]);
     setDraftsByFounderId({});
     setSettings(DEFAULT_OPTIONAL_SETTINGS);
+    setSelectedFounderId(null);
     setActiveTab("background");
   };
 
@@ -172,7 +179,25 @@ export function ReachWorkspace({
     [profile, startups, founders]
   );
 
-  // Keep verificationBenchmark referenced for upcoming views
+  const rankedByFounderId = useMemo(
+    () => new Map(rankedFounders.map((r) => [r.founder.id, r])),
+    [rankedFounders]
+  );
+
+  const outreachByFounderId = useMemo(
+    () => new Map(outreachRecords.map((r) => [r.founderId, r])),
+    [outreachRecords]
+  );
+
+  const draftedFounderIds = useMemo(
+    () => new Set(Object.keys(draftsByFounderId)),
+    [draftsByFounderId]
+  );
+
+  const selectedRanked: RankedFounder | null = selectedFounderId
+    ? (rankedByFounderId.get(selectedFounderId) ?? null)
+    : null;
+
   void verificationBenchmark;
 
   return (
@@ -201,7 +226,21 @@ export function ReachWorkspace({
           />
         )}
 
-        {activeTab !== "background" && (
+        {activeTab === "people" && (
+          <PeopleView
+            profile={profile}
+            startups={startups}
+            founders={founders}
+            stats={stats}
+            outreachByFounderId={outreachByFounderId}
+            draftedFounderIds={draftedFounderIds}
+            onSelectFounder={(item) => setSelectedFounderId(item.founder.id)}
+            onDraftEmail={(item) => setSelectedFounderId(item.founder.id)}
+            onEditBackground={() => setActiveTab("background")}
+          />
+        )}
+
+        {(activeTab === "outreach" || activeTab === "email-lab") && (
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-8 text-center">
             <p className="text-[14px] font-medium text-[var(--ink-primary)]">
               Workspace view initializing...
@@ -209,6 +248,12 @@ export function ReachWorkspace({
           </div>
         )}
       </main>
+
+      <FounderProfileDrawer
+        ranked={selectedRanked}
+        onClose={() => setSelectedFounderId(null)}
+        onWriteEmail={(item) => setSelectedFounderId(item.founder.id)}
+      />
 
       <SettingsModal
         open={settingsOpen}
