@@ -1,0 +1,3360 @@
+{
+  "meta": {
+    "generatedBy": "researcher",
+    "startupCount": 40,
+    "founderCount": 62,
+    "schemaAlignedWith": "src/lib/types.ts (StartupSchema, FounderSchema)",
+    "privacyNote": "All inferredEmail values are work-domain pattern guesses derived from public names and company domains; zero private personal emails included."
+  },
+  "startups": [
+    {
+      "id": "sarvam-ai",
+      "name": "Sarvam AI",
+      "domain": "sarvam.ai",
+      "website": "https://sarvam.ai",
+      "tagline": "India's full-stack sovereign generative AI platform for voice, Indic LLMs, and enterprise agents",
+      "description": "Sarvam AI builds foundational sovereign AI models and voice-first enterprise agent platforms tailored for Indian languages and population-scale deployments. Founded by veterans of AI4Bharat and Aadhaar, the company trains custom Indic LLMs, speech-to-text, and text-to-speech systems backed by IndiaAI Mission compute.",
+      "sector": "AI",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "100-250",
+      "foundedYear": 2023,
+      "fundingSummary": "$275M+ raised; $234M first close of $300M Series B at $1.5B valuation (June 2026, led by HCLTech with Bessemer, Khosla, Peak XV); earlier $41M Seed+Series A led by Lightspeed",
+      "techStack": [
+        "Python",
+        "PyTorch",
+        "CUDA",
+        "TypeScript",
+        "Next.js",
+        "FastAPI",
+        "Kubernetes",
+        "WebRTC"
+      ],
+      "hiringFocus": [
+        "Full-Stack AI Engineer",
+        "ML Systems Engineer",
+        "Voice AI Engineer",
+        "Frontend Product Engineer"
+      ],
+      "whyWorkHere": "Rare opportunity in India to build frontier sovereign LLMs, low-latency Indic voice agents, and full-stack AI infrastructure alongside Aadhaar and AI4Bharat architects.",
+      "recentNewsHook": "Raised $234M first close of its Series B at a $1.5B unicorn valuation led by HCLTech in June 2026 to scale sovereign enterprise AI and frontier Indic models.",
+      "careersUrl": "https://www.sarvam.ai/careers"
+    },
+    {
+      "id": "emergent",
+      "name": "Emergent",
+      "domain": "emergent.sh",
+      "website": "https://emergent.sh",
+      "tagline": "Autonomous multi-agent AI coding platform that turns natural language into production full-stack apps",
+      "description": "Emergent builds an agentic software creation platform where users describe web or mobile apps in plain language and autonomous AI agents architect, code, test, and deploy them. Co-founded by Dunzo co-founder Mukund Jha and ex-Amazon SageMaker founding scientist Madhav Jha, Emergent grew out of YC S24 into one of the fastest-scaling AI coding unicorns.",
+      "sector": "Consumer AI",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "100-250",
+      "foundedYear": 2024,
+      "fundingSummary": "~$230M total raised; $130M Series C at $1.5B valuation (July 2026, led by Creaegis, Claypond Capital, Sentinel Global with Khosla, SoftBank Vision Fund 2, Lightspeed, YC)",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Python",
+        "Docker",
+        "Kubernetes",
+        "PostgreSQL",
+        "LLM Agents"
+      ],
+      "hiringFocus": [
+        "Founding Full-Stack Engineer",
+        "Agent Systems Engineer",
+        "Cloud Sandbox Infrastructure",
+        "Product Engineer"
+      ],
+      "whyWorkHere": "Hyper-growth AI developer/consumer product scaling toward $120M ARR within a year of launch, working directly on coding agents, cloud sandboxes, and full-stack orchestration.",
+      "recentNewsHook": "Raised $130M Series C at a $1.5B unicorn valuation in July 2026 after powering over 12 million user-built applications and scaling rapidly toward $120M ARR.",
+      "careersUrl": "https://emergent.sh/careers"
+    },
+    {
+      "id": "composio",
+      "name": "Composio",
+      "domain": "composio.dev",
+      "website": "https://composio.dev",
+      "tagline": "Tool-calling, authentication, and shared learning infrastructure for production AI agents",
+      "description": "Composio provides the integration and execution layer that enables AI agents to reliably authenticate and act across hundreds of SaaS apps, developer tools, and MCP servers. Built for developers shipping real-world agent workflows, it manages OAuth flows, tool schemas, and evolving agent memory at scale.",
+      "sector": "DevTools",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "30-80",
+      "foundedYear": 2023,
+      "fundingSummary": "$29M total raised; $25M Series A (July 2025, led by Lightspeed with Elevation Capital, Together Fund, and angels Guillermo Rauch & Dharmesh Shah)",
+      "techStack": [
+        "TypeScript",
+        "Python",
+        "Node.js",
+        "Next.js",
+        "PostgreSQL",
+        "Redis",
+        "Docker",
+        "MCP"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineer",
+        "Developer Experience Engineer",
+        "Distributed Systems",
+        "AI Agent Infra"
+      ],
+      "whyWorkHere": "Tight-knit, high-velocity developer tools team backed by Vercel and HubSpot founders, building core open-source and cloud infra for the global AI agent ecosystem.",
+      "recentNewsHook": "Closed a $25M Series A led by Lightspeed in July 2025 with backing from Vercel CEO Guillermo Rauch to build shared learning infrastructure for AI agents.",
+      "careersUrl": "https://composio.dev/careers"
+    },
+    {
+      "id": "smallest-ai",
+      "name": "Smallest.ai",
+      "domain": "smallest.ai",
+      "website": "https://smallest.ai",
+      "tagline": "Ultra-low-latency real-time voice AI and speech-to-speech models for enterprises",
+      "description": "Smallest.ai develops compact, hyper-fast speech synthesis and real-time speech-to-speech AI models engineered for enterprise contact centers, fintech, and healthcare workflows. Its Lightning TTS and Hydra/Voice 4.0 architectures run with sub-100ms latency for natural full-duplex voice conversations.",
+      "sector": "AI",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "30-70",
+      "foundedYear": 2024,
+      "fundingSummary": "$21M+ raised; $13M Series A (July/August 2026, led by Seligman Ventures with Sierra Ventures, 3one4 Capital, Better Capital); earlier $8M Seed in Oct 2025",
+      "techStack": [
+        "Python",
+        "PyTorch",
+        "C++",
+        "TypeScript",
+        "Next.js",
+        "WebRTC",
+        "FastAPI",
+        "Kubernetes"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineer",
+        "Realtime Voice Infra",
+        "ML Inference Engineer",
+        "Frontend Engineer"
+      ],
+      "whyWorkHere": "Deep-tech voice AI startup competing head-to-head globally on latency and model efficiency, with high ownership across inference APIs, realtime WebRTC UIs, and developer dashboards.",
+      "recentNewsHook": "Raised $13M Series A led by Seligman Ventures in mid-2026 to scale its Hydra and Voice 4.0 real-time speech-to-speech architecture across enterprise contact centers.",
+      "careersUrl": "https://smallest.ai/careers"
+    },
+    {
+      "id": "bolna",
+      "name": "Bolna",
+      "domain": "bolna.ai",
+      "website": "https://bolna.ai",
+      "tagline": "Voice AI orchestration platform for Indian languages and enterprise telephony at scale",
+      "description": "Bolna enables enterprises to build, test, deploy, and monitor multilingual voice AI agents capable of handling complex Indian regional accents and noisy telephony networks. The YC F25-backed startup powers over 200,000 daily calls across 1,050+ paying business customers.",
+      "sector": "AI",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "15-40",
+      "foundedYear": 2024,
+      "fundingSummary": "$6.9M+ raised; $6.3M Seed (January 2026, led by General Catalyst with Y Combinator F25, Blume Ventures, Orange Collective)",
+      "techStack": [
+        "Python",
+        "TypeScript",
+        "React",
+        "Next.js",
+        "WebSockets",
+        "SIP/Telephony",
+        "PostgreSQL",
+        "Redis"
+      ],
+      "hiringFocus": [
+        "Founding Full-Stack Engineer",
+        "Backend Systems Engineer",
+        "Voice ML Engineer"
+      ],
+      "whyWorkHere": "Early-stage YC F25 + General Catalyst rocketship where founding engineers own core voice orchestration pipelines, telephony integrations, and self-serve developer workflows.",
+      "recentNewsHook": "Announced a $6.3M Seed round led by General Catalyst in January 2026 following YC Fall 2025, crossing 200,000+ daily voice AI calls and 1,050+ paying customers.",
+      "careersUrl": "https://www.bolna.ai/careers"
+    },
+    {
+      "id": "neysa",
+      "name": "Neysa",
+      "domain": "neysa.ai",
+      "website": "https://neysa.ai",
+      "tagline": "India's AI acceleration cloud and sovereign GPU infrastructure platform",
+      "description": "Neysa delivers on-demand GPU cloud infrastructure, managed AI PaaS (Velocis), and security observability built specifically for training and serving production AI workloads in India. Founded by Netmagic pioneer Sharad Sanghi and longtime engineering partner Anindya Das, Neysa is deploying tens of thousands of GPUs nationwide.",
+      "sector": "Infrastructure",
+      "stage": "Growth",
+      "city": "Mumbai",
+      "teamSize": "100-250",
+      "foundedYear": 2023,
+      "fundingSummary": "$650M+ raised; $600M growth round led by Blackstone at $1.4B valuation (Feb 2026); earlier $20M Seed (Apr 2024) + $30M Series A (Oct 2024) from Z47, Nexus, NTTVC",
+      "techStack": [
+        "Go",
+        "Python",
+        "TypeScript",
+        "React",
+        "Kubernetes",
+        "Slurm",
+        "Terraform",
+        "PostgreSQL"
+      ],
+      "hiringFocus": [
+        "Cloud Control Plane Engineer",
+        "Full-Stack Console Engineer",
+        "GPU Infra / K8s Engineer"
+      ],
+      "whyWorkHere": "Work on India's largest sovereign GPU cloud control plane, developer consoles, and AI observability software with massive Blackstone-backed scale.",
+      "recentNewsHook": "Raised a landmark Blackstone-led growth round of up to $600M at a $1.4B valuation in February 2026 to deploy 20,000+ GPUs across India.",
+      "careersUrl": "https://neysa.ai/careers"
+    },
+    {
+      "id": "murf-ai",
+      "name": "Murf AI",
+      "domain": "murf.ai",
+      "website": "https://murf.ai",
+      "tagline": "Studio-grade generative AI voice platform and low-latency speech APIs for creators and enterprises",
+      "description": "Murf AI builds realistic AI voice generation studios, dubbing workflows, and developer speech APIs used by global enterprises for e-learning, product demos, and voice agents. Founded by IIT Kharagpur alumni, the company combines proprietary neural speech models with intuitive web-based audio editing software.",
+      "sector": "AI",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "100-200",
+      "foundedYear": 2020,
+      "fundingSummary": "$11.5M raised ($10M Series A led by Z47/Matrix Partners India & Elevation Capital; capital-efficient revenue-funded scaling)",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Python",
+        "PyTorch",
+        "WebAudio API",
+        "AWS",
+        "PostgreSQL"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineer",
+        "Frontend Studio Engineer",
+        "Speech ML Engineer",
+        "API Platform Engineer"
+      ],
+      "whyWorkHere": "Capital-efficient global AI SaaS company building complex browser-based audio timelines, studio UX, and ultra-fast Falcon TTS developer APIs.",
+      "recentNewsHook": "Rolled out Murf Speech Gen 2, MultiNative multilingual voice switching, and real-time Falcon / Falcon 2 TTS APIs for interactive voice agents in 2025-2026.",
+      "careersUrl": "https://murf.ai/careers"
+    },
+    {
+      "id": "appsmith",
+      "name": "Appsmith",
+      "domain": "appsmith.com",
+      "website": "https://appsmith.com",
+      "tagline": "Open-source low-code and AI platform for engineering teams to build secure internal applications",
+      "description": "Appsmith is an open-source developer platform that lets engineering teams rapidly assemble internal admin panels, dashboards, and AI-assisted workflows connected to any database or API. With tens of thousands of GitHub stars and global enterprise adoption, it blends drag-and-drop canvas engineering with full JavaScript extensibility.",
+      "sector": "DevTools",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "100-200",
+      "foundedYear": 2019,
+      "fundingSummary": "$51.5M total raised; $41M Series B led by Insight Partners with Accel and Canaan Partners",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Redux",
+        "Java",
+        "Spring Boot",
+        "MongoDB",
+        "Redis",
+        "Docker"
+      ],
+      "hiringFocus": [
+        "Senior Frontend Engineer",
+        "Full-Stack Engineer",
+        "Platform/Backend Engineer",
+        "AI Workflow Engineer"
+      ],
+      "whyWorkHere": "Hardcore frontend and platform engineering problems—reactive JS execution sandboxes, visual layout engines, Git sync, and open-source developer ergonomics.",
+      "recentNewsHook": "Expanded Appsmith AI and enterprise governance capabilities across its open-source internal app builder used by thousands of global engineering teams.",
+      "careersUrl": "https://www.appsmith.com/careers"
+    },
+    {
+      "id": "signoz",
+      "name": "SigNoz",
+      "domain": "signoz.io",
+      "website": "https://signoz.io",
+      "tagline": "Open-source, OpenTelemetry-native observability and APM alternative to Datadog",
+      "description": "SigNoz unifies logs, metrics, and distributed traces in a single OpenTelemetry-native observability platform backed by ClickHouse for high-throughput analytical queries. Incubated in YC W21 and backed by GitHub co-founder Tom Preston-Werner, SigNoz serves developers worldwide through open-source and SigNoz Cloud.",
+      "sector": "DevTools",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "30-70",
+      "foundedYear": 2020,
+      "fundingSummary": "$6.5M raised; $5.4M Seed led by SignalFire with Uncorrelated Ventures, YC W21, and angel Tom Preston-Werner",
+      "techStack": [
+        "Go",
+        "TypeScript",
+        "React",
+        "ClickHouse",
+        "OpenTelemetry",
+        "Kubernetes",
+        "Docker"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineer",
+        "Frontend Data-Viz Engineer",
+        "Go Backend Engineer",
+        "ClickHouse / Distributed Systems"
+      ],
+      "whyWorkHere": "Remote-first, open-source developer-tools culture tackling ClickHouse query performance, OpenTelemetry ingestion at scale, and data-dense observability UIs.",
+      "recentNewsHook": "Scaled SigNoz Cloud adoption and surpassed 20k+ GitHub stars as a leading OpenTelemetry-native Datadog alternative.",
+      "careersUrl": "https://signoz.io/careers"
+    },
+    {
+      "id": "tooljet",
+      "name": "ToolJet",
+      "domain": "tooljet.com",
+      "website": "https://tooljet.com",
+      "tagline": "Open-source AI-native enterprise platform for building internal software and agent workflows",
+      "description": "ToolJet enables developers and enterprises to build internal applications, database workflows, and AI-powered business tools with open-source extensibility. Backed by Nexus Venture Partners and Microsoft's M12 GitHub Fund, ToolJet has evolved into an AI-native builder integrating with MCP, Cursor, and Claude Code.",
+      "sector": "DevTools",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "50-100",
+      "foundedYear": 2021,
+      "fundingSummary": "$7.65M+ disclosed funding from Nexus Venture Partners, Microsoft M12 GitHub Fund, January Capital, and Better Capital",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "NestJS",
+        "Node.js",
+        "PostgreSQL",
+        "Docker",
+        "Kubernetes"
+      ],
+      "hiringFocus": [
+        "Full-Stack TypeScript Engineer",
+        "Frontend Canvas Engineer",
+        "AI Product Engineer"
+      ],
+      "whyWorkHere": "Builder-led open-source company pushing the intersection of visual app builders, TypeScript plugin architecture, and AI coding workflows (MCP).",
+      "recentNewsHook": "Launched ToolJet 4.0 and ToolJet MCP integrations for Claude Code, Cursor, and Figma, evolving into an AI-native enterprise app platform.",
+      "careersUrl": "https://www.tooljet.com/careers"
+    },
+    {
+      "id": "supertokens",
+      "name": "SuperTokens",
+      "domain": "supertokens.com",
+      "website": "https://supertokens.com",
+      "tagline": "Open-source user authentication and session management infrastructure alternative to Auth0",
+      "description": "SuperTokens provides developer-friendly, customizable open-source authentication—covering sessions, OAuth, MFA, multi-tenancy, and RBAC—available both self-hosted and as a managed cloud. Built by YC S20 founders, it lets engineering teams own their auth data and UX without Auth0's enterprise pricing lock-in.",
+      "sector": "DevTools",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "20-50",
+      "foundedYear": 2019,
+      "fundingSummary": "~$5M+ raised from Y Combinator (S20), Root Ventures, and WestWave Capital; lean revenue-backed scaling",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Java",
+        "Go",
+        "Python",
+        "PostgreSQL"
+      ],
+      "hiringFocus": [
+        "Full-Stack SDK Engineer",
+        "Backend Security Engineer",
+        "Developer Advocate / Product Engineer"
+      ],
+      "whyWorkHere": "Security-critical, open-source developer SDKs across TypeScript, Go, Python, and Java with high engineering autonomy and transparent public roadmaps.",
+      "recentNewsHook": "Expanded multi-tenant enterprise authentication, account linking, and managed cloud ARR while staying lean and community-driven.",
+      "careersUrl": "https://supertokens.com/careers"
+    },
+    {
+      "id": "testsigma",
+      "name": "Testsigma",
+      "domain": "testsigma.com",
+      "website": "https://testsigma.com",
+      "tagline": "Agentic and generative AI test automation platform for web, mobile, API, and enterprise apps",
+      "description": "Testsigma offers a unified, cloud-based test automation platform powered by GenAI and autonomous agents that allow QA and engineering teams to author and self-heal tests in plain English. Built by ex-Zoho and ex-Freshworks engineers, it supports web, mobile, API, desktop, and Salesforce automation.",
+      "sector": "DevTools",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "100-200",
+      "foundedYear": 2019,
+      "fundingSummary": "$12.8M raised; $8.2M Series A (June 2024, led by MassMutual Ventures with Accel, STRIVE, and BoldCap)",
+      "techStack": [
+        "Java",
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Selenium/Playwright",
+        "AWS",
+        "LLM Agents"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineer",
+        "AI Agent / QA Systems Engineer",
+        "Frontend Engineer"
+      ],
+      "whyWorkHere": "Strong Zoho/Freshworks engineering DNA applying autonomous AI agents to real browser/mobile execution grids and enterprise CI/CD pipelines.",
+      "recentNewsHook": "Raised $8.2M Series A led by MassMutual Ventures in June 2024 and rolled out autonomous GenAI testing agents and Testsigma Copilot.",
+      "careersUrl": "https://testsigma.com/careers"
+    },
+    {
+      "id": "razorpay",
+      "name": "Razorpay",
+      "domain": "razorpay.com",
+      "website": "https://razorpay.com",
+      "tagline": "Full-stack payments and business banking platform for India.",
+      "description": "Razorpay builds payment gateway, omnichannel POS, and business banking infrastructure (RazorpayX) used by millions of Indian businesses to accept, process, and disburse money. Founded in 2014 out of IIT Roorkee, it handles massive real-time transaction throughput across UPI, cards, netbanking, payroll, and automated payouts.",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "3,500-5,000",
+      "foundedYear": 2014,
+      "fundingSummary": "Raised $740M+ total (including $375M Series F at $7.5B peak valuation); completed India reverse flip and filed public IPO DRHP for a ₹2,700 Cr fresh issue targeting ~$5B valuation; backed by Peak XV Partners, Tiger Global, Y Combinator, GIC, and Lightspeed.",
+      "techStack": [
+        "Go",
+        "Java",
+        "PHP",
+        "Python",
+        "Node.js",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "MySQL",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Distributed Systems & Backend Engineering",
+        "Full-Stack Product Engineering",
+        "AI/ML & Risk Engineering",
+        "Platform & Cloud Infrastructure"
+      ],
+      "whyWorkHere": "Rare opportunity in India to work on mission-critical, high-throughput financial systems processing billions in TPV while scaling cloud infrastructure and AI fraud/risk pipelines ahead of a marquee public listing.",
+      "recentNewsHook": "Completed its reverse flip to India and made its SEBI-cleared IPO papers public featuring a ₹2,700 crore fresh issue earmarked for cloud infrastructure, AI tooling, and core payments tech.",
+      "careersUrl": "https://razorpay.com/jobs/"
+    },
+    {
+      "id": "juspay",
+      "name": "Juspay",
+      "domain": "juspay.in",
+      "website": "https://juspay.in",
+      "tagline": "Enterprise payment orchestration and open-source payments infrastructure built on functional programming.",
+      "description": "Juspay provides payment orchestration, routing, tokenization, and checkout SDK infrastructure for major enterprises including Amazon, Google, Flipkart, Swiggy, and IndiGo. Processing over 300 million daily transactions and $1.2T+ in annualized TPV, it also builds Hyperswitch, an open-source payment switch.",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "1,500-2,400",
+      "foundedYear": 2012,
+      "fundingSummary": "Reached unicorn status ($1.2B valuation) in January 2026 via a $50M Series D follow-on from WestBridge Capital, following a $60M Series D in April 2025 led by Kedaara Capital; earlier backers include SoftBank and Accel.",
+      "techStack": [
+        "Haskell",
+        "PureScript",
+        "Rust",
+        "PostgreSQL",
+        "Redis",
+        "Kubernetes",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Functional Programming & Core Systems",
+        "Open-Source Rust (Hyperswitch)",
+        "Mobile Checkout SDKs",
+        "Distributed Payments Infrastructure"
+      ],
+      "whyWorkHere": "One of India's most engineering-purist fintechs—famous for first-principles systems engineering, functional programming (Haskell, PureScript, Rust in Hyperswitch), and zero-downtime payments scale.",
+      "recentNewsHook": "Became India's first unicorn of 2026 in January 2026 after raising $50M from WestBridge Capital at a $1.2B valuation while crossing $1.2T in annualized TPV.",
+      "careersUrl": "https://juspay.in/careers"
+    },
+    {
+      "id": "cred",
+      "name": "CRED",
+      "domain": "cred.club",
+      "website": "https://cred.club",
+      "tagline": "Members-only financial services, credit management, and payments club for high-trust consumers.",
+      "description": "CRED serves roughly 17 million monthly active affluent Indian members across credit card bill payments, UPI, unsecured lending, vehicle management, insurance, and curated commerce. Processing over 40% of India's credit card bill payments, the platform pairs obsessive consumer design craft with high-reliability banking and NBFC integrations.",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "1,300-2,250",
+      "foundedYear": 2018,
+      "fundingSummary": "Raised a $900M Series H led by Meta in June 2026 at a $4.5B post-money valuation (rebounding from a 2025 reset near $3.5B-$3.6B); earlier backers include Peak XV Partners, Ribbit Capital, Tiger Global, and GIC.",
+      "techStack": [
+        "Go",
+        "Kotlin",
+        "Swift",
+        "TypeScript",
+        "React",
+        "Flutter",
+        "Python",
+        "AWS",
+        "Amazon EKS",
+        "Amazon Bedrock"
+      ],
+      "hiringFocus": [
+        "Backend & Distributed Systems",
+        "Mobile Engineering (iOS/Android/Flutter)",
+        "AI Agents & Developer Productivity",
+        "Security & Lending Platform Engineering"
+      ],
+      "whyWorkHere": "Renowned for high-craft consumer UI/UX, high-agency engineering teams, and aggressive adoption of AI coding/agentic workflows across large-scale consumer fintech microservices.",
+      "recentNewsHook": "Raised a $900M Series H led by Meta at a $4.5B valuation in June 2026 alongside founder Kunal Shah transitioning to Meta as Global Head of WhatsApp and Miten Sampat stepping in as interim CEO.",
+      "careersUrl": "https://careers.cred.club"
+    },
+    {
+      "id": "groww",
+      "name": "Groww",
+      "domain": "groww.in",
+      "website": "https://groww.in",
+      "tagline": "India's largest retail investing and stockbroking platform for stocks, mutual funds, F&O, and bonds.",
+      "description": "Founded in 2016 by four former Flipkart leaders, Groww democratized retail investing across India with a clean, mobile-first experience spanning equities, mutual funds, IPOs, derivatives, and credit. Operated under Billionbrains Garage Ventures, it debuted publicly on the BSE and NSE in November 2025.",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "1,400-3,100",
+      "foundedYear": 2016,
+      "fundingSummary": "Went public via a ₹6,632 Cr (~$750M) IPO in November 2025 listing near a $9B market cap (scaling past ₹1.16 lakh crore in 2026); pre-IPO backers included Peak XV Partners, Y Combinator, Ribbit Capital, Tiger Global, and ICONIQ.",
+      "techStack": [
+        "Java",
+        "Go",
+        "Python",
+        "Node.js",
+        "React",
+        "TypeScript",
+        "Kotlin",
+        "Swift",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Low-Latency Trading Systems",
+        "Full-Stack & Mobile Product Engineering",
+        "Data Engineering & Real-Time Streaming",
+        "Lending & Credit Infrastructure"
+      ],
+      "whyWorkHere": "Build low-latency trading, real-time market data streaming, and multi-asset wealth products serving tens of millions of retail investors at one of India's newest public consumer-fintech leaders.",
+      "recentNewsHook": "Listed on NSE and BSE in November 2025 in a heavily oversubscribed ₹6,632 Cr IPO at ~$9B market cap, deploying fresh proceeds into cloud infrastructure and multi-asset trading scale.",
+      "careersUrl": "https://groww.in/careers"
+    },
+    {
+      "id": "zerodha",
+      "name": "Zerodha",
+      "domain": "zerodha.com",
+      "website": "https://zerodha.com",
+      "tagline": "Bootstrapped pioneer of discount stockbroking and open-source financial infrastructure in India.",
+      "description": "Founded in 2010 by Nithin and Nikhil Kamath, Zerodha transformed Indian retail capital markets with flat-fee broking, its Kite trading platform, Coin mutual funds, and Varsity investor education. Entirely bootstrapped with zero VC funding, it serves 10M+ active investors with a remarkably lean ~30-40 person core engineering team.",
+      "sector": "Fintech",
+      "stage": "Bootstrapped",
+      "city": "Bengaluru",
+      "teamSize": "1,000-1,100",
+      "foundedYear": 2010,
+      "fundingSummary": "100% bootstrapped since 2010 with zero external venture capital; reported ~₹8,500 Cr revenue and ~₹4,283 Cr net profit in FY26.",
+      "techStack": [
+        "Go",
+        "Python",
+        "Java",
+        "JavaScript",
+        "Dart",
+        "Flutter",
+        "PostgreSQL",
+        "ClickHouse",
+        "Redis",
+        "Bare-Metal Linux"
+      ],
+      "hiringFocus": [
+        "Core Backend & Systems (Go/Python)",
+        "FOSS & Self-Hosted Infrastructure",
+        "Trading Platform & Mobile (Flutter)",
+        "Data & Financial Tooling"
+      ],
+      "whyWorkHere": "Legendary minimalist engineering culture—~30-40 engineers run one of the world's busiest retail brokerages on Go, PostgreSQL, ClickHouse, and FOSS with extreme autonomy and no artificial corporate crunch.",
+      "recentNewsHook": "Posted ~₹8,500 Cr revenue and ₹4,283 Cr net profit in FY26 as its Margin Trading Facility (launched Dec 2024) scaled to ~10% of revenue, while sustaining its $1M/year FLOSS/Fund.",
+      "careersUrl": "https://zerodha.com/careers"
+    },
+    {
+      "id": "smallcase",
+      "name": "smallcase",
+      "domain": "smallcase.com",
+      "website": "https://www.smallcase.com",
+      "tagline": "Direct indexing and curated model-portfolio infrastructure integrated across India's top brokerages.",
+      "description": "smallcase enables retail investors to invest in curated baskets of stocks and ETFs managed by SEBI-registered advisors, seamlessly executed through integrated broker accounts like Zerodha, Groww, and HDFC Securities. Founded by IIT Kharagpur alumni in 2015, it also powers broker APIs, Tickertape analytics, and loan-against-securities products.",
+      "sector": "Fintech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "300-350",
+      "foundedYear": 2015,
+      "fundingSummary": "Raised $50M Series D in March 2025 led by Elev8 Venture Partners with State Street Global Advisors, Faering Capital, and Arkam Ventures at an estimated ~$285M-$290M valuation.",
+      "techStack": [
+        "TypeScript",
+        "JavaScript",
+        "React",
+        "React Native",
+        "Node.js",
+        "Python",
+        "PostgreSQL",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack Web & Mobile Engineering",
+        "Broker API & Order Routing Systems",
+        "Data & Financial Analytics",
+        "Product Design & Growth Engineering"
+      ],
+      "whyWorkHere": "Strong product-engineering intersection across capital markets APIs, real-time portfolio rebalancing, and consumer wealth UX at a post-₹100 Cr revenue fintech with deep broker ecosystem distribution.",
+      "recentNewsHook": "Closed a $50M Series D led by Elev8 Venture Partners in March 2025 and crossed ₹106 Cr in FY25 operating revenue while serving over 10 million retail investors.",
+      "careersUrl": "https://smallcase.freshteam.com/jobs"
+    },
+    {
+      "id": "decentro",
+      "name": "Decentro",
+      "domain": "decentro.tech",
+      "website": "https://decentro.tech",
+      "tagline": "Full-stack API banking, KYC, and payment infrastructure for fintechs and enterprises.",
+      "description": "Decentro provides developer-friendly APIs and SDKs for KYC verification, virtual accounts, escrow, eNACH/UPI AutoPay collections, and debt recovery across India and Singapore. Serving 2,000+ enterprises including BharatPe, CRED, Meesho, and MakeMyTrip, it holds RBI Payment Aggregator and IFSCA GIFT City authorizations.",
+      "sector": "Fintech",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "100-110",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised ~$9.9M total including a ₹30 Cr (~$3.5M) Series B in June 2025 led by InfoEdge Ventures with Stargazer Growth and Uncorrelated Ventures; earlier backed by Y Combinator and Rapyd Ventures; achieved profitability around Series B.",
+      "techStack": [
+        "Python",
+        "Go",
+        "TypeScript",
+        "React",
+        "PostgreSQL",
+        "Redis",
+        "REST APIs",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "API Platform & Backend Engineering",
+        "Full-Stack Developer Experience",
+        "Applied AI (Risk & Voice Agents)",
+        "Security & Banking Integrations"
+      ],
+      "whyWorkHere": "Lean, profitable B2B fintech-infrastructure team where full-stack and backend engineers build developer APIs, bank rails, and new AI risk/voice products with direct ownership.",
+      "recentNewsHook": "Raised ₹30 Cr Series B led by InfoEdge Ventures in June 2025 upon reaching profitability, initiated its reverse flip from Singapore to India, and launched AI products Scanner and Neobot.",
+      "careersUrl": "https://decentro.tech/careers/"
+    },
+    {
+      "id": "finbox",
+      "name": "FinBox",
+      "domain": "finbox.in",
+      "website": "https://finbox.in",
+      "tagline": "AI-native embedded finance, risk intelligence, and digital lending infrastructure.",
+      "description": "FinBox builds modular credit infrastructure—including its Sentinel business rule engine, Prism partnership lending stack, and alternative-data underwriting APIs—for banks, NBFCs, and consumer platforms. Its customers include HDFC Bank, Kotak Mahindra Bank, Tata Capital, and Aditya Birla Capital.",
+      "sector": "Fintech",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "300-400",
+      "foundedYear": 2017,
+      "fundingSummary": "Raised ~$54.7M total including a $40M Series B in September 2025 led by WestBridge Capital with A91 Partners and Aditya Birla Ventures at an estimated ~$161M valuation.",
+      "techStack": [
+        "Python",
+        "Django",
+        "Java",
+        "Dropwizard",
+        "React",
+        "TypeScript",
+        "Kotlin",
+        "TensorFlow",
+        "AWS",
+        "Terraform"
+      ],
+      "hiringFocus": [
+        "Backend & Distributed Lending Systems",
+        "Machine Learning & Credit Risk AI",
+        "Full-Stack Product Engineering",
+        "Cloud & DevOps (AWS/Terraform)"
+      ],
+      "whyWorkHere": "Deep technical challenge building real-time credit underwriting pipelines, agentic AI decisioning engines, and enterprise-grade embedded lending SDKs for India's largest banks and NBFCs.",
+      "recentNewsHook": "Closed a $40M Series B led by WestBridge Capital in September 2025 to scale its AI-native lending stack (Sentinel BRE and Prism) and agentic fraud/underwriting workflows.",
+      "careersUrl": "https://finbox.in/careers"
+    },
+    {
+      "id": "sprinto",
+      "name": "Sprinto",
+      "domain": "sprinto.com",
+      "website": "https://sprinto.com",
+      "tagline": "Autonomous trust and security compliance automation platform for cloud-first companies.",
+      "description": "Sprinto automates continuous security monitoring, evidence collection, vendor risk, and audit readiness across SOC 2, ISO 27001, GDPR, HIPAA, and PCI-DSS by integrating with 300+ cloud, HR, and DevOps tools. Built by the second-time founders of Recruiterbox, it serves over 4,000 organizations across 75+ countries.",
+      "sector": "SaaS",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "300-450",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised ~$31.8M total including a $20M Series B in April 2024 led by Accel with Elevation Capital and Blume Ventures.",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "React",
+        "Next.js",
+        "GraphQL",
+        "Apollo",
+        "PostgreSQL",
+        "AWS",
+        "GCP",
+        "Azure"
+      ],
+      "hiringFocus": [
+        "Full-Stack TypeScript/Node.js Engineers",
+        "Cloud Security & Integration Engineering",
+        "Applied LLM & Compliance Automation",
+        "Product Engineering"
+      ],
+      "whyWorkHere": "Remote-friendly, async-first global SaaS engineering culture led by repeat bootstrapped-to-VC founders, building LLM-powered compliance automation across 300+ cloud integrations.",
+      "recentNewsHook": "Raised $20M Series B led by Accel in April 2024 and expanded past 4,000 global customers across 75+ countries while evolving into an LLM-powered Autonomous Trust Platform.",
+      "careersUrl": "https://sprinto.com/careers/"
+    },
+    {
+      "id": "atomicwork",
+      "name": "Atomicwork",
+      "domain": "atomicwork.com",
+      "website": "https://www.atomicwork.com",
+      "tagline": "Agentic AI-native IT and enterprise service management built for Slack and Microsoft Teams.",
+      "description": "Atomicwork builds an AI-native ITSM and enterprise service management platform featuring autonomous AI coworkers that resolve IT, HR, and finance requests directly inside Slack and Microsoft Teams. Founded by veterans from Nutanix/Minjar and Freshworks, it unifies organizational knowledge graphs with automated identity and workflow execution.",
+      "sector": "SaaS",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "80-150",
+      "foundedYear": 2022,
+      "fundingSummary": "Raised $40M+ total including a $25M Series A in January 2025 co-led by Khosla Ventures and Z47 (formerly Matrix Partners India) at ~$150M valuation, plus a late-2025 strategic investment from Okta Ventures; also backed by Battery Ventures, Peak XV, and Blume.",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Python",
+        "Node.js",
+        "Enterprise LLMs (Cohere)",
+        "Knowledge Graphs",
+        "Slack/Teams APIs",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack Product Engineering",
+        "Applied AI & Agentic Systems",
+        "Enterprise Integrations (Okta/Slack/Teams)",
+        "Distributed Backend Systems"
+      ],
+      "whyWorkHere": "Early-stage Series A momentum with marquee global investors (Khosla, Okta Ventures) and repeat enterprise SaaS founders—high ownership building real production AI agents and enterprise knowledge graphs.",
+      "recentNewsHook": "Closed a $25M Series A co-led by Khosla Ventures and Z47 in January 2025 (~$150M valuation) followed by a strategic investment from Okta Ventures in late 2025.",
+      "careersUrl": "https://www.atomicwork.com/careers"
+    },
+    {
+      "id": "devrev",
+      "name": "DevRev",
+      "domain": "devrev.ai",
+      "website": "https://devrev.ai",
+      "tagline": "AI-native CRM and enterprise knowledge graph connecting product engineering with customers.",
+      "description": "DevRev builds an AI-native DevCRM and AgentOS platform ('Computer') that unifies customer support, product management, and software engineering over a permission-aware enterprise knowledge graph. Co-founded in 2020 by Nutanix co-founder Dheeraj Pandey and Manoj Agarwal, it operates major engineering hubs in Bengaluru and Palo Alto.",
+      "sector": "SaaS",
+      "stage": "Series A",
+      "city": "Bengaluru",
+      "teamSize": "900-1,000",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised ~$158M total, becoming a unicorn at a $1.15B valuation via a $100.8M Series A in August 2024 co-led by Khosla Ventures and Mayfield Fund alongside Param Hansa Values.",
+      "techStack": [
+        "Go",
+        "Java",
+        "Python",
+        "TypeScript",
+        "React",
+        "Kubernetes",
+        "Docker",
+        "Apache Kafka",
+        "Vector Databases"
+      ],
+      "hiringFocus": [
+        "Distributed Systems & Backend (Go/Java)",
+        "Applied AI / AgentOS & Knowledge Graphs",
+        "Full-Stack TypeScript/React Engineering",
+        "Cloud Infrastructure & SRE"
+      ],
+      "whyWorkHere": "Work with proven infrastructure builders (ex-Nutanix) on hard distributed systems, real-time enterprise knowledge graphs, and AgentOS/LLM teammates from a major Bengaluru engineering hub.",
+      "recentNewsHook": "Entered the unicorn club in August 2024 with a $100.8M Series A at a $1.15B valuation and launched 'Computer' / AgentOS enterprise AI teammates with shared organizational memory.",
+      "careersUrl": "https://devrev.ai/careers"
+    },
+    {
+      "id": "atlan",
+      "name": "Atlan",
+      "domain": "atlan.com",
+      "website": "https://atlan.com",
+      "tagline": "Active metadata control plane and context layer for modern data and AI teams.",
+      "description": "Atlan provides a collaborative data catalog, column-level lineage, and active data governance platform—often called the 'GitHub for data teams'—connecting Snowflake, Databricks, BI tools, and enterprise LLMs. Spun out of SocialCops by Prukalpa Sankar and Varun Banka, it powers data and AI readiness for enterprises like Mastercard, Workday, and General Motors.",
+      "sector": "Infrastructure",
+      "stage": "Growth",
+      "city": "Remote (India / US)",
+      "teamSize": "400-550",
+      "foundedYear": 2019,
+      "fundingSummary": "Raised $206M+ total including a $105M Series C in May 2024 co-led by GIC and Meritech Capital Partners at a $750M valuation, with participation from Peak XV Partners and Salesforce Ventures.",
+      "techStack": [
+        "Go",
+        "Java",
+        "Python",
+        "TypeScript",
+        "Vue.js",
+        "Kubernetes",
+        "Elasticsearch",
+        "JanusGraph",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Distributed Systems & Metadata Infrastructure",
+        "Data Connectors & Lineage Parsers",
+        "Full-Stack Product Engineering",
+        "AI Context & Copilot Systems"
+      ],
+      "whyWorkHere": "Remote-first global engineering team building high-scale metadata graphs, lineage parsers, and AI context control planes used by Fortune 500 data teams.",
+      "recentNewsHook": "Raised $105M Series C co-led by GIC and Meritech Capital at a $750M valuation in May 2024 to build the active metadata and governance context layer for enterprise AI.",
+      "careersUrl": "https://atlan.com/careers"
+    },
+    {
+      "id": "zluri",
+      "name": "Zluri",
+      "domain": "zluri.com",
+      "website": "https://zluri.com",
+      "tagline": "Next-generation SaaS management and identity governance (IGA) platform for enterprise IT.",
+      "description": "Zluri helps IT and security teams discover shadow IT, automate employee onboarding/offboarding, manage SaaS spend, and enforce access reviews for compliance frameworks like SOC 2 and ISO 27001. Founded in 2020 by KNOLSKAPE alumni with engineering headquartered in Bengaluru, Zluri was acquired by Info-Tech Research Group in October 2026.",
+      "sector": "SaaS",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "125-250",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised $32.5M in venture funding (including a $20M Series B in July 2023 led by Lightspeed with MassMutual Ventures, Kalaari Capital, and Endiya Partners); acquired by Info-Tech Research Group in October 2026.",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Python",
+        "PostgreSQL",
+        "Apache Spark",
+        "Scala",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack Engineering (Node.js/React)",
+        "Data Engineering & SaaS Integrations",
+        "Identity Governance & Security",
+        "SRE & Platform Engineering"
+      ],
+      "whyWorkHere": "Strong full-stack and data-engineering challenges integrating hundreds of third-party OAuth/SaaS APIs and identity graphs, now backed by Info-Tech Research Group's global enterprise reach.",
+      "recentNewsHook": "Acquired by Info-Tech Research Group in October 2026 after scaling its enterprise SaaS Management and Identity Governance & Administration (IGA) platform globally.",
+      "careersUrl": "https://zluri.com/careers"
+    },
+    {
+      "id": "last9",
+      "name": "Last9",
+      "domain": "last9.io",
+      "website": "https://last9.io",
+      "tagline": "High-cardinality telemetry, cloud-native observability, and AI-native SRE platform.",
+      "description": "Last9 builds high-cardinality observability and reliability infrastructure that unifies OpenTelemetry metrics, logs, and traces with SLO management for massive-scale systems like Disney+ Hotstar during IPL traffic spikes. Founded by veteran SRE and distributed-systems builders Nishant Modak and Piyush Verma, it operates a lean engineering team across India and the US.",
+      "sector": "DevTools",
+      "stage": "Series A",
+      "city": "Pune / Bengaluru",
+      "teamSize": "25-45",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised $13M total ($2M Seed in 2020 via Sequoia Surge and $11M Series A in 2022 led by Peak XV Partners with Better Capital).",
+      "techStack": [
+        "Go",
+        "ClickHouse",
+        "VictoriaMetrics",
+        "OpenTelemetry",
+        "Prometheus",
+        "TypeScript",
+        "React",
+        "Kubernetes",
+        "MCP"
+      ],
+      "hiringFocus": [
+        "Distributed Systems & Storage (Go/ClickHouse)",
+        "Observability & OpenTelemetry Pipelines",
+        "Full-Stack Developer Tools UI",
+        "AI/MCP Agentic SRE Tooling"
+      ],
+      "whyWorkHere": "Compact ~30-45 person deeply technical team tackling genuinely hard time-series storage, ClickHouse/VictoriaMetrics query performance, OpenTelemetry ingestion, and MCP-powered agentic SRE workflows.",
+      "recentNewsHook": "Recognized as a Gartner Cool Vendor in AI for SRE and Observability and shipped its Model Context Protocol (MCP) Server linking live production telemetry directly into coding and debugging agents.",
+      "careersUrl": "https://last9.io/careers"
+    },
+    {
+      "id": "zepto",
+      "name": "Zepto",
+      "domain": "zeptonow.com",
+      "website": "https://www.zeptonow.com",
+      "tagline": "India's 10-minute quick-commerce platform delivering groceries, essentials, and cafe items from hyperlocal dark stores.",
+      "description": "Zepto is an Indian quick-commerce company operating a network of 1,100+ hyperlocal dark stores to deliver groceries, electronics, pharmacy items, and Zepto Cafe orders in under 10 minutes. Founded in 2021 by Stanford dropouts Aadit Palicha and Kaivalya Vohra, Zepto reverse-flipped its domicile to India and expanded into subscriptions (Zepto Pass) and private labels ahead of its planned domestic IPO.",
+      "sector": "Quick-Commerce",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "1,000-5,000",
+      "foundedYear": 2021,
+      "fundingSummary": "Raised over $1.8B+ across rounds including a $665M Series F (Jun 2024), $340M Series G (2024), and $450M Series H led by CalPERS (Oct 2025) at a peak $7B valuation; pre-IPO valuation adjusted near $4.5B in 2026.",
+      "techStack": [
+        "React Native",
+        "TypeScript",
+        "JavaScript",
+        "Redux",
+        "Microservices",
+        "Go",
+        "Java",
+        "PostgreSQL",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Backend Distributed Systems",
+        "React Native & Mobile Performance",
+        "Supply Chain & Inventory Platforms",
+        "Data & Demand Forecasting",
+        "Full-Stack Product Engineering"
+      ],
+      "whyWorkHere": "High-ownership, fast-shipping engineering culture solving sub-10-minute logistics, real-time dark store inventory syncing, and high-concurrency mobile commerce at massive Indian consumer scale.",
+      "recentNewsHook": "Raised $450M Series H led by CalPERS in October 2025, scaled past 1,100 dark stores alongside Zepto Cafe and Zepto Pharmacy, and filed updated SEBI IPO paperwork in 2026 targeting roughly ₹8,010 crore in fresh capital.",
+      "careersUrl": "https://www.zeptonow.com"
+    },
+    {
+      "id": "blinkit",
+      "name": "Blinkit",
+      "domain": "blinkit.com",
+      "website": "https://blinkit.com",
+      "tagline": "India's market-leading 10-minute instant delivery platform operated under Eternal Limited.",
+      "description": "Blinkit (originally founded as Grofers in 2013 and acquired by Zomato in 2022) is India's largest quick-commerce platform by market share, operating over 2,200 dark stores across 150+ cities. Now the flagship growth engine of parent Eternal Limited (formerly Zomato Ltd.), Blinkit delivers groceries, electronics, beauty, and seasonal goods in minutes using proprietary warehouse management and dispatch systems.",
+      "sector": "Quick-Commerce",
+      "stage": "Growth",
+      "city": "Gurugram",
+      "teamSize": "4,000-10,000+",
+      "foundedYear": 2013,
+      "fundingSummary": "Acquired by Zomato (now Eternal Ltd., NSE/BSE listed) in an all-stock deal in 2022; backed by Eternal's public balance sheet and Hyperpure B2B supply chain.",
+      "techStack": [
+        "Go",
+        "Python",
+        "Java",
+        "React",
+        "Kotlin",
+        "Swift",
+        "Kafka",
+        "PostgreSQL",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Backend & High-Concurrency Systems",
+        "Warehouse Management Systems (WMS)",
+        "Machine Learning & Demand Forecasting",
+        "Android & iOS Engineering",
+        "Real-Time Dispatch & Routing"
+      ],
+      "whyWorkHere": "Rare chance to build ultra-low-latency warehouse management systems (WMS), hyperlocal ML inventory forecasting, and real-time routing engines powering India's largest profitable quick-commerce network.",
+      "recentNewsHook": "Crossed 2,200+ dark stores across 150+ Indian cities in 2026, while Blinkit co-founder Albinder Dhindsa took over as Group CEO of parent Eternal Limited in February 2026.",
+      "careersUrl": "https://blinkit.com/careers"
+    },
+    {
+      "id": "swiggy",
+      "name": "Swiggy",
+      "domain": "swiggy.com",
+      "website": "https://www.swiggy.com",
+      "tagline": "Publicly listed Indian consumer convenience platform spanning food delivery, Instamart quick-commerce, and dining out.",
+      "description": "Swiggy is one of India's largest consumer internet platforms, offering on-demand food delivery, 10-minute quick-commerce through Swiggy Instamart, table reservations via Dineout, and local deliveries. Founded in 2014 in Bengaluru, Swiggy debuted on the NSE and BSE in November 2024 and operates a large-scale distributed engineering organization serving millions of daily orders.",
+      "sector": "Consumer",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "5,000-10,000",
+      "foundedYear": 2014,
+      "fundingSummary": "Listed publicly on NSE and BSE in November 2024 via an approximately $1.4B IPO after raising $3.6B+ privately from Prosus, SoftBank, Accel, and Elevation Capital.",
+      "techStack": [
+        "Java",
+        "Go",
+        "Python",
+        "Node.js",
+        "React",
+        "Kotlin",
+        "Swift",
+        "PostgreSQL",
+        "MySQL",
+        "Redis",
+        "Cassandra",
+        "AWS",
+        "Kubernetes"
+      ],
+      "hiringFocus": [
+        "Distributed Backend Engineering",
+        "Machine Learning & Personalization",
+        "Instamart Quick-Commerce Systems",
+        "Mobile Engineering (Android/iOS)",
+        "Cloud Infrastructure & Platform"
+      ],
+      "whyWorkHere": "Work on world-class distributed systems, real-time fleet optimization, and ML ETA prediction models at massive public-company scale across food delivery and hyper-growth Instamart dark stores.",
+      "recentNewsHook": "Completed its ~$1.4B IPO debut on NSE and BSE in November 2024 and scaled its permanent workforce to over 9,000 employees in FY26 to accelerate Swiggy Instamart expansion.",
+      "careersUrl": "https://careers.swiggy.com"
+    },
+    {
+      "id": "rapido",
+      "name": "Rapido",
+      "domain": "rapido.bike",
+      "website": "https://www.rapido.bike",
+      "tagline": "India's multi-modal mobility unicorn powering affordable bike-taxis, auto-rickshaws, cabs, and hyperlocal parcel delivery.",
+      "description": "Rapido (Roppen Transportation Services) is a Bengaluru-headquartered mobility platform that scaled from India's largest bike-taxi network into a multi-modal ride-hailing leader across bikes, autos, and zero-commission cabs. Operating across 400+ Indian cities with millions of driver-partners ('Captains'), Rapido competes head-to-head with Uber and Ola while pioneering SaaS subscription pricing for drivers.",
+      "sector": "Consumer",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "1,000-3,500",
+      "foundedYear": 2015,
+      "fundingSummary": "Became a unicorn with a $200M Series E led by WestBridge Capital in Sep 2024 ($1.1B valuation) and raised a $240M Series F led by Prosus in May 2026 at an approximately $3B valuation.",
+      "techStack": [
+        "Go",
+        "Java",
+        "Node.js",
+        "Python",
+        "Kotlin",
+        "React",
+        "OpenStreetMap",
+        "Kafka",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Geospatial & Real-Time Dispatch Engineering",
+        "High-Scale Backend Microservices",
+        "Android & Low-Bandwidth Mobile",
+        "Data Science & Dynamic Pricing",
+        "Platform & Infrastructure"
+      ],
+      "whyWorkHere": "Solve hard real-time geospatial matching, custom open-source mapping, dynamic pricing, and low-bandwidth Android engineering problems serving millions of daily urban commutes across 400+ cities.",
+      "recentNewsHook": "Closed a $240M Series F round led by Prosus (with WestBridge and Accel) in May 2026 at a ~$3B valuation, nearly tripling its September 2024 unicorn valuation.",
+      "careersUrl": "https://www.rapido.bike"
+    },
+    {
+      "id": "ultrahuman",
+      "name": "Ultrahuman",
+      "domain": "ultrahuman.com",
+      "website": "https://www.ultrahuman.com",
+      "tagline": "Global metabolic fitness and preventive health-tech company building the Ultrahuman Ring Air, CGMs, and edge-AI biomarkers.",
+      "description": "Ultrahuman builds consumer health hardware and metabolic intelligence software, anchored by its ultra-lightweight Ultrahuman Ring Air, M1/M2 continuous glucose monitoring platform, Blood Vision diagnostics, Ultrahuman Home, and Jade AI. Founded in 2019 in Bengaluru by serial entrepreneurs Mohit Kumar and Vatsal Singhal (who previously sold Runnr to Zomato), Ultrahuman ships globally across the US, Europe, and India.",
+      "sector": "HealthTech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "300-550",
+      "foundedYear": 2019,
+      "fundingSummary": "Raised over $140M total, including a $35M Series B (Mar 2024), $11.2M debt from Alteria (Nov 2025), and a $70M Series C led by Qualcomm Ventures in Sep 2026 at a ~$365M valuation.",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "React Native",
+        "Swift",
+        "Kotlin",
+        "Python",
+        "Node.js",
+        "Embedded C/C++",
+        "BLE",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack & Mobile Biometrics Engineering",
+        "Embedded Firmware & Edge-AI Systems",
+        "Time-Series Data & ML Algorithms",
+        "Hardware & Mechanical Design",
+        "Global Growth Engineering"
+      ],
+      "whyWorkHere": "Unique Indian deep-tech consumer hardware + software company shipping globally, letting full-stack and systems engineers work across biometric time-series pipelines, edge AI, BLE wearables, and rich mobile apps.",
+      "recentNewsHook": "Raised $70M led by Qualcomm Ventures (with Labcorp, Alpha Wave, Blume, and Nexus) in September 2026 at a ~$365M valuation to integrate Qualcomm edge-AI silicon and expand global retail.",
+      "careersUrl": "https://ultrahuman.zohorecruit.in"
+    },
+    {
+      "id": "pocket-fm",
+      "name": "Pocket FM",
+      "domain": "pocketfm.com",
+      "website": "https://www.pocketfm.com",
+      "tagline": "Global AI-native audio series platform pioneering serialized audio entertainment across the US, India, and Europe.",
+      "description": "Pocket FM is a global audio entertainment platform offering serialized fiction audio series monetized through micro-transactions rather than ads. Founded in 2018 by IIT Kharagpur alumni Rohan Nayak, Nishanth KS, and Prateek Dixit, the company combines massive US and Indian consumer distribution with its proprietary 'Sherpa' generative AI stack for long-form script planning, localization, and production.",
+      "sector": "Consumer AI",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "2,000-4,000",
+      "foundedYear": 2018,
+      "fundingSummary": "Raised $196M+ total including a $103M Series D led by Lightspeed (Mar 2024) at a $750M valuation; reached a $500M ARR run rate and adjusted EBITDA profitability by late 2026.",
+      "techStack": [
+        "Python",
+        "Django",
+        "Java",
+        "Flutter",
+        "Kotlin",
+        "MongoDB",
+        "MySQL",
+        "Redis",
+        "Elasticsearch",
+        "Apache Spark",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Generative AI & Audio ML Engineering",
+        "Backend Streaming & Micro-Transaction Systems",
+        "Android (Kotlin) & Flutter Engineering",
+        "Recommendation & Personalization ML",
+        "Data Engineering"
+      ],
+      "whyWorkHere": "Build consumer-scale streaming infrastructure and applied generative AI tools ('Sherpa') at a rare Indian consumer startup achieving $500M global ARR with strong US market leadership.",
+      "recentNewsHook": "Surpassed a $500M Annual Recurring Revenue (ARR) run rate while achieving adjusted EBITDA profitability in late 2026, powered by US expansion and its proprietary Sherpa GenAI content stack.",
+      "careersUrl": "https://www.instahyre.com/companies/pocketfm"
+    },
+    {
+      "id": "kuku-fm",
+      "name": "Kuku FM",
+      "domain": "kukufm.com",
+      "website": "https://kukufm.com",
+      "tagline": "AI-first vernacular audio and micro-drama entertainment studio built for India's regional-language audiences.",
+      "description": "Kuku FM (Kuku Technologies) is a Mumbai-based digital entertainment company that evolved from a vernacular audiobook and podcast subscription app into a profitable audio and vertical video micro-drama studio (including Kuku TV). Founded in 2018 by IIT Jodhpur alumni Lal Chand Bisu, Vinod Kumar Meena, and Vikas Goyal, it leverages AI pipelines across scripting, translation, and regional content production.",
+      "sector": "Consumer AI",
+      "stage": "Growth",
+      "city": "Mumbai",
+      "teamSize": "200-300",
+      "foundedYear": 2018,
+      "fundingSummary": "Raised an $85M growth round led by Granite Asia (with Krafton, Vertex Growth, IFC, Bitkraft) in Oct/Nov 2025 at a $500M-$550M valuation; confidentially filed for a ₹3,500 crore IPO in 2026.",
+      "techStack": [
+        "Python",
+        "Django",
+        "Kotlin",
+        "Swift",
+        "React",
+        "PostgreSQL",
+        "Redis",
+        "AWS",
+        "Generative AI / LLMs"
+      ],
+      "hiringFocus": [
+        "Applied AI & Content Automation Engineering",
+        "Android & Video/Audio Streaming Performance",
+        "Backend & Subscription Billing Systems",
+        "Personalization & Growth Analytics"
+      ],
+      "whyWorkHere": "Lean, profitable ~250-person team generating ₹1,484 crore FY26 revenue — high leverage per engineer building AI content-production workflows, recommendation engines, and low-bandwidth mobile streaming.",
+      "recentNewsHook": "Raised $85M led by Granite Asia in late 2025 at ~$500M-$550M valuation, posted ₹1,484.2 crore FY26 operating revenue with ₹182.7 crore profit, and filed confidentially for a ₹3,500 crore IPO in 2026.",
+      "careersUrl": "https://kukufm.pyjamahr.com"
+    },
+    {
+      "id": "jar",
+      "name": "Jar",
+      "domain": "myjar.app",
+      "website": "https://www.myjar.app",
+      "tagline": "Automated daily micro-savings and 24K digital gold investment app serving millions of Indian consumers.",
+      "description": "Jar is a Bengaluru-based consumer fintech app founded in 2021 by Nishchay AG and Misbah Ashraf that helps everyday Indian users automatically save spare change into 24K digital gold via UPI Autopay. Jar has since expanded into consumer lending and its in-house D2C jewellery brand Nek, reaching profitability in 2025 while scaling operating revenues past ₹208 crore.",
+      "sector": "Fintech",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "51-200",
+      "foundedYear": 2021,
+      "fundingSummary": "Raised $66M+ across rounds backed by Tiger Global, Arkam Ventures, WEH Ventures, and Rocketship.vc, reaching a $300M+ valuation at Series B and subsequent extensions.",
+      "techStack": [
+        "Node.js",
+        "Kotlin",
+        "Android",
+        "Python",
+        "Go",
+        "MongoDB",
+        "Redis",
+        "AWS",
+        "UPI Autopay APIs"
+      ],
+      "hiringFocus": [
+        "Full-Stack & Backend Fintech Engineering",
+        "Android (Kotlin) Consumer Experience",
+        "Payments & UPI Autopay Infrastructure",
+        "Data Science & Risk Analytics"
+      ],
+      "whyWorkHere": "Profitable, compact product-engineering team building high-frequency UPI Autopay micro-transaction rails, consumer gamification loops, and new fintech + D2C commerce verticals.",
+      "recentNewsHook": "Achieved profitability in 2025 while scaling operating revenue past ₹208 crore and expanding its in-house D2C jewellery brand Nek alongside core digital gold savings.",
+      "careersUrl": "https://jar.workable.com"
+    },
+    {
+      "id": "weekday",
+      "name": "Weekday",
+      "domain": "weekday.works",
+      "website": "https://www.weekday.works",
+      "tagline": "YC-backed AI recruiter and automated outbound sourcing platform built for engineering hiring.",
+      "description": "Weekday (YC W21) is an AI-native technical recruiting and outbound sourcing platform that automates candidate discovery, reference-backed vetting, and multi-channel email/WhatsApp outreach for startups and tech teams. Founded by repeat entrepreneurs Amit Singh, Chetan Dalal, and Anubhav Malik (whose prior app Memer was acquired by ShareChat), Weekday operates a lean engineering hub in Bengaluru serving global customers.",
+      "sector": "Career-Tech",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "25-40",
+      "foundedYear": 2021,
+      "fundingSummary": "Backed by Y Combinator (W21) and Venture Highway with ~$2.2M-$2.32M in Seed funding plus notable angel investors.",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Node.js",
+        "Python",
+        "LLMs",
+        "PostgreSQL",
+        "AWS",
+        "WhatsApp API"
+      ],
+      "hiringFocus": [
+        "Member of Technical Staff (Full-Stack)",
+        "Applied AI & Model Training",
+        "Data Pipelines & Candidate Graph",
+        "Founder's Office & Growth Engineering"
+      ],
+      "whyWorkHere": "Tiny, founder-led ~30-person YC team offering true founding-engineer ownership across LLM sourcing agents, model training pipelines, data crawling/enrichment, and fast-iterating B2B SaaS.",
+      "recentNewsHook": "Expanded from a peer-referral hiring tool into a full AI outbound recruiter on autopilot across email and WhatsApp, hiring Members of Technical Staff and AI model-training engineers in 2025-2026.",
+      "careersUrl": "https://jobs.weekday.works"
+    },
+    {
+      "id": "topmate",
+      "name": "Topmate",
+      "domain": "topmate.io",
+      "website": "https://topmate.io",
+      "tagline": "Creator and expert monetization platform for 1:1 mentoring calls, priority DMs, webinars, and digital products.",
+      "description": "Topmate (Kavalry Technologies) is a Bengaluru-based creator-economy and career mentorship platform enabling engineers, designers, founders, and domain experts to monetize their time through 1:1 bookings, digital downloads, cohorts, and priority DMs. Founded in 2021 by IIT Bombay alumni Ankit Agarwal, Dinesh Singh, and Ashish Rathore, Topmate has become the go-to link-in-bio storefront for Indian and global tech mentors.",
+      "sector": "Career-Tech",
+      "stage": "Seed",
+      "city": "Bengaluru",
+      "teamSize": "30-60",
+      "foundedYear": 2021,
+      "fundingSummary": "Raised ~$1.13M across Seed and 2024 extension rounds backed by India Quotient, AJ Capital & Investments, and prominent creator/operator angels.",
+      "techStack": [
+        "React",
+        "Next.js",
+        "TypeScript",
+        "Node.js",
+        "Python",
+        "PostgreSQL",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack Product Engineering",
+        "Frontend & Design Systems",
+        "Payments & Global Payout Infrastructure",
+        "Growth & Creator Funnel Engineering"
+      ],
+      "whyWorkHere": "High-craft, lean ~50-person consumer-SaaS team where full-stack engineers ship features used daily by hundreds of thousands of creators, integrating global payments, calendars, and viral growth loops.",
+      "recentNewsHook": "Closed seed extension funding through late 2024 and expanded beyond 1:1 bookings into digital products, webinars, and priority DMs across its global mentor and creator base.",
+      "careersUrl": "https://topmate.io/careers"
+    },
+    {
+      "id": "cutshort",
+      "name": "Cutshort",
+      "domain": "cutshort.io",
+      "website": "https://cutshort.io",
+      "tagline": "AI-powered tech hiring and career networking platform connecting Indian engineering talent with startups and GCCs.",
+      "description": "Cutshort is a Pune-headquartered, largely bootstrapped AI recruitment platform founded in 2015 by Nikunj Verma, Anubhav Gupta, and Neha Verma. Used by thousands of startups and Global Capability Centers (GCCs) across India, Cutshort combines LLM-driven resume evaluation, automated screening assistants, and direct recruiter-candidate workflows to speed up tech hiring.",
+      "sector": "Career-Tech",
+      "stage": "Bootstrapped",
+      "city": "Pune",
+      "teamSize": "40-60",
+      "foundedYear": 2015,
+      "fundingSummary": "Largely bootstrapped and revenue-funded, with ~$268K-$500K in historical micro-seed/early capital and no large institutional Series A/B dilution.",
+      "techStack": [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Node.js",
+        "Express.js",
+        "Python",
+        "Flutter",
+        "PostgreSQL",
+        "MongoDB"
+      ],
+      "hiringFocus": [
+        "Full-Stack JavaScript/TypeScript Engineering",
+        "Applied AI & LLM Screening Pipelines",
+        "Product Design & UX",
+        "Search & Matching Algorithms"
+      ],
+      "whyWorkHere": "Profitable, remote-friendly ~50-person product team with flat hierarchy, direct founder access, and hands-on ownership over LLM matching engines and full-stack TypeScript/Python web products.",
+      "recentNewsHook": "Rolled out LLM-powered resume evaluation and automated AI screening workflows in 2024-2025 tailored to Indian tech startups and rapidly expanding Global Capability Centers (GCCs).",
+      "careersUrl": "https://cutshort.io"
+    },
+    {
+      "id": "scaler",
+      "name": "Scaler",
+      "domain": "scaler.com",
+      "website": "https://www.scaler.com",
+      "tagline": "Tech upskilling platform and computer science undergraduate institution (Scaler School of Technology) built by engineers.",
+      "description": "Scaler (operated by InterviewBit Software Services) is an outcome-focused tech education company offering mentor-led programs in software engineering, system design, data science, and AI, alongside its four-year residential Scaler School of Technology (SST) in Bengaluru. Founded by IIIT Hyderabad alumni Anshuman Singh and Abhimanyu Saxena, Scaler partners with 500+ hiring companies and emphasizes industry-aligned engineering curricula.",
+      "sector": "Career-Tech",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "700-900",
+      "foundedYear": 2019,
+      "fundingSummary": "Raised ~$76.5M+ in primary venture funding (with total secondary/equity estimates ~$100M+) from Peak XV Partners (Sequoia India), Tiger Global, and Lightrock at a peak $710M valuation.",
+      "techStack": [
+        "Ruby on Rails",
+        "React",
+        "TypeScript",
+        "Node.js",
+        "Java",
+        "Python",
+        "PostgreSQL",
+        "Redis",
+        "Kafka",
+        "AWS",
+        "Kubernetes"
+      ],
+      "hiringFocus": [
+        "Full-Stack Product Engineering",
+        "AI-Assisted Learning & Assessment Tools",
+        "Distributed Backend Systems",
+        "Engineering Instructors & Curriculum Architects"
+      ],
+      "whyWorkHere": "Strong engineering-first DNA founded by ex-Meta and Fab.com leads, building interactive coding labs, AI tutoring tools, and learning platforms for hundreds of thousands of Indian developers.",
+      "recentNewsHook": "Scaled Scaler School of Technology (SST) with strong industry internship/PPO outcomes at firms like Amazon and Rippling, while co-founder Anshuman Singh spun out AI data/evals venture Arcfront (formerly Scaler AI Labs) in November 2026.",
+      "careersUrl": "https://www.scaler.com/careers/"
+    },
+    {
+      "id": "seekho",
+      "name": "Seekho",
+      "domain": "seekho.in",
+      "website": "https://seekho.in",
+      "tagline": "India's fastest-growing short-form vernacular 'edutainment' subscription app for practical everyday skills.",
+      "description": "Seekho (Keyaro Edutech) is a Bengaluru-based mobile learning platform delivering bite-sized, reels-style Hindi and regional video courses covering technology, personal finance, business, and mobile productivity for Bharat audiences. Founded in 2020 by ex-Kuku FM colleagues and IIT Kanpur alumni Rohit Choudhary, Keertay Agarwal, and Yash Banwani, Seekho bucked the edtech slowdown through strong paid subscriber retention.",
+      "sector": "Consumer",
+      "stage": "Series B",
+      "city": "Bengaluru",
+      "teamSize": "100-200",
+      "foundedYear": 2020,
+      "fundingSummary": "Raised ~$39.8M total, including an $8M Series A led by Lightspeed and Elevation Capital (Dec 2024) and a $28M Series B led by Bessemer Venture Partners (Aug/Sep 2025) at an estimated ~$180M valuation.",
+      "techStack": [
+        "Kotlin",
+        "Android",
+        "Flutter",
+        "Python",
+        "Node.js",
+        "React",
+        "PostgreSQL",
+        "AWS",
+        "Video CDN"
+      ],
+      "hiringFocus": [
+        "Android & Short-Form Video Feed Engineering",
+        "Backend & Subscription Platform",
+        "AI Vernacular Content & Recommendation Systems",
+        "Product Analytics & Growth Engineering"
+      ],
+      "whyWorkHere": "Capital-efficient, hyper-growth Series B consumer app with ~100-200 staff serving millions of learners — ideal for engineers who love consumer mobile UX, video streaming feeds, and AI-driven vernacular personalization.",
+      "recentNewsHook": "Raised a $28M Series B led by Bessemer Venture Partners (with Goodwater, Lightspeed, and Elevation) in late 2025 at a ~$180M valuation — a ~4.6x valuation jump within nine months of its December 2024 Series A.",
+      "careersUrl": "https://seekho.in"
+    },
+    {
+      "id": "porter",
+      "name": "Porter",
+      "domain": "porter.in",
+      "website": "https://porter.in",
+      "tagline": "India's tech-enabled intra-city logistics unicorn powering on-demand mini-trucks, two-wheeler deliveries, and packers & movers.",
+      "description": "Porter is India's largest intra-city logistics marketplace, connecting SMBs, enterprises, and consumers with on-demand mini-trucks, tempos, two-wheelers, and house-shifting services across major Indian metros. Founded in 2014 by IIT alumni Pranav Goel, Uttam Digga, and Vikas Choudhary, Porter scaled revenues past ₹4,000 crore and entered India's unicorn club with strong unit economics.",
+      "sector": "Consumer",
+      "stage": "Growth",
+      "city": "Bengaluru",
+      "teamSize": "3,500-4,500",
+      "foundedYear": 2014,
+      "fundingSummary": "Crossed a $1.1B-$1.2B unicorn valuation via a $200M growth round led by Kedaara Capital and Wellington Management (with Vitruvian Partners); previously backed by Peak XV Partners, Tiger Global, and Mahindra.",
+      "techStack": [
+        "Node.js",
+        "Python",
+        "Go",
+        "Ruby",
+        "React",
+        "TypeScript",
+        "React Native",
+        "Kotlin",
+        "PostgreSQL",
+        "Redis",
+        "AWS"
+      ],
+      "hiringFocus": [
+        "Full-Stack & Backend Marketplace Engineering",
+        "Geospatial Routing & Allocation ML",
+        "Driver & Enterprise Mobile Apps",
+        "Data Platform & Pricing Systems"
+      ],
+      "whyWorkHere": "Solve complex real-world marketplace liquidity, surge pricing, vehicle-allocation algorithms, and enterprise logistics SaaS problems at a newly minted, financially disciplined Indian unicorn.",
+      "recentNewsHook": "Entered India's unicorn club at a $1.1B-$1.2B valuation following a $200M round led by Kedaara Capital and Wellington Management, while scaling operating revenue past ₹4,000 crore.",
+      "careersUrl": "https://porter.in/careers"
+    }
+  ],
+  "founders": [
+    {
+      "id": "vivek-raghavan",
+      "startupId": "sarvam-ai",
+      "name": "Dr. Vivek Raghavan",
+      "role": "Co-founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Delhi (B.Tech Electrical Engineering)",
+        "Carnegie Mellon University (MS & PhD Electrical and Computer Engineering)"
+      ],
+      "pastCompanies": [
+        "UIDAI (Aadhaar)",
+        "EkStep Foundation",
+        "TeamIndus",
+        "Synopsys",
+        "Magma Design Automation"
+      ],
+      "skillsAndDomains": [
+        "Sovereign AI",
+        "Digital Public Infrastructure",
+        "Biometric Systems",
+        "EDA",
+        "Enterprise AI"
+      ],
+      "publicInterests": [
+        "Population-scale AI for India",
+        "Indic voice interfaces",
+        "Digital public goods",
+        "Sovereign compute"
+      ],
+      "bioSummary": "Dr. Vivek Raghavan co-founded Sarvam AI after spending over a decade as Chief Product Manager and Biometric Architect for India's Aadhaar identity platform. Earlier in his career, he built and exited EDA startups in Silicon Valley and served as CTO of TeamIndus.",
+      "emailPattern": "first@sarvam.ai",
+      "inferredEmail": "vivek@sarvam.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/vivek-raghavan",
+      "recentHook": "Led Sarvam AI to unicorn status with a $234M Series B first close in June 2026 focused on sovereign Indian enterprise AI."
+    },
+    {
+      "id": "pratyush-kumar",
+      "startupId": "sarvam-ai",
+      "name": "Dr. Pratyush Kumar",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay (B.Tech Electrical Engineering)",
+        "ETH Zurich (PhD Computer Engineering)"
+      ],
+      "pastCompanies": [
+        "AI4Bharat",
+        "IIT Madras",
+        "Microsoft Research",
+        "IBM Research",
+        "One Fourth Labs"
+      ],
+      "skillsAndDomains": [
+        "Foundation Models",
+        "Indic NLP",
+        "Speech AI",
+        "ML Systems",
+        "Research-to-Product"
+      ],
+      "publicInterests": [
+        "Open-source Indic datasets",
+        "Efficient LLM training",
+        "Voice-first AI applications",
+        "AI education"
+      ],
+      "bioSummary": "Dr. Pratyush Kumar is Co-founder & CEO of Sarvam AI and an Adjunct Faculty member at IIT Madras who co-founded AI4Bharat to build open-source Indian language AI. Previously a researcher at Microsoft Research and IBM Research, he bridges frontier ML research with production Indic AI platforms.",
+      "emailPattern": "first@sarvam.ai",
+      "inferredEmail": "pratyush@sarvam.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/pratyush-kumar-ai",
+      "twitterHandle": "@pratykumar",
+      "recentHook": "Spearheaded Sarvam's IndiaAI Mission sovereign model development and enterprise voice agent platform."
+    },
+    {
+      "id": "mukund-jha",
+      "startupId": "emergent",
+      "name": "Mukund Jha",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru / San Francisco",
+      "education": [
+        "MNNIT Allahabad (B.Tech)",
+        "Columbia University (MS Computer Science)"
+      ],
+      "pastCompanies": [
+        "Dunzo",
+        "Google",
+        "Wisdom.ly",
+        "Habet"
+      ],
+      "skillsAndDomains": [
+        "Agentic Coding",
+        "Consumer Products",
+        "Distributed Systems",
+        "Hyperlocal Logistics",
+        "Scaling Engineering"
+      ],
+      "publicInterests": [
+        "AI-native software creation",
+        "Empowering non-technical builders",
+        "Zero-to-one product velocity"
+      ],
+      "bioSummary": "Mukund Jha is Co-founder & CEO of Emergent, which reached a $1.5B valuation building autonomous AI coding agents. Previously he co-founded Dunzo and served as its CTO for eight years after starting his engineering career at Google NYC.",
+      "emailPattern": "first@emergent.sh",
+      "inferredEmail": "mukund@emergent.sh",
+      "linkedinUrl": "https://www.linkedin.com/in/mukundjha",
+      "twitterHandle": "@mukundjha",
+      "recentHook": "Scaled Emergent past 12M user-built apps and closed a $130M Series C at a $1.5B valuation in July 2026."
+    },
+    {
+      "id": "madhav-jha",
+      "startupId": "emergent",
+      "name": "Madhav Jha",
+      "role": "Co-founder & CTO",
+      "location": "San Francisco / Bengaluru",
+      "education": [
+        "Penn State University (PhD Theoretical Computer Science)"
+      ],
+      "pastCompanies": [
+        "Amazon (SageMaker)",
+        "Dropbox",
+        "Sandia National Laboratories"
+      ],
+      "skillsAndDomains": [
+        "Multi-Agent AI",
+        "Machine Learning Systems",
+        "Theoretical CS",
+        "Code Generation",
+        "Cloud ML Platforms"
+      ],
+      "publicInterests": [
+        "Autonomous software engineering agents",
+        "Reinforcement learning for code",
+        "Reliable agent evaluation"
+      ],
+      "bioSummary": "Madhav Jha is Co-founder & CTO of Emergent and twin brother of co-founder Mukund Jha. A PhD in Theoretical Computer Science from Penn State, he was previously a founding scientist on Amazon SageMaker and an ML engineer at Dropbox.",
+      "emailPattern": "first@emergent.sh",
+      "inferredEmail": "madhav@emergent.sh",
+      "linkedinUrl": "https://www.linkedin.com/in/madhavjha",
+      "recentHook": "Architected Emergent's multi-agent coding and deployment engine powering millions of generated apps."
+    },
+    {
+      "id": "soham-ganatra",
+      "startupId": "composio",
+      "name": "Soham Ganatra",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru / San Francisco",
+      "education": [
+        "IIT Bombay"
+      ],
+      "pastCompanies": [
+        "Open-source & Developer Tools startups"
+      ],
+      "skillsAndDomains": [
+        "AI Agent Infrastructure",
+        "Developer Tools",
+        "Open Source",
+        "Product Strategy",
+        "Tool Calling & MCP"
+      ],
+      "publicInterests": [
+        "Making AI agents reliable in production",
+        "MCP ecosystems",
+        "Developer-first GTM"
+      ],
+      "bioSummary": "Soham Ganatra is Co-founder & CEO of Composio, building the tool-execution and learning layer for production AI agents. An IIT Bombay alumnus, he leads product vision and developer ecosystem growth backed by Lightspeed and leading dev-tool founders.",
+      "emailPattern": "first@composio.dev",
+      "inferredEmail": "soham@composio.dev",
+      "linkedinUrl": "https://in.linkedin.com/in/soham-ganatra",
+      "twitterHandle": "@soham_ganatra",
+      "recentHook": "Raised $25M Series A led by Lightspeed in July 2025 with Vercel CEO Guillermo Rauch participating."
+    },
+    {
+      "id": "karan-vaidya",
+      "startupId": "composio",
+      "name": "Karan Vaidya",
+      "role": "Co-founder & CTO",
+      "location": "San Francisco / Bengaluru",
+      "education": [
+        "IIT Bombay"
+      ],
+      "pastCompanies": [
+        "Google",
+        "Rubrik"
+      ],
+      "skillsAndDomains": [
+        "Distributed Systems",
+        "AI Infrastructure",
+        "Backend Engineering",
+        "Security & Auth",
+        "Agent Tooling"
+      ],
+      "publicInterests": [
+        "Agent reliability",
+        "Developer infrastructure",
+        "Early-stage AI scouting (a16z Scout)"
+      ],
+      "bioSummary": "Karan Vaidya is Co-founder & CTO of Composio and an IIT Bombay graduate who previously worked as an engineer at Google and Rubrik. He focuses on Composio's core agent integration runtime, auth orchestration, and shared agent learning systems.",
+      "emailPattern": "first@composio.dev",
+      "inferredEmail": "karan@composio.dev",
+      "linkedinUrl": "https://www.linkedin.com/in/kaavee315",
+      "twitterHandle": "@KaranVaidya6",
+      "recentHook": "Speaking across AI engineering summits on production tool-calling and agent memory architectures."
+    },
+    {
+      "id": "sudarshan-kamath",
+      "startupId": "smallest-ai",
+      "name": "Sudarshan Kamath",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru / San Francisco",
+      "education": [
+        "IIT Guwahati (B.Tech Mechanical Engineering)"
+      ],
+      "pastCompanies": [
+        "Robert Bosch (Autonomous Vehicles AI)"
+      ],
+      "skillsAndDomains": [
+        "Voice AI",
+        "Model Compression",
+        "Edge AI",
+        "Enterprise GTM",
+        "Low-Latency Speech"
+      ],
+      "publicInterests": [
+        "Sub-100ms speech synthesis",
+        "Small efficient AI models",
+        "Full-duplex voice agents"
+      ],
+      "bioSummary": "Sudarshan Kamath is Co-founder & CEO of Smallest.ai, where he leads the mission to build ultra-fast, compact voice AI models for global enterprises. Before Smallest.ai, he worked on compressing deep learning models for real-time autonomous vehicle hardware at Robert Bosch.",
+      "emailPattern": "first@smallest.ai",
+      "inferredEmail": "sudarshan@smallest.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/sudarshan-kamath",
+      "twitterHandle": "@kamath_sutra",
+      "recentHook": "Closed a $13M Series A led by Seligman Ventures in mid-2026 to launch Hydra and Voice 4.0 speech-to-speech systems."
+    },
+    {
+      "id": "akshat-mandloi",
+      "startupId": "smallest-ai",
+      "name": "Akshat Mandloi",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Guwahati (B.Tech)"
+      ],
+      "pastCompanies": [
+        "Robert Bosch",
+        "Adarin Engineering Technologies"
+      ],
+      "skillsAndDomains": [
+        "Deep Learning",
+        "Speech Synthesis",
+        "Inference Optimization",
+        "Computer Vision",
+        "ML Systems"
+      ],
+      "publicInterests": [
+        "Real-time neural audio",
+        "GPU inference efficiency",
+        "End-to-end speech-to-speech architectures"
+      ],
+      "bioSummary": "Akshat Mandloi is Co-founder & CTO of Smallest.ai and an IIT Guwahati alumnus. Previously a Senior Data Scientist at Robert Bosch working alongside Sudarshan Kamath on autonomous driving deep learning, he now leads Smallest.ai's speech modeling and inference infrastructure.",
+      "emailPattern": "first@smallest.ai",
+      "inferredEmail": "akshat@smallest.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/akshat-2503",
+      "twitterHandle": "@akshat_mandloi",
+      "recentHook": "Engineered Smallest.ai's Lightning TTS and full-duplex speech-to-speech pipeline."
+    },
+    {
+      "id": "maitreya-wagh",
+      "startupId": "bolna",
+      "name": "Maitreya Wagh",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Delhi (B.Tech, Class of 2020)"
+      ],
+      "pastCompanies": [
+        "Bain & Company",
+        "Camp K12"
+      ],
+      "skillsAndDomains": [
+        "Voice AI",
+        "Enterprise SaaS",
+        "Go-To-Market",
+        "Operations",
+        "India Enterprise Tech"
+      ],
+      "publicInterests": [
+        "Vernacular voice AI in India",
+        "Enterprise adoption of conversational agents",
+        "Bootstrapping to YC"
+      ],
+      "bioSummary": "Maitreya Wagh is Co-founder & CEO of Bolna, a YC Fall 2025 voice AI startup handling over 200,000 daily enterprise calls. An IIT Delhi graduate, he previously worked in SaaS strategy at Bain & Company and operations at Camp K12.",
+      "emailPattern": "first@bolna.ai",
+      "inferredEmail": "maitreya@bolna.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/maitreya-wagh",
+      "twitterHandle": "@maitreya_wagh",
+      "recentHook": "Led Bolna through YC F25 and a $6.3M Seed round led by General Catalyst in January 2026."
+    },
+    {
+      "id": "prateek-sachan",
+      "startupId": "bolna",
+      "name": "Prateek Sachan",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Delhi (B.Tech Civil Engineering, 2014)"
+      ],
+      "pastCompanies": [
+        "Atlassian",
+        "BrowserStack",
+        "Zomato",
+        "Tata 1mg"
+      ],
+      "skillsAndDomains": [
+        "Voice Orchestration",
+        "Telephony Systems",
+        "Full-Stack Engineering",
+        "Open Source",
+        "Search & Distributed Systems"
+      ],
+      "publicInterests": [
+        "Open-source voice agent frameworks",
+        "Real-time audio streaming",
+        "High-reliability backend engineering"
+      ],
+      "bioSummary": "Prateek Sachan is Co-founder & CTO of Bolna, bringing over a decade of production engineering experience across Atlassian, BrowserStack, Zomato, and Tata 1mg. An IIT Delhi graduate and former Google Summer of Code contributor, he architected Bolna's open-source and cloud voice orchestration stack.",
+      "emailPattern": "first@bolna.ai",
+      "inferredEmail": "prateek@bolna.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/prateeksachan",
+      "twitterHandle": "@xan_ps",
+      "recentHook": "Scaled Bolna's real-time voice telephony engine to 200k+ daily calls across noisy Indian networks."
+    },
+    {
+      "id": "sharad-sanghi",
+      "startupId": "neysa",
+      "name": "Sharad Sanghi",
+      "role": "Co-founder & CEO",
+      "location": "Mumbai, India",
+      "education": [
+        "IIT Bombay (B.Tech Electrical Engineering)",
+        "Columbia University (MS)"
+      ],
+      "pastCompanies": [
+        "Netmagic Solutions (Founder)",
+        "NTT Global Data Centers India"
+      ],
+      "skillsAndDomains": [
+        "Cloud Infrastructure",
+        "GPU Data Centers",
+        "Enterprise Cloud",
+        "Sovereign AI",
+        "Scaling Tech Companies"
+      ],
+      "publicInterests": [
+        "India's sovereign AI cloud",
+        "Enterprise GPU infrastructure",
+        "Deep-tech entrepreneurship"
+      ],
+      "bioSummary": "Sharad Sanghi is Co-founder & CEO of Neysa and a pioneer of India's cloud and data center industry. He previously founded Netmagic Solutions in 1998, scaled it into India's leading independent data center provider, and led NTT's India data center business following its acquisition.",
+      "emailPattern": "first@neysa.ai",
+      "inferredEmail": "sharad@neysa.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/sharadsanghi",
+      "twitterHandle": "@sharad_sanghi",
+      "recentHook": "Secured a Blackstone-led growth round of up to $600M at a $1.4B valuation in February 2026."
+    },
+    {
+      "id": "anindya-das",
+      "startupId": "neysa",
+      "name": "Anindya Das",
+      "role": "Co-founder & CTO",
+      "location": "Mumbai, India",
+      "education": [
+        "Engineering & Network Architecture background"
+      ],
+      "pastCompanies": [
+        "Netmagic Solutions",
+        "NTT Ltd. / NTT Communications"
+      ],
+      "skillsAndDomains": [
+        "Network Architecture",
+        "GPU Clusters",
+        "Cloud Infrastructure",
+        "Storage Systems",
+        "AI PaaS"
+      ],
+      "publicInterests": [
+        "High-performance AI networking",
+        "Kubernetes GPU orchestration",
+        "Enterprise AI observability"
+      ],
+      "bioSummary": "Anindya Das is Co-founder & CTO of Neysa, leading the architecture of Neysa Velocis and its multi-thousand GPU cloud clusters. He spent over two decades building large-scale cloud, network, and storage infrastructure at Netmagic Solutions and NTT Ltd.",
+      "emailPattern": "first@neysa.ai",
+      "inferredEmail": "anindya@neysa.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/anindya-das-neysa",
+      "recentHook": "Spearheading Neysa's 20,000+ GPU sovereign AI cloud buildout across India."
+    },
+    {
+      "id": "ankur-edkie",
+      "startupId": "murf-ai",
+      "name": "Ankur Edkie",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur"
+      ],
+      "pastCompanies": [
+        "Goldman Sachs (VP, Technology Products)",
+        "Travelocity"
+      ],
+      "skillsAndDomains": [
+        "Generative Voice AI",
+        "Global SaaS",
+        "Product Strategy",
+        "AI Infrastructure",
+        "Enterprise Software"
+      ],
+      "publicInterests": [
+        "Multilingual synthetic speech",
+        "Creator & enterprise audio tools",
+        "Capital-efficient SaaS"
+      ],
+      "bioSummary": "Ankur Edkie is Co-founder & CEO of Murf AI, an IIT Kharagpur alumnus who previously served as Vice President of Technology Products at Goldman Sachs leading AI and blockchain initiatives. Earlier, he built global travel booking platforms at Travelocity.",
+      "emailPattern": "first@murf.ai",
+      "inferredEmail": "ankur@murf.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/ankur-edkie",
+      "recentHook": "Launched Murf Speech Gen 2 and real-time Falcon TTS APIs for global developers and voice agents."
+    },
+    {
+      "id": "sneha-roy",
+      "startupId": "murf-ai",
+      "name": "Sneha Roy",
+      "role": "Co-founder & COO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur"
+      ],
+      "pastCompanies": [
+        "Urban Ladder",
+        "ITC Limited"
+      ],
+      "skillsAndDomains": [
+        "Product Growth",
+        "PLG SaaS",
+        "Operations",
+        "Global Marketing",
+        "Customer Acquisition"
+      ],
+      "publicInterests": [
+        "Product-led growth from India to the world",
+        "AI audio workflows",
+        "Women in tech leadership"
+      ],
+      "bioSummary": "Sneha Roy is Co-founder & COO of Murf AI and an IIT Kharagpur graduate who drives global product-led growth and operations. Before Murf AI, she spent six years in growth leadership at Urban Ladder after starting her career at ITC Limited.",
+      "emailPattern": "first@murf.ai",
+      "inferredEmail": "sneha@murf.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/sneha-roy-murf",
+      "recentHook": "Scaled Murf AI's global self-serve and enterprise customer base without raising dilutive late-stage rounds."
+    },
+    {
+      "id": "abhishek-nayak",
+      "startupId": "appsmith",
+      "name": "Abhishek Nayak",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "BITS Pilani"
+      ],
+      "pastCompanies": [
+        "Razorpay (Director of Product)",
+        "Accel (EIR)",
+        "Bicycle AI (YC W17)",
+        "Ezetap",
+        "Gharpay"
+      ],
+      "skillsAndDomains": [
+        "Developer Tools",
+        "Open Source",
+        "Low-Code Platforms",
+        "Product Management",
+        "Enterprise SaaS"
+      ],
+      "publicInterests": [
+        "Open-source developer ecosystems",
+        "Internal developer platforms",
+        "Zero-to-one product craft"
+      ],
+      "bioSummary": "Abhishek Nayak is Co-founder & CEO of Appsmith and a multi-time BITS Pilani founder who previously built and exited Gharpay (to Delhivery) and Clink (to Ezetap). He also served as Director of Product at Razorpay and EIR at Accel before launching Appsmith.",
+      "emailPattern": "first@appsmith.com",
+      "inferredEmail": "abhishek@appsmith.com",
+      "linkedinUrl": "https://www.linkedin.com/in/abhisheknayak",
+      "twitterHandle": "@abhisheknayak",
+      "recentHook": "Leading Appsmith's expansion into AI-assisted internal software generation for global enterprises."
+    },
+    {
+      "id": "arpit-mohan",
+      "startupId": "appsmith",
+      "name": "Arpit Mohan",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "BITS Pilani"
+      ],
+      "pastCompanies": [
+        "CureFit (Cult.fit)",
+        "Bicycle AI",
+        "Gharpay"
+      ],
+      "skillsAndDomains": [
+        "System Architecture",
+        "Full-Stack Platforms",
+        "Open Source",
+        "Java/TypeScript",
+        "Cloud Infrastructure"
+      ],
+      "publicInterests": [
+        "Developer productivity",
+        "Secure self-hosted enterprise architecture",
+        "High-leverage engineering teams"
+      ],
+      "bioSummary": "Arpit Mohan is Co-founder & CTO of Appsmith and a BITS Pilani graduate with deep experience building consumer and developer platforms. He previously co-founded Gharpay and Bicycle AI alongside Abhishek Nayak and led technical teams at CureFit.",
+      "emailPattern": "first@appsmith.com",
+      "inferredEmail": "arpit@appsmith.com",
+      "linkedinUrl": "https://www.linkedin.com/in/arpitmohan",
+      "twitterHandle": "@arpitmohan",
+      "recentHook": "Overseeing Appsmith's core open-source engine and enterprise self-hosted platform reliability."
+    },
+    {
+      "id": "pranay-prateek",
+      "startupId": "signoz",
+      "name": "Pranay Prateek",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Madras (Dual Degree B.Tech & M.Tech Electrical Engineering)"
+      ],
+      "pastCompanies": [
+        "Microsoft",
+        "DocsApp",
+        "Boston Scientific",
+        "TapDiscover"
+      ],
+      "skillsAndDomains": [
+        "Observability",
+        "OpenTelemetry",
+        "Developer Tools",
+        "Open Source",
+        "Product Management"
+      ],
+      "publicInterests": [
+        "Open-source APM & observability",
+        "Developer-first PLG",
+        "ClickHouse analytics"
+      ],
+      "bioSummary": "Pranay Prateek is Co-founder & CEO of SigNoz, the YC W21 open-source observability alternative to Datadog. An IIT Madras dual-degree alumnus, he previously worked in product roles at Microsoft and DocsApp before co-founding SigNoz.",
+      "emailPattern": "first@signoz.io",
+      "inferredEmail": "pranay@signoz.io",
+      "linkedinUrl": "https://www.linkedin.com/in/pranay-prateek",
+      "twitterHandle": "@pranay01",
+      "recentHook": "Growing SigNoz Cloud and its global OpenTelemetry open-source community past 20k+ GitHub stars."
+    },
+    {
+      "id": "ankit-nayan",
+      "startupId": "signoz",
+      "name": "Ankit Nayan",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Delhi (B.Tech)"
+      ],
+      "pastCompanies": [
+        "Xoxoday (AVP of Engineering)",
+        "Citi",
+        "TapDiscover"
+      ],
+      "skillsAndDomains": [
+        "Distributed Systems",
+        "ClickHouse",
+        "Go",
+        "OpenTelemetry",
+        "Microservices Architecture"
+      ],
+      "publicInterests": [
+        "High-throughput telemetry storage",
+        "Open-source engineering",
+        "Performance optimization"
+      ],
+      "bioSummary": "Ankit Nayan is Co-founder & CTO of SigNoz and an IIT Delhi alumnus specializing in distributed systems and telemetry storage. Before SigNoz, he served as AVP of Engineering at Xoxoday and co-founded TapDiscover.",
+      "emailPattern": "first@signoz.io",
+      "inferredEmail": "ankit@signoz.io",
+      "linkedinUrl": "https://www.linkedin.com/in/ankit-nayan",
+      "twitterHandle": "@ankitnayan",
+      "recentHook": "Architecting SigNoz's ClickHouse-backed logs, metrics, and trace ingestion pipelines."
+    },
+    {
+      "id": "navaneeth-pk",
+      "startupId": "tooljet",
+      "name": "Navaneeth Padanna Kalathil",
+      "role": "Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "Self-taught software engineer"
+      ],
+      "pastCompanies": [
+        "WanderWhale (Founder, acquired by Saeloun)",
+        "Independent Enterprise Software Consultant"
+      ],
+      "skillsAndDomains": [
+        "Open Source",
+        "Full-Stack TypeScript",
+        "Low-Code / AI App Builders",
+        "Product Engineering",
+        "MCP"
+      ],
+      "publicInterests": [
+        "Building in public",
+        "Open-source developer communities",
+        "AI-native internal software"
+      ],
+      "bioSummary": "Navaneeth Padanna Kalathil is the self-taught Founder & CEO of ToolJet, backed by Nexus Venture Partners and Microsoft's M12 GitHub Fund. Before ToolJet, he built Android apps with 7M+ downloads and exited two bootstrapped startups including WanderWhale.",
+      "emailPattern": "first@tooljet.com",
+      "inferredEmail": "navaneeth@tooljet.com",
+      "linkedinUrl": "https://www.linkedin.com/in/navaneeth-pk",
+      "twitterHandle": "@navaneeth_pk",
+      "recentHook": "Shipped ToolJet 4.0 and ToolJet MCP to integrate visual enterprise app building with AI coding tools."
+    },
+    {
+      "id": "advait-ruia",
+      "startupId": "supertokens",
+      "name": "Advait Ruia",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru / Mumbai, India",
+      "education": [
+        "Imperial College London (BEng Mechanical Engineering)"
+      ],
+      "pastCompanies": [
+        "Lightbox VC",
+        "BLOCKS Wearables"
+      ],
+      "skillsAndDomains": [
+        "Authentication & Security",
+        "Open Source SaaS",
+        "Developer GTM",
+        "Product Strategy"
+      ],
+      "publicInterests": [
+        "Open-source developer infrastructure",
+        "Zero-lock-in auth architecture",
+        "Lean startup building"
+      ],
+      "bioSummary": "Advait Ruia is Co-founder & CEO of SuperTokens, the YC S20 open-source authentication platform used by thousands of developers. An Imperial College London graduate, he previously worked in venture capital at Lightbox VC and led a $1.6M Kickstarter launch at BLOCKS Wearables.",
+      "emailPattern": "first@supertokens.com",
+      "inferredEmail": "advait@supertokens.com",
+      "linkedinUrl": "https://www.linkedin.com/in/advait-ruia",
+      "twitterHandle": "@Advait_Ruia",
+      "recentHook": "Growing SuperTokens' self-hosted and managed enterprise auth adoption across modern TypeScript/Node stacks."
+    },
+    {
+      "id": "rukmangada-kandyala",
+      "startupId": "testsigma",
+      "name": "Rukmangada Kandyala",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "NBKR Institute of Science & Technology, S.V. University (B.Tech Mechanical Engineering)"
+      ],
+      "pastCompanies": [
+        "Aruba Networks (HPE)",
+        "Avenda Systems",
+        "Zoho Corporation"
+      ],
+      "skillsAndDomains": [
+        "Test Automation",
+        "GenAI DevTools",
+        "Enterprise SaaS",
+        "Engineering Leadership"
+      ],
+      "publicInterests": [
+        "Autonomous QA agents",
+        "Developer velocity in CI/CD",
+        "Global SaaS from India"
+      ],
+      "bioSummary": "Rukmangada Kandyala is Co-founder & CEO of Testsigma, building GenAI-powered autonomous software testing tools. Before founding Testsigma, he spent over a decade in software engineering and technical leadership at Zoho, Avenda Systems, and Aruba (HPE).",
+      "emailPattern": "first@testsigma.com",
+      "inferredEmail": "rukmangada@testsigma.com",
+      "linkedinUrl": "https://www.linkedin.com/in/rukmangadakandyala",
+      "recentHook": "Led Testsigma's $8.2M Series A in June 2024 and launched autonomous GenAI testing capabilities."
+    },
+    {
+      "id": "pratheep-velicherla",
+      "startupId": "testsigma",
+      "name": "Pratheep Velicherla",
+      "role": "Co-founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "Engineering & Computer Science background"
+      ],
+      "pastCompanies": [
+        "Freshworks (Principal Engineer & Architect)",
+        "Zoho Corporation",
+        "Symphony Services"
+      ],
+      "skillsAndDomains": [
+        "Cloud Architecture",
+        "DevOps",
+        "Test Execution Infrastructure",
+        "Full-Stack Systems"
+      ],
+      "publicInterests": [
+        "Scalable cloud test grids",
+        "Reliability engineering",
+        "AI-assisted test maintenance"
+      ],
+      "bioSummary": "Pratheep Velicherla is Co-founder of Testsigma, where he drives platform architecture and cloud engineering. Previously he spent six years scaling Freshworks as DevOps Lead, Technical Architect, and Principal Engineer after starting his career at Zoho.",
+      "emailPattern": "first@testsigma.com",
+      "inferredEmail": "pratheep@testsigma.com",
+      "linkedinUrl": "https://www.linkedin.com/in/pratheep-velicherla",
+      "recentHook": "Built out Testsigma's multi-cloud test execution and GenAI copilot backend infrastructure."
+    },
+    {
+      "id": "harshil-mathur",
+      "startupId": "razorpay",
+      "name": "Harshil Mathur",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Roorkee — B.Tech in Mechanical Engineering (2013)"
+      ],
+      "pastCompanies": [
+        "Schlumberger"
+      ],
+      "skillsAndDomains": [
+        "Fintech",
+        "Payments Infrastructure",
+        "Business Banking",
+        "Developer-First Product Strategy"
+      ],
+      "publicInterests": [
+        "Indian startup ecosystem",
+        "Digital public infrastructure (UPI)",
+        "Angel investing",
+        "Developer tools"
+      ],
+      "bioSummary": "Harshil Mathur co-founded Razorpay in 2014 alongside college classmate Shashank Kumar after struggling to integrate payment gateways for a campus project at IIT Roorkee. Previously a wireline field engineer at Schlumberger, he scaled Razorpay from Y Combinator's W15 batch into India's leading full-stack payments and business banking platform.",
+      "emailPattern": "first@razorpay.com",
+      "inferredEmail": "harshil@razorpay.com",
+      "linkedinUrl": "https://www.linkedin.com/in/harshilmathur",
+      "twitterHandle": "@harshilmathur",
+      "recentHook": "Led Razorpay through its India reverse flip and public IPO DRHP filing with SEBI for a ₹2,700 crore fresh issue."
+    },
+    {
+      "id": "shashank-kumar",
+      "startupId": "razorpay",
+      "name": "Shashank Kumar",
+      "role": "Co-founder & Managing Director (Former CTO)",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Roorkee — B.Tech in Computer Science and Engineering"
+      ],
+      "pastCompanies": [
+        "Microsoft"
+      ],
+      "skillsAndDomains": [
+        "Distributed Systems",
+        "Payments Architecture",
+        "Fintech Engineering Leadership",
+        "Developer APIs"
+      ],
+      "publicInterests": [
+        "Engineering culture",
+        "High-availability systems",
+        "Campus developer communities (SDSLabs)",
+        "Fintech regulation & scale"
+      ],
+      "bioSummary": "Shashank Kumar co-founded Razorpay and served as its founding CTO before transitioning to Managing Director. An IIT Roorkee computer science alumnus and SDSLabs member, he previously worked as a software development engineer at Microsoft in the US before returning to architect Razorpay's core payments stack.",
+      "emailPattern": "first@razorpay.com",
+      "inferredEmail": "shashank@razorpay.com",
+      "linkedinUrl": "https://www.linkedin.com/in/shashank-kumar-razorpay",
+      "twitterHandle": "@shashank_kr",
+      "recentHook": "Guiding Razorpay's technical and infrastructure roadmap as the company allocates IPO fresh-issue capital toward cloud scale and AI tooling."
+    },
+    {
+      "id": "vimal-kumar",
+      "startupId": "juspay",
+      "name": "Vimal Kumar",
+      "role": "Founder & Group CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "College of Engineering, Guindy (CEG), Anna University — B.E. in Computer Science"
+      ],
+      "pastCompanies": [
+        "Amazon Web Services (AWS)",
+        "BankBazaar"
+      ],
+      "skillsAndDomains": [
+        "Payment Orchestration",
+        "Functional Programming (Haskell/PureScript)",
+        "Distributed Systems",
+        "Open-Source Protocols"
+      ],
+      "publicInterests": [
+        "First-principles engineering",
+        "Functional programming",
+        "Open-source payments (Hyperswitch)",
+        "Digital public goods (Beckn / UPI)"
+      ],
+      "bioSummary": "Vimal Kumar founded Juspay in 2012 after serving as an early engineer at Amazon Web Services and CIO at BankBazaar. A CEG Chennai alumnus who placed 5th in Asia at ACM ICPC 2001, he championed Juspay's unconventional Haskell and PureScript stack and its open-source Rust orchestrator, Hyperswitch.",
+      "emailPattern": "first@juspay.in",
+      "inferredEmail": "vimal@juspay.in",
+      "linkedinUrl": "https://www.linkedin.com/in/vimal-kumar-juspay",
+      "recentHook": "Led Juspay to unicorn status ($1.2B valuation) in January 2026 via WestBridge Capital's $50M investment and spoke at QCon on scaling mission-critical payments with functional programming."
+    },
+    {
+      "id": "kunal-shah",
+      "startupId": "cred",
+      "name": "Kunal Shah",
+      "role": "Founder (Transitioned to Meta as Global Head of WhatsApp in June 2026)",
+      "location": "Bengaluru, India",
+      "education": [
+        "Wilson College, University of Mumbai — B.A. in Philosophy"
+      ],
+      "pastCompanies": [
+        "FreeCharge",
+        "PaisaBack",
+        "Sequoia Capital India (Advisor)",
+        "Y Combinator (Part-Time Partner)"
+      ],
+      "skillsAndDomains": [
+        "Consumer Fintech",
+        "Behavioral Economics",
+        "Brand & Product Design",
+        "Early-Stage Investing"
+      ],
+      "publicInterests": [
+        "Delta 4 efficiency framework",
+        "Philosophy & human psychology",
+        "Indian consumer internet",
+        "Angel investing"
+      ],
+      "bioSummary": "Kunal Shah founded CRED in 2018 after co-founding and selling digital payments platform FreeCharge to Snapdeal. A philosophy graduate from Mumbai University and prolific angel investor, he stepped down from day-to-day CEO duties at CRED in June 2026 to become Global Head of WhatsApp at Meta while remaining a major CRED shareholder.",
+      "emailPattern": "first@cred.club",
+      "inferredEmail": "kunal@cred.club",
+      "linkedinUrl": "https://in.linkedin.com/in/kunalshah1",
+      "twitterHandle": "@kunalb11",
+      "recentHook": "Transitioned to Meta as Global Head of WhatsApp in June 2026 concurrent with Meta leading CRED's $900M Series H at a $4.5B valuation."
+    },
+    {
+      "id": "lalit-keshre",
+      "startupId": "groww",
+      "name": "Lalit Keshre",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay — Dual Degree (B.Tech & M.Tech) in Electrical Engineering (2004)"
+      ],
+      "pastCompanies": [
+        "Flipkart",
+        "Eduflix",
+        "Ittiam Systems"
+      ],
+      "skillsAndDomains": [
+        "Consumer Fintech",
+        "Retail Investing & Broking",
+        "Product Management",
+        "Marketplace Scaling"
+      ],
+      "publicInterests": [
+        "Financial inclusion in India",
+        "Simple consumer product design",
+        "Long-term investing",
+        "Startup building"
+      ],
+      "bioSummary": "Lalit Keshre co-founded Groww in 2016 with three Flipkart colleagues to simplify retail investing for first-time Indian investors. An IIT Bombay dual-degree alumnus who previously founded Eduflix and led product launches like Flipkart Marketplace and Flipkart Quick, he guided Groww to a blockbuster NSE/BSE IPO in November 2025.",
+      "emailPattern": "first@groww.in",
+      "inferredEmail": "lalit@groww.in",
+      "linkedinUrl": "https://in.linkedin.com/in/lalitkeshre",
+      "twitterHandle": "@lkeshre",
+      "recentHook": "Rang the bell on Groww's ₹6,632 Cr IPO in November 2025, listing at ~$9B market capitalization."
+    },
+    {
+      "id": "neeraj-singh",
+      "startupId": "groww",
+      "name": "Neeraj Singh",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "ITM Gwalior — B.E. in Information Technology"
+      ],
+      "pastCompanies": [
+        "Flipkart",
+        "Ivy Comtech",
+        "JDA Software"
+      ],
+      "skillsAndDomains": [
+        "Fintech Platform Architecture",
+        "High-Concurrency Trading Systems",
+        "Engineering Management",
+        "Cloud Scalability"
+      ],
+      "publicInterests": [
+        "Scalable distributed systems",
+        "Reliability engineering",
+        "Mobile-first fintech experiences"
+      ],
+      "bioSummary": "Neeraj Singh is Co-founder and CTO at Groww, leading the technology architecture that powers millions of daily equity, mutual fund, and F&O transactions. Prior to Groww, he spent five years as an engineering manager at Flipkart building returns, refunds, and hyperlocal supply chain systems, following earlier engineering roles at Ivy Comtech and JDA Software.",
+      "emailPattern": "first@groww.in",
+      "inferredEmail": "neeraj@groww.in",
+      "linkedinUrl": "https://in.linkedin.com/in/neeraj-singh-groww",
+      "recentHook": "Overseeing Groww's post-IPO cloud infrastructure and multi-asset trading scale following the November 2025 public listing."
+    },
+    {
+      "id": "nithin-kamath",
+      "startupId": "zerodha",
+      "name": "Nithin Kamath",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "Bangalore Institute of Technology (BIT) — Studied Engineering"
+      ],
+      "pastCompanies": [
+        "Kamath Associates (Reliance Money sub-broker)",
+        "Proprietary Trading"
+      ],
+      "skillsAndDomains": [
+        "Capital Markets & Broking",
+        "Bootstrapped Company Building",
+        "Fintech Investing (Rainmatter)",
+        "Market Structure & Regulation"
+      ],
+      "publicInterests": [
+        "Financial literacy",
+        "Climate & health investing (Rainmatter)",
+        "Transparent business writing",
+        "Fitness & chess"
+      ],
+      "bioSummary": "Nithin Kamath co-founded Zerodha in 2010 after over a decade trading Indian equities and running a sub-broking desk. By building Zerodha completely bootstrapped without external venture capital, he reshaped Indian retail stockbroking while backing fintech, climate, and health startups through Rainmatter.",
+      "emailPattern": "first@zerodha.com",
+      "inferredEmail": "nithin@zerodha.com",
+      "linkedinUrl": "https://www.linkedin.com/in/nithinkamath",
+      "twitterHandle": "@Nithin0dha",
+      "recentHook": "Shared Zerodha's transparent FY26 update (~₹8,500 Cr revenue, ₹4,283 Cr PAT) highlighting the growth of its Margin Trading Facility alongside candid warnings on customer leverage risks."
+    },
+    {
+      "id": "kailash-nadh",
+      "startupId": "zerodha",
+      "name": "Kailash Nadh",
+      "role": "Chief Technology Officer (CTO)",
+      "location": "Bengaluru, India",
+      "education": [
+        "Middlesex University, London — BSc in Computer Science (2008)",
+        "Middlesex University, London — PhD in Artificial Intelligence & Computational Linguistics (2011)"
+      ],
+      "pastCompanies": [
+        "Independent Software Developer & Researcher"
+      ],
+      "skillsAndDomains": [
+        "Go & Distributed Systems",
+        "FOSS & Self-Hosted Infrastructure",
+        "High-Scale Trading Systems",
+        "Computational Linguistics"
+      ],
+      "publicInterests": [
+        "Free and Open Source Software (FOSS United)",
+        "Minimalist software engineering",
+        "Open-source tools (listmonk, koanf)",
+        "Malayalam computing"
+      ],
+      "bioSummary": "Dr. Kailash Nadh joined Zerodha in 2013 to build its technology organization from scratch and serves as CTO overseeing platforms serving 10M+ investors with a ~30-40 person tech team. Holding a PhD in AI and Computational Linguistics from Middlesex University, he is also a co-founder of FOSS United and creator of widely used Go open-source projects like listmonk.",
+      "emailPattern": "first@zerodha.com",
+      "inferredEmail": "kailash@zerodha.com",
+      "linkedinUrl": "https://www.linkedin.com/in/kailashnadh",
+      "twitterHandle": "@knadh",
+      "recentHook": "Spearheading Zerodha's $1M/year FLOSS/Fund supporting critical global open-source maintainers while documenting Zerodha's self-hosted Go/ClickHouse architecture on zerodha.tech."
+    },
+    {
+      "id": "vasanth-kamath",
+      "startupId": "smallcase",
+      "name": "Vasanth Kamath",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur — M.S. in Economics (2013)",
+        "T.A. Pai Management Institute (TAPMI) — MBA"
+      ],
+      "pastCompanies": [
+        "Zerodha"
+      ],
+      "skillsAndDomains": [
+        "WealthTech",
+        "Direct Indexing & Model Portfolios",
+        "Broker Ecosystem Partnerships",
+        "Capital Markets Products"
+      ],
+      "publicInterests": [
+        "Retail equity participation",
+        "Behavioral investing",
+        "Capital markets infrastructure",
+        "Indian fintech ecosystem"
+      ],
+      "bioSummary": "Vasanth Kamath co-founded smallcase in 2015 with IIT Kharagpur batchmates Anugrah Shrivastava and Rohan Gupta to make thematic portfolio investing accessible through existing brokerage accounts. Drawing on early experience at Zerodha and an economics background from IIT Kharagpur, he grew smallcase past 10 million retail investors.",
+      "emailPattern": "first@smallcase.com",
+      "inferredEmail": "vasanth@smallcase.com",
+      "linkedinUrl": "https://www.linkedin.com/in/vasanthkamath/",
+      "twitterHandle": "@vasanthkamath",
+      "recentHook": "Led smallcase's $50M Series D round in March 2025 with Elev8 Venture Partners and State Street Global Advisors as FY25 operating revenue crossed ₹106 Cr."
+    },
+    {
+      "id": "rohit-taneja",
+      "startupId": "decentro",
+      "name": "Rohit Taneja",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Delhi — B.Tech"
+      ],
+      "pastCompanies": [
+        "Mypoolin (Founder, acquired by Wibmo/PayU)",
+        "PayU / Wibmo",
+        "Sony Japan"
+      ],
+      "skillsAndDomains": [
+        "API Banking Infrastructure",
+        "Payments & Compliance",
+        "Developer-First Fintech",
+        "B2B Enterprise GTM"
+      ],
+      "publicInterests": [
+        "Fintech infrastructure",
+        "UPI & RBI regulatory innovation",
+        "Y Combinator startup ecosystem",
+        "AI in financial operations"
+      ],
+      "bioSummary": "Rohit Taneja is a serial fintech entrepreneur who founded Decentro in 2020 to abstract legacy banking and KYC integrations into developer-first APIs. An IIT Delhi alumnus who previously worked at Sony Japan and founded social payments startup Mypoolin (acquired by Wibmo/PayU), he guided Decentro to profitability across India and Singapore.",
+      "emailPattern": "first@decentro.tech",
+      "inferredEmail": "rohit@decentro.tech",
+      "linkedinUrl": "https://www.linkedin.com/in/rohit-taneja-69b30b13/",
+      "twitterHandle": "@rohit_taneja",
+      "recentHook": "Closed Decentro's ₹30 Cr Series B led by InfoEdge Ventures in June 2025 after hitting profitability and announced the company's reverse flip from Singapore to India."
+    },
+    {
+      "id": "rajat-deshpande",
+      "startupId": "finbox",
+      "name": "Rajat Deshpande",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay — Dual Degree (B.Tech & M.Tech) in Mechanical Engineering"
+      ],
+      "pastCompanies": [
+        "GoPigeon Logistics",
+        "Citigroup",
+        "ZS Associates",
+        "HealthKart"
+      ],
+      "skillsAndDomains": [
+        "Embedded Finance",
+        "Digital Lending Infrastructure",
+        "Credit Underwriting & Risk Systems",
+        "Enterprise Banking Partnerships"
+      ],
+      "publicInterests": [
+        "AI in credit underwriting",
+        "Fintech writing (FinBox - The Big Picture)",
+        "Embedded lending",
+        "India's credit inclusion gap"
+      ],
+      "bioSummary": "Rajat Deshpande co-founded FinBox in 2017 to provide banks, NBFCs, and consumer apps with embedded digital lending and risk intelligence infrastructure. An IIT Bombay alumnus who previously worked at Citigroup, ZS Associates, HealthKart, and as Head of Product at GoPigeon Logistics, he also writes about fintech and AI lending.",
+      "emailPattern": "first@finbox.in",
+      "inferredEmail": "rajat@finbox.in",
+      "recentHook": "Led FinBox's $40M Series B led by WestBridge Capital in September 2025 to expand its AI-native lending stack and Sentinel business rule engine."
+    },
+    {
+      "id": "girish-redekar",
+      "startupId": "sprinto",
+      "name": "Girish Redekar",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Madras — B.Tech in Electrical Engineering"
+      ],
+      "pastCompanies": [
+        "Recruiterbox (Co-founder & CEO, acquired by Turn/River Capital)",
+        "Aplopio"
+      ],
+      "skillsAndDomains": [
+        "B2B SaaS",
+        "Security & Compliance Automation",
+        "Global PLG & Enterprise GTM",
+        "Bootstrapped & VC Scaling"
+      ],
+      "publicInterests": [
+        "Global SaaS from India",
+        "Information security & trust",
+        "Async-first engineering teams",
+        "Founder mentorship"
+      ],
+      "bioSummary": "Girish Redekar co-founded Sprinto in 2020 after experiencing the friction of manual SOC 2 audits while scaling his previous startup, Recruiterbox. An IIT Madras electrical engineering alumnus, he bootstrapped Recruiterbox to 2,500+ global customers before exiting to Turn/River Capital and now leads Sprinto across 75+ countries.",
+      "emailPattern": "first@sprinto.com",
+      "inferredEmail": "girish@sprinto.com",
+      "linkedinUrl": "https://www.linkedin.com/in/girishredekar",
+      "twitterHandle": "@girishredekar",
+      "recentHook": "Steered Sprinto through its $20M Series B led by Accel in April 2024 and scaled the Autonomous Trust Platform past 4,000 global organizations."
+    },
+    {
+      "id": "raghuveer-kancherla",
+      "startupId": "sprinto",
+      "name": "Raghuveer Kancherla",
+      "role": "Co-founder & COO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Madras — B.Tech in Mechanical Engineering (2005)"
+      ],
+      "pastCompanies": [
+        "Recruiterbox (Co-founder & CTO)",
+        "ZS Associates",
+        "Genpact"
+      ],
+      "skillsAndDomains": [
+        "SaaS Product & Engineering Operations",
+        "Compliance Automation Systems",
+        "Full-Stack Architecture",
+        "Remote Team Scaling"
+      ],
+      "publicInterests": [
+        "Programming & software craftsmanship",
+        "B2B SaaS execution",
+        "Building durable engineering teams"
+      ],
+      "bioSummary": "Raghuveer Kancherla is Co-founder and COO at Sprinto, partnering for a second time with IIT Madras classmate Girish Redekar. Previously Co-founder and CTO of Recruiterbox (acquired by Turn/River Capital) following early roles at Genpact and ZS Associates, he brings deep engineering and operational rigor to Sprinto's compliance platform.",
+      "emailPattern": "first@sprinto.com",
+      "inferredEmail": "raghuveer@sprinto.com",
+      "linkedinUrl": "https://www.linkedin.com/in/raghuveerkancherla",
+      "twitterHandle": "@raghukancherla",
+      "recentHook": "Scaled Sprinto's 300+ cloud integration engine and global operations following the 2024 Series B raise."
+    },
+    {
+      "id": "vijay-rayapati",
+      "startupId": "atomicwork",
+      "name": "Vijay Rayapati",
+      "role": "Co-founder & CEO",
+      "location": "San Francisco Bay Area / Bengaluru",
+      "education": [
+        "Engineering graduate (B.Tech/B.E.), Hyderabad, India"
+      ],
+      "pastCompanies": [
+        "Nutanix (VP & GM, Networking & Security)",
+        "Minjar / Botmetric (Co-founder & CEO, acquired by Nutanix)"
+      ],
+      "skillsAndDomains": [
+        "Enterprise SaaS",
+        "Agentic AI & ITSM",
+        "Cloud Infrastructure Management",
+        "US-India Cross-Border GTM"
+      ],
+      "publicInterests": [
+        "AI-native enterprise workflows",
+        "Developer-turned-founder journeys",
+        "Global SaaS community",
+        "CIO/IT modernization"
+      ],
+      "bioSummary": "Vijay Rayapati co-founded Atomicwork in 2022 to reimagine enterprise IT and employee service management with autonomous AI agents. Previously Co-founder and CEO of cloud management startup Minjar (acquired by Nutanix in 2018), he went on to serve as VP & GM at Nutanix before teaming up with early Freshworks leaders.",
+      "emailPattern": "first@atomicwork.com",
+      "inferredEmail": "vijay@atomicwork.com",
+      "linkedinUrl": "https://www.linkedin.com/in/vijayrayapati",
+      "twitterHandle": "@vijayrayapati",
+      "recentHook": "Closed Atomicwork's $25M Series A co-led by Khosla Ventures and Z47 in January 2025 followed by Okta Ventures' strategic investment in late 2025."
+    },
+    {
+      "id": "kiran-darisi",
+      "startupId": "atomicwork",
+      "name": "Kiran Darisi",
+      "role": "Co-founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "Sri Venkateswara University (2006)"
+      ],
+      "pastCompanies": [
+        "Freshworks (Founding Team & Director of Technical Operations)"
+      ],
+      "skillsAndDomains": [
+        "Multi-Tenant SaaS Architecture",
+        "Site Reliability & Cloud Scaling",
+        "Enterprise AI Systems",
+        "Technical Operations"
+      ],
+      "publicInterests": [
+        "AI agent orchestration",
+        "High-reliability cloud SaaS",
+        "Social impact (The/Nudge Institute)"
+      ],
+      "bioSummary": "Kiran Darisi is Co-founder and CTO of Atomicwork, leading platform engineering and AI-native service management architecture. A founding team member at Freshworks, he spent over a decade scaling Freshworks' infrastructure, reliability, and technical operations from its earliest days through its Nasdaq IPO.",
+      "emailPattern": "first@atomicwork.com",
+      "inferredEmail": "kiran@atomicwork.com",
+      "linkedinUrl": "https://www.linkedin.com/in/kirandarisi",
+      "twitterHandle": "@kirandarisi",
+      "recentHook": "Architecting Atomicwork's enterprise knowledge graph, Cohere/LLM orchestration, and Okta identity-integrated AI coworkers."
+    },
+    {
+      "id": "dheeraj-pandey",
+      "startupId": "devrev",
+      "name": "Dheeraj Pandey",
+      "role": "Co-founder & CEO",
+      "location": "Palo Alto, CA / Bengaluru",
+      "education": [
+        "IIT Kanpur — B.Tech in Computer Science",
+        "University of Texas at Austin — M.S. in Computer Science (1998)"
+      ],
+      "pastCompanies": [
+        "Nutanix (Co-founder & CEO)",
+        "Aster Data Systems",
+        "Oracle",
+        "Teradata"
+      ],
+      "skillsAndDomains": [
+        "Distributed Systems & Cloud Infrastructure",
+        "Enterprise AI & Knowledge Graphs",
+        "Product-Led CRM",
+        "Public Company Governance (Adobe Board)"
+      ],
+      "publicInterests": [
+        "AI-native software engineering",
+        "Conscious leadership & design",
+        "Computational oncology philanthropy (Param Hansa)",
+        "IIT & UT Austin ecosystems"
+      ],
+      "bioSummary": "Dheeraj Pandey co-founded DevRev in 2020 after co-founding and leading Nutanix through its 2016 IPO as CEO. An IIT Kanpur and UT Austin computer science alumnus who also sits on Adobe's Board of Directors, he brings deep distributed-systems roots from Oracle, Aster Data, and Nutanix to AI-native enterprise software.",
+      "emailPattern": "first@devrev.ai",
+      "inferredEmail": "dheeraj@devrev.ai",
+      "linkedinUrl": "https://www.linkedin.com/in/dheerajpandey",
+      "twitterHandle": "@dheeraj",
+      "recentHook": "Led DevRev's $100.8M Series A at a $1.15B unicorn valuation in August 2024 and unveiled DevRev's AgentOS / 'Computer' enterprise AI teammate."
+    },
+    {
+      "id": "prukalpa-sankar",
+      "startupId": "atlan",
+      "name": "Prukalpa Sankar",
+      "role": "Co-founder & Co-CEO",
+      "location": "Remote (US / India)",
+      "education": [
+        "Nanyang Technological University (NTU), Singapore — B.Eng. in Chemical & Biomolecular Engineering (Minor in Entrepreneurship)"
+      ],
+      "pastCompanies": [
+        "SocialCops (Co-founder)"
+      ],
+      "skillsAndDomains": [
+        "Modern Data Stack & Active Metadata",
+        "Enterprise Data & AI Governance",
+        "Category Creation & GTM",
+        "Remote-First Culture"
+      ],
+      "publicInterests": [
+        "AI context layers & data governance",
+        "Writing (Context and Chaos newsletter)",
+        "Data for social impact",
+        "Global remote teams"
+      ],
+      "bioSummary": "Prukalpa Sankar co-founded Atlan with Varun Banka after spinning out the internal data governance tooling they created at their first company, SocialCops. An NTU Singapore engineering graduate, TED speaker, and Forbes 30 Under 30 honoree, she has helped scale Atlan into a category-defining active metadata platform for global enterprises.",
+      "emailPattern": "first@atlan.com",
+      "inferredEmail": "prukalpa@atlan.com",
+      "linkedinUrl": "https://www.linkedin.com/in/prukalpa/",
+      "twitterHandle": "@prukalpa",
+      "recentHook": "Co-led Atlan's $105M Series C at a $750M valuation (GIC & Meritech) in May 2024 and writes on enterprise AI context layers in her newsletter 'Context and Chaos'."
+    },
+    {
+      "id": "ritish-reddy",
+      "startupId": "zluri",
+      "name": "Ritish Reddy",
+      "role": "Co-founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "SP Jain School of Global Management — MBA"
+      ],
+      "pastCompanies": [
+        "KNOLSKAPE (Founding Team)",
+        "Cranium Media (Co-founder)"
+      ],
+      "skillsAndDomains": [
+        "SaaS Management & Identity Governance (IGA)",
+        "Enterprise IT & Security",
+        "B2B SaaS GTM",
+        "Zero-to-One Product Strategy"
+      ],
+      "publicInterests": [
+        "Shadow IT & SaaS security",
+        "Global Indian SaaS (SaaSBOOMi / AI Boomi)",
+        "Enterprise identity automation"
+      ],
+      "bioSummary": "Ritish Reddy co-founded Zluri in 2020 alongside former KNOLSKAPE colleagues Sethu Meenakshisundaram and Chaithanya Yambari to tame enterprise SaaS sprawl and identity governance. Previously part of the founding team at KNOLSKAPE for nearly a decade and co-founder of Cranium Media, he led Zluri through $32.5M in venture funding and its October 2026 acquisition.",
+      "emailPattern": "first@zluri.com",
+      "inferredEmail": "ritish@zluri.com",
+      "linkedinUrl": "https://www.linkedin.com/in/ritish-reddy-7bb99914",
+      "twitterHandle": "@itsritish",
+      "recentHook": "Led Zluri to its acquisition by Info-Tech Research Group in October 2026 after scaling its enterprise IGA and SaaS management platform."
+    },
+    {
+      "id": "nishant-modak",
+      "startupId": "last9",
+      "name": "Nishant Modak",
+      "role": "Co-founder & CEO",
+      "location": "Pune / Bengaluru, India",
+      "education": [
+        "Pune Institute of Computer Technology (PICT) — B.E. (2006)"
+      ],
+      "pastCompanies": [
+        "Gojek",
+        "Oogway Consulting (Co-founder, acquired by TrustingSocial)",
+        "IBM",
+        "Persistent Systems"
+      ],
+      "skillsAndDomains": [
+        "Site Reliability Engineering (SRE)",
+        "High-Cardinality Observability",
+        "Distributed Systems",
+        "Developer Tools GTM"
+      ],
+      "publicInterests": [
+        "Open-source telemetry (OpenTelemetry/Prometheus)",
+        "Reliability at massive traffic scale",
+        "AI-assisted incident response",
+        "Technical blogging & developer talks"
+      ],
+      "bioSummary": "Nishant Modak co-founded Last9 in 2020 to build reliability and high-cardinality telemetry infrastructure for modern cloud-native teams. A PICT Pune engineering graduate with nearly two decades in software engineering, he previously co-founded Oogway Consulting (acquired by TrustingSocial) and built large-scale consumer systems at Gojek.",
+      "emailPattern": "first@last9.io",
+      "inferredEmail": "nishant@last9.io",
+      "linkedinUrl": "https://www.linkedin.com/in/nishantmodak",
+      "twitterHandle": "@nishantmodak",
+      "recentHook": "Guided Last9 to Gartner Cool Vendor recognition in AI for SRE and Observability and launched Last9's MCP Server for agentic debugging."
+    },
+    {
+      "id": "piyush-verma",
+      "startupId": "last9",
+      "name": "Piyush Verma",
+      "role": "Co-founder & CTO",
+      "location": "Pune / Bengaluru, India",
+      "education": [
+        "Bachelor of Technology (B.Tech)"
+      ],
+      "pastCompanies": [
+        "TrustingSocial (Head of SRE & DevOps)",
+        "DataStax",
+        "Datascale.io (Founder, acquired by DataStax)",
+        "Oogway Consulting",
+        "Siminars.com"
+      ],
+      "skillsAndDomains": [
+        "Distributed Databases & Time-Series Storage",
+        "SRE & Infrastructure Resilience",
+        "Apache Cassandra & ClickHouse",
+        "Go & Systems Engineering"
+      ],
+      "publicInterests": [
+        "High-cardinality metrics & streaming",
+        "Systems performance engineering",
+        "Open-source observability",
+        "Conference speaking (QCon, GoLab)"
+      ],
+      "bioSummary": "Piyush Verma is Co-founder and CTO of Last9, architecting its high-cardinality OpenTelemetry and ClickHouse/VictoriaMetrics observability engine. A repeat infrastructure founder who previously built Datascale.io (acquired by DataStax), architected DataStax's managed Cassandra cloud, and led SRE at TrustingSocial, he is a frequent speaker at QCon and GoLab.",
+      "emailPattern": "first@last9.io",
+      "inferredEmail": "piyush@last9.io",
+      "linkedinUrl": "https://www.linkedin.com/in/meson10",
+      "recentHook": "Architected Last9's ClickHouse/VictoriaMetrics high-cardinality telemetry engine and agentic MCP observability integrations."
+    },
+    {
+      "id": "aadit-palicha",
+      "startupId": "zepto",
+      "name": "Aadit Palicha",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "Stanford University (Computer Science, dropped out to build Zepto)"
+      ],
+      "pastCompanies": [
+        "KiranaKart",
+        "GoPool"
+      ],
+      "skillsAndDomains": [
+        "Quick-Commerce",
+        "Operations & Supply Chain",
+        "Fundraising & Capital Allocation",
+        "Consumer Growth",
+        "Execution Velocity"
+      ],
+      "publicInterests": [
+        "Indian consumer internet infrastructure",
+        "Hyper-local retail economics",
+        "High-velocity startup building",
+        "Public market readiness"
+      ],
+      "bioSummary": "Aadit Palicha is the Co-Founder and CEO of Zepto, which he launched in 2021 with childhood friend Kaivalya Vohra after dropping out of Stanford University's Computer Science program. Before Zepto, he co-founded grocery delivery pilot KiranaKart and teenage carpooling app GoPool in Dubai. Under his leadership, Zepto scaled past 1,100 dark stores and raised over $1.8B toward an Indian IPO.",
+      "emailPattern": "first@zeptonow.com",
+      "inferredEmail": "aadit@zeptonow.com",
+      "linkedinUrl": "https://www.linkedin.com/in/aaditpalicha",
+      "twitterHandle": "@AaditPalicha",
+      "recentHook": "Led Zepto's $450M Series H backed by CalPERS in late 2025 and steered its India domicile reverse-flip and updated SEBI IPO filings in 2026."
+    },
+    {
+      "id": "kaivalya-vohra",
+      "startupId": "zepto",
+      "name": "Kaivalya Vohra",
+      "role": "Co-Founder & CTO (President, Technology and Product)",
+      "location": "Bengaluru, India",
+      "education": [
+        "Stanford University (Computer Science, dropped out to build Zepto)"
+      ],
+      "pastCompanies": [
+        "KiranaKart"
+      ],
+      "skillsAndDomains": [
+        "Software Architecture",
+        "Consumer Mobile Engineering",
+        "Real-Time Inventory Systems",
+        "Product Engineering",
+        "Logistics Tech"
+      ],
+      "publicInterests": [
+        "Mobile app performance & OTA tooling",
+        "Sub-10-minute fulfillment automation",
+        "Distributed systems at consumer scale"
+      ],
+      "bioSummary": "Kaivalya Vohra is the Co-Founder and technical leader (CTO / President of Technology and Product) at Zepto, having left Stanford's Computer Science program alongside Aadit Palicha to build instant commerce in India. He architected Zepto's foundational dark-store software, real-time inventory syncing, and React Native consumer app stack, including in-house mobile tooling like Phoenix.",
+      "emailPattern": "first@zeptonow.com",
+      "inferredEmail": "kaivalya@zeptonow.com",
+      "linkedinUrl": "https://www.linkedin.com/in/kaivalyavohra",
+      "twitterHandle": "@KaivalyaVohra",
+      "recentHook": "Spearheaded Zepto's technical platform scaling across 1,100+ dark stores and new verticals including Zepto Cafe and Zepto Pharmacy."
+    },
+    {
+      "id": "albinder-dhindsa",
+      "startupId": "blinkit",
+      "name": "Albinder Dhindsa",
+      "role": "Co-Founder & CEO (and Group CEO, Eternal Ltd.)",
+      "location": "Gurugram, India",
+      "education": [
+        "IIT Delhi (B.Tech in Civil Engineering, 2004)",
+        "Columbia Business School (MBA, 2012)"
+      ],
+      "pastCompanies": [
+        "Zomato",
+        "UBS Investment Bank",
+        "Cambridge Systematics",
+        "URS Corporation"
+      ],
+      "skillsAndDomains": [
+        "Quick-Commerce Operations",
+        "Supply Chain Optimization",
+        "Marketplace Unit Economics",
+        "Transportation Analytics",
+        "Multi-Vertical Leadership"
+      ],
+      "publicInterests": [
+        "Hyperlocal logistics & dark store density",
+        "Tier-2/3 Indian retail expansion",
+        "Operational excellence & transparency on X"
+      ],
+      "bioSummary": "Albinder Dhindsa co-founded Grofers in 2013, pivoted it into 10-minute delivery pioneer Blinkit, and turned it into India's quick-commerce market leader following its 2022 acquisition by Zomato. An IIT Delhi and Columbia Business School alumnus who began his career in transportation analytics in the US and led international operations at Zomato, he was appointed Group CEO of parent Eternal Limited in February 2026.",
+      "emailPattern": "first@blinkit.com",
+      "inferredEmail": "albinder@blinkit.com",
+      "linkedinUrl": "https://www.linkedin.com/in/albinder-dhindsa-3990901",
+      "twitterHandle": "@albinder",
+      "recentHook": "Succeeded Deepinder Goyal as Group CEO of Eternal Limited in February 2026 after scaling Blinkit past 2,200 dark stores and surpassing food delivery in net order value."
+    },
+    {
+      "id": "sriharsha-majety",
+      "startupId": "swiggy",
+      "name": "Sriharsha Majety",
+      "role": "Co-Founder, Managing Director & Group CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "BITS Pilani (B.E. Electrical & Electronics, M.Sc. Physics)",
+        "IIM Calcutta (PGDM / MBA)"
+      ],
+      "pastCompanies": [
+        "Bundl Technologies (prior logistics startup)",
+        "Nomura International"
+      ],
+      "skillsAndDomains": [
+        "Consumer Internet Strategy",
+        "Hyperlocal Logistics",
+        "Multi-Vertical Marketplace Scaling",
+        "Public Company Leadership"
+      ],
+      "publicInterests": [
+        "Urban convenience ecosystems",
+        "Long-term Indian consumer compounding",
+        "Quick-commerce and food-tech innovation"
+      ],
+      "bioSummary": "Sriharsha Majety is the Co-Founder, Managing Director, and Group CEO of Swiggy, which he launched in Bengaluru in 2014 after pivoting from his earlier logistics venture Bundl. A BITS Pilani and IIM Calcutta alumnus with prior investment banking experience at Nomura in London, he led Swiggy from a neighborhood food-delivery startup into a multi-vertical public tech giant.",
+      "emailPattern": "first.last@swiggy.com",
+      "inferredEmail": "sriharsha.majety@swiggy.com",
+      "linkedinUrl": "https://www.linkedin.com/in/sriharshamajety",
+      "twitterHandle": "@harshamjty",
+      "recentHook": "Took Swiggy public on the NSE and BSE in a ~$1.4B IPO in November 2024 while overseeing a major pre-IPO ESOP wealth-creation pool for employees."
+    },
+    {
+      "id": "madhusudhan-rao",
+      "startupId": "swiggy",
+      "name": "Madhusudhan Rao",
+      "role": "Chief Technology Officer (CTO)",
+      "location": "Bengaluru, India",
+      "education": [
+        "Bachelor of Engineering (B.E.)"
+      ],
+      "pastCompanies": [
+        "Amazon",
+        "Boomerang Commerce"
+      ],
+      "skillsAndDomains": [
+        "Distributed Systems Architecture",
+        "Engineering Leadership at Scale",
+        "E-Commerce & Consumer Tech",
+        "Data Science & Logistics Platforms",
+        "Cloud Reliability"
+      ],
+      "publicInterests": [
+        "High-availability microservices",
+        "AI/ML in hyperlocal fulfillment",
+        "Building large product-engineering organizations"
+      ],
+      "bioSummary": "Madhusudhan Rao Subbarao is the Chief Technology Officer at Swiggy, where he leads the company's engineering, data science, and platform infrastructure organizations across food delivery and Instamart. Joining Swiggy in June 2018 after senior engineering leadership stints at Amazon and Boomerang Commerce, he steered Swiggy's technical reliability through massive scale-up and its 2024 public listing.",
+      "emailPattern": "first.last@swiggy.com",
+      "inferredEmail": "madhusudhan.rao@swiggy.com",
+      "linkedinUrl": "https://www.linkedin.com/in/madhusudhan-rao-b4b0252b",
+      "recentHook": "Led Swiggy's technology organization through its November 2024 IPO and subsequent scaling of Instamart's quick-commerce architecture."
+    },
+    {
+      "id": "aravind-sanka",
+      "startupId": "rapido",
+      "name": "Aravind Sanka",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bhubaneswar (B.Tech in Mechanical Engineering)"
+      ],
+      "pastCompanies": [
+        "theKarrier",
+        "Flipkart / Ekart",
+        "Tata Motors"
+      ],
+      "skillsAndDomains": [
+        "Mobility Marketplaces",
+        "Supply-Side Operations",
+        "Zero-Commission SaaS Pricing",
+        "Capital-Efficient Growth",
+        "Logistics"
+      ],
+      "publicInterests": [
+        "Affordable daily commuting for India",
+        "Driver-partner ('Captain') empowerment",
+        "Multi-modal urban transport"
+      ],
+      "bioSummary": "Aravind Sanka is the Co-Founder and CEO of Rapido, which he co-founded in 2015 after pivoting from an intra-city B2B logistics startup called theKarrier. An IIT Bhubaneswar alumnus who previously worked in supply chain finance at Flipkart/Ekart, he guided Rapido from a bike-taxi challenger into a $3B multi-modal mobility unicorn operating across 400+ Indian cities.",
+      "emailPattern": "first@rapido.bike",
+      "inferredEmail": "aravind@rapido.bike",
+      "linkedinUrl": "https://www.linkedin.com/in/aravindsanka",
+      "twitterHandle": "@aravindsanka",
+      "recentHook": "Led Rapido to unicorn status in September 2024 ($200M Series E) and closed a $240M Series F led by Prosus in May 2026 at a ~$3B valuation."
+    },
+    {
+      "id": "pavan-guntupalli",
+      "startupId": "rapido",
+      "name": "Pavan Guntupalli",
+      "role": "Co-Founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur (B.Tech in Electrical Engineering)"
+      ],
+      "pastCompanies": [
+        "theKarrier",
+        "Roppen Labs",
+        "Samsung Research India"
+      ],
+      "skillsAndDomains": [
+        "Product Architecture",
+        "Consumer Mobile Applications",
+        "Geospatial & Dispatch Systems",
+        "Marketplace Expansion"
+      ],
+      "publicInterests": [
+        "Product design for Bharat commuters",
+        "Real-time mobility platforms",
+        "Scaling engineering and product teams"
+      ],
+      "bioSummary": "Pavan Guntupalli is a Co-Founder of Rapido, where he has been instrumental in shaping the company's consumer apps, product architecture, and expansion into autos and cabs. An IIT Kharagpur electrical engineering graduate, he began his career as a software developer at Samsung Research India and co-founded Roppen Labs and theKarrier before launching Rapido.",
+      "emailPattern": "first@rapido.bike",
+      "inferredEmail": "pavan@rapido.bike",
+      "linkedinUrl": "https://www.linkedin.com/in/pawan-guntupalli-75a27410",
+      "twitterHandle": "@pawanguntupalli",
+      "recentHook": "Helped scale Rapido's multi-modal product suite across bikes, autos, and cabs to millions of daily rides leading into its $3B Series F in May 2026."
+    },
+    {
+      "id": "mohit-kumar",
+      "startupId": "ultrahuman",
+      "name": "Mohit Kumar",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "PES University (B.E. in Computer Science)"
+      ],
+      "pastCompanies": [
+        "Zomato",
+        "Runnr / Roadrunnr",
+        "Ola Cabs"
+      ],
+      "skillsAndDomains": [
+        "Consumer Hardware & Wearables",
+        "Metabolic HealthTech",
+        "Global D2C Distribution",
+        "Product Vision & Fundraising"
+      ],
+      "publicInterests": [
+        "Longevity & preventive biomarkers",
+        "Human-computer interfaces",
+        "Cycling, endurance fitness & sleep science",
+        "Edge AI wearables"
+      ],
+      "bioSummary": "Mohit Kumar is the Co-Founder and CEO of Ultrahuman, a global health-tech company building the Ultrahuman Ring Air, CGM platforms, and biomarker ecosystems. A PES University computer science graduate, he previously co-founded hyperlocal logistics startup Runnr (acquired by Zomato in 2017) and served as COO of Zomato's food delivery business before pivoting to preventive health hardware.",
+      "emailPattern": "first@ultrahuman.com",
+      "inferredEmail": "mohit@ultrahuman.com",
+      "linkedinUrl": "https://www.linkedin.com/in/mohit-kumar-1014a326",
+      "twitterHandle": "@deeppurpled",
+      "recentHook": "Announced Ultrahuman's $70M Series C led by Qualcomm Ventures in September 2026 at a ~$365M valuation and launched Jade AI alongside next-gen ring hardware."
+    },
+    {
+      "id": "vatsal-singhal",
+      "startupId": "ultrahuman",
+      "name": "Vatsal Singhal",
+      "role": "Co-Founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "Bachelor of Engineering (Computer Science)"
+      ],
+      "pastCompanies": [
+        "Zomato",
+        "Runnr / Roadrunnr"
+      ],
+      "skillsAndDomains": [
+        "Product & Engineering Leadership",
+        "Wearable Hardware-Software Integration",
+        "Operations & Global Supply Chain",
+        "Biometric Platform Architecture"
+      ],
+      "publicInterests": [
+        "Hardware-software co-design",
+        "Preventive health diagnostics",
+        "Scaling global manufacturing and firmware reliability"
+      ],
+      "bioSummary": "Vatsal Singhal is the Co-Founder of Ultrahuman, overseeing core product infrastructure, engineering execution, and hardware-software operational scaling. Prior to Ultrahuman, he co-founded Runnr alongside Mohit Kumar and served as AVP and Head of Product and Engineering for Zomato's listing business following Runnr's acquisition.",
+      "emailPattern": "first@ultrahuman.com",
+      "inferredEmail": "vatsal@ultrahuman.com",
+      "linkedinUrl": "https://www.linkedin.com/in/singhal-vatsal",
+      "recentHook": "Led product and hardware redesign execution enabling Ultrahuman to clear US Customs compliance and scale global distribution ahead of its September 2026 Series C."
+    },
+    {
+      "id": "rohan-nayak",
+      "startupId": "pocket-fm",
+      "name": "Rohan Nayak",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur (B.Tech in Mechanical Engineering, 2014)"
+      ],
+      "pastCompanies": [
+        "Paytm",
+        "Cube26",
+        "Credit Suisse"
+      ],
+      "skillsAndDomains": [
+        "Consumer Entertainment & Content IP",
+        "Micro-Transaction Monetization",
+        "Generative AI Content Pipelines",
+        "US-India Cross-Border Scaling"
+      ],
+      "publicInterests": [
+        "AI-native storytelling & IP creation",
+        "Serialized entertainment economics",
+        "Building global consumer companies from India"
+      ],
+      "bioSummary": "Rohan Nayak is the Co-Founder and CEO of Pocket FM, which he launched in 2018 to build serialized audio entertainment for commuters and scaled into a $500M ARR global category leader. An IIT Kharagpur alumnus, he previously worked in investment banking at Credit Suisse and in product management at Cube26 and Paytm.",
+      "emailPattern": "first@pocketfm.com",
+      "inferredEmail": "rohan@pocketfm.com",
+      "linkedinUrl": "https://in.linkedin.com/in/rohan-nayak",
+      "twitterHandle": "@RohanNayak2",
+      "recentHook": "Steered Pocket FM to a $500M ARR run rate and adjusted EBITDA profitability in late 2026 while rolling out its proprietary Sherpa generative AI writing and localization stack."
+    },
+    {
+      "id": "lal-chand-bisu",
+      "startupId": "kuku-fm",
+      "name": "Lal Chand Bisu",
+      "role": "Co-Founder & CEO",
+      "location": "Mumbai, India",
+      "education": [
+        "IIT Jodhpur (B.Tech in Electrical / Computer Science Engineering, 2012)"
+      ],
+      "pastCompanies": [
+        "Toppr",
+        "EasyPrep",
+        "EduXtree"
+      ],
+      "skillsAndDomains": [
+        "Vernacular Consumer Products",
+        "Subscription & Micro-Transaction Loops",
+        "AI Content Production",
+        "Bharat Audience Growth"
+      ],
+      "publicInterests": [
+        "Regional-language storytelling for Bharat",
+        "AI-first media studios",
+        "Micro-drama video formats"
+      ],
+      "bioSummary": "Lal Chand Bisu is the Co-Founder and CEO of Kuku FM, an AI-first vernacular audio and micro-drama platform serving Tier-2 and Tier-3 Indian audiences. An IIT Jodhpur graduate from rural Rajasthan, he previously co-founded edtech startup EasyPrep (acquired by Toppr) and worked in product/tech at Toppr before launching Kuku FM in 2018.",
+      "emailPattern": "first@kukufm.com",
+      "inferredEmail": "lal@kukufm.com",
+      "linkedinUrl": "https://www.linkedin.com/in/lal-chand-bisu-703b4b42",
+      "twitterHandle": "@lcbisu",
+      "recentHook": "Led Kuku FM to an $85M growth round in late 2025, ₹1,484.2 crore FY26 profitable revenue via Kuku TV micro-dramas, and a confidential ₹3,500 crore IPO filing in 2026."
+    },
+    {
+      "id": "nishchay-ag",
+      "startupId": "jar",
+      "name": "Nishchay AG",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "Engineering background (Karnataka, India)"
+      ],
+      "pastCompanies": [
+        "Bounce (Wicked Ride)",
+        "Accenture",
+        "Honeywell Aerospace",
+        "Infosys"
+      ],
+      "skillsAndDomains": [
+        "Consumer Fintech & Micro-Savings",
+        "UPI & Payment Infrastructure",
+        "Engineering & Monetization Leadership",
+        "D2C Expansion"
+      ],
+      "publicInterests": [
+        "Financial inclusion & savings habits for young India",
+        "Digital gold and consumer jewellery commerce",
+        "Profitable consumer fintech building"
+      ],
+      "bioSummary": "Nishchay AG (Nishchay Babu Arkalgud Gowrishankar) is the Co-Founder and CEO of Jar, India's leading automated micro-savings and digital gold app. Before founding Jar in 2021, he was a founding member at mobility startup Bounce (leading engineering, supply, and monetization) and spent earlier years in engineering and consulting roles at Infosys, Honeywell Aerospace, and Accenture.",
+      "emailPattern": "first@myjar.app",
+      "inferredEmail": "nishchay@myjar.app",
+      "linkedinUrl": "https://www.linkedin.com/in/nishchay-ag-904b325",
+      "twitterHandle": "@agNishchay",
+      "recentHook": "Guided Jar to profitability in 2025 with over ₹208 crore in operating revenue while expanding its Nek D2C jewellery line."
+    },
+    {
+      "id": "amit-singh",
+      "startupId": "weekday",
+      "name": "Amit Singh",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay (B.Tech)"
+      ],
+      "pastCompanies": [
+        "Memer (acquired by ShareChat)",
+        "Kae Capital",
+        "Times Internet",
+        "Axsiom"
+      ],
+      "skillsAndDomains": [
+        "AI Recruiting & Sourcing Automation",
+        "B2B SaaS Growth",
+        "Venture Investing & Product Strategy",
+        "Founder-Led Sales"
+      ],
+      "publicInterests": [
+        "Autonomous AI recruiting agents",
+        "Engineering hiring markets in India & US",
+        "High-density startup teams"
+      ],
+      "bioSummary": "Amit Singh is the Co-Founder and CEO of Weekday (YC W21), an AI-native outbound sourcing and recruiting platform used by high-growth startups to hire engineers. An IIT Bombay alumnus with prior venture and operating stints at Kae Capital and Times Internet, he previously co-founded consumer social app Memer, which was acquired by ShareChat.",
+      "emailPattern": "first@weekday.works",
+      "inferredEmail": "amit@weekday.works",
+      "linkedinUrl": "https://www.linkedin.com/in/amitsy",
+      "twitterHandle": "@iamitsy",
+      "recentHook": "Spearheaded Weekday's evolution into an autopilot AI recruiter running outbound email and WhatsApp sourcing workflows for engineering teams."
+    },
+    {
+      "id": "ankit-agarwal",
+      "startupId": "topmate",
+      "name": "Ankit Agarwal",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay (B.Tech in Civil Engineering)"
+      ],
+      "pastCompanies": [
+        "Thoucentric",
+        "Schlumberger"
+      ],
+      "skillsAndDomains": [
+        "Creator Economy Platforms",
+        "Community-Led Growth",
+        "Marketplace & Monetization Strategy",
+        "Early-Stage Product Distribution"
+      ],
+      "publicInterests": [
+        "Expert & mentor monetization",
+        "Organic viral product loops",
+        "Bootstrapping vs. lean VC scaling"
+      ],
+      "bioSummary": "Ankit Agarwal is the Co-Founder and CEO of Topmate, a Bengaluru-based platform helping creators, engineers, and mentors monetize 1:1 sessions, digital products, and priority DMs. An IIT Bombay alumnus who previously worked at Schlumberger and Thoucentric, he leads Topmate's community-driven growth and creator ecosystem expansion.",
+      "emailPattern": "first@topmate.io",
+      "inferredEmail": "ankit@topmate.io",
+      "linkedinUrl": "https://www.linkedin.com/in/ankitagarwal6",
+      "twitterHandle": "@Ankx6",
+      "recentHook": "Expanded Topmate's creator suite into digital products and webinars while closing seed extension funding through late 2024 and speaking on creator monetization podcasts."
+    },
+    {
+      "id": "dinesh-singh",
+      "startupId": "topmate",
+      "name": "Dinesh Singh",
+      "role": "Co-Founder & CTO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Bombay"
+      ],
+      "pastCompanies": [
+        "Aasaanjobs"
+      ],
+      "skillsAndDomains": [
+        "Full-Stack Architecture",
+        "Scheduling & Payments Systems",
+        "Engineering Leadership",
+        "SaaS Infrastructure"
+      ],
+      "publicInterests": [
+        "Lean, high-velocity product engineering",
+        "Creator tooling & global checkout flows",
+        "Mentoring software engineers"
+      ],
+      "bioSummary": "Dinesh Singh is the Co-Founder and CTO of Topmate, where he leads the technical architecture, engineering team, and product scalability behind Topmate's global booking and digital commerce platform. An IIT Bombay alumnus, he previously served as VP at recruitment platform Aasaanjobs before co-founding Topmate in 2021.",
+      "emailPattern": "first@topmate.io",
+      "inferredEmail": "dinesh@topmate.io",
+      "linkedinUrl": "https://www.linkedin.com/in/dinesh1301",
+      "recentHook": "Architected Topmate's expansion from 1:1 video scheduling into multi-currency digital product storefronts and priority DM workflows."
+    },
+    {
+      "id": "nikunj-verma",
+      "startupId": "cutshort",
+      "name": "Nikunj Verma",
+      "role": "Co-Founder & CEO",
+      "location": "Pune, India",
+      "education": [
+        "XLRI Jamshedpur (MBA, Bronze Medalist)"
+      ],
+      "pastCompanies": [
+        "Prior US-backed SaaS startup (₹110 crore exit)"
+      ],
+      "skillsAndDomains": [
+        "HR-Tech & AI Recruitment",
+        "Bootstrapped SaaS Scaling",
+        "Product Strategy & GTM",
+        "Talent Marketplaces"
+      ],
+      "publicInterests": [
+        "Future of AI-assisted tech hiring",
+        "Indian GCC talent trends",
+        "Sustainable, bootstrapped startup building"
+      ],
+      "bioSummary": "Nikunj Verma is the Co-Founder and CEO of Cutshort, a largely bootstrapped AI-powered tech hiring platform serving Indian startups and Global Capability Centers. An MBA bronze medalist from XLRI Jamshedpur who previously helped drive a ₹110 crore startup exit and led teams at US venture-backed companies, he focuses on AI-driven candidate evaluation and recruitment workflows.",
+      "emailPattern": "first@cutshort.io",
+      "inferredEmail": "nikunj@cutshort.io",
+      "linkedinUrl": "https://www.linkedin.com/in/vermanikunj",
+      "recentHook": "Shared insights on the 'Great Talent Shakeup' while rolling out Cutshort's LLM-based resume analysis and AI screening tools for Indian startups and GCCs."
+    },
+    {
+      "id": "anshuman-singh",
+      "startupId": "scaler",
+      "name": "Anshuman Singh",
+      "role": "Co-Founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIIT Hyderabad (B.Tech in Computer Science; 2-time ACM ICPC World Finalist)"
+      ],
+      "pastCompanies": [
+        "Facebook (Meta)",
+        "Directi / CodeChef"
+      ],
+      "skillsAndDomains": [
+        "Algorithms & Competitive Programming",
+        "Distributed Systems & Messaging",
+        "Tech Education & Curriculum Design",
+        "AI Model Evaluations & Training Data"
+      ],
+      "publicInterests": [
+        "Bridging university-to-industry engineering gaps",
+        "Frontier AI evaluations and training data",
+        "Mentoring Indian software engineers"
+      ],
+      "bioSummary": "Anshuman Singh is the Co-Founder of InterviewBit and Scaler, as well as the founder of AI data/evals venture Arcfront (spun out in late 2026). A two-time ACM ICPC World Finalist from IIIT Hyderabad, he previously worked on CodeChef at Directi and served as a Technical Team Lead at Facebook in the US and London, where he helped build Facebook Messenger and led technical hiring.",
+      "emailPattern": "first@scaler.com",
+      "inferredEmail": "anshuman@scaler.com",
+      "recentHook": "Launched Arcfront (formerly Scaler AI Labs) in November 2026 to build specialized training data and evaluations for frontier AI labs while continuing to back Scaler."
+    },
+    {
+      "id": "abhimanyu-saxena",
+      "startupId": "scaler",
+      "name": "Abhimanyu Saxena",
+      "role": "Co-Founder",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIIT Hyderabad (B.Tech in Computer Science)"
+      ],
+      "pastCompanies": [
+        "Fab.com",
+        "Progress Software",
+        "Daksh Home Automation Systems"
+      ],
+      "skillsAndDomains": [
+        "Frontend & Web Architecture",
+        "EdTech Scaling & Institutional Building",
+        "Engineering Mentorship",
+        "Startup Incubation"
+      ],
+      "publicInterests": [
+        "Reimagining undergraduate computer science education",
+        "AI-era software engineering skills",
+        "Student entrepreneurship via Scaler Innovation Lab"
+      ],
+      "bioSummary": "Abhimanyu Saxena is the Co-Founder of InterviewBit and Scaler, where he leads growth and institutional initiatives including the residential Scaler School of Technology. An IIIT Hyderabad computer science alumnus, he previously founded and exited Daksh Home Automation Systems, worked at Progress Software, and led frontend engineering architecture at New York-based Fab.com.",
+      "emailPattern": "first@scaler.com",
+      "inferredEmail": "abhimanyu@scaler.com",
+      "twitterHandle": "@abhimanyusaxena",
+      "recentHook": "Highlighted Scaler School of Technology's breakthrough internship and PPO outcomes across product firms like Amazon, Rippling, and Slice while expanding AI-led engineering tracks."
+    },
+    {
+      "id": "rohit-choudhary",
+      "startupId": "seekho",
+      "name": "Rohit Choudhary",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kanpur (B.Tech with Minor in Management, 2015)"
+      ],
+      "pastCompanies": [
+        "Kuku FM",
+        "Toppr"
+      ],
+      "skillsAndDomains": [
+        "Consumer Subscription Growth",
+        "Vernacular Edutainment & Mobile Video",
+        "Product Management",
+        "Retention & Monetization"
+      ],
+      "publicInterests": [
+        "Practical mobile learning for Bharat",
+        "Short-form educational video formats",
+        "Lean, capital-efficient consumer scaling"
+      ],
+      "bioSummary": "Rohit Choudhary is the Co-Founder and CEO of Seekho, a mobile-first short-form video learning app built for India's regional-language users. An IIT Kanpur alumnus (2015), he previously led product at Kuku FM and worked as a Product Manager at Toppr before co-founding Seekho in 2020 alongside Keertay Agarwal and Yash Banwani.",
+      "emailPattern": "first@seekho.in",
+      "inferredEmail": "rohit@seekho.in",
+      "linkedinUrl": "https://www.linkedin.com/in/rohitchoudharydm",
+      "recentHook": "Closed Seekho's $28M Series B led by Bessemer Venture Partners in late 2025 at a ~$180M valuation, growing valuation ~4.6x in under a year."
+    },
+    {
+      "id": "uttam-digga",
+      "startupId": "porter",
+      "name": "Uttam Digga",
+      "role": "Co-Founder & CEO",
+      "location": "Bengaluru, India",
+      "education": [
+        "IIT Kharagpur (Integrated M.Sc. in Economics)"
+      ],
+      "pastCompanies": [
+        "J.P. Morgan"
+      ],
+      "skillsAndDomains": [
+        "Intra-City Logistics Marketplaces",
+        "Operations & Unit Economics",
+        "Marketplace Liquidity",
+        "Enterprise & SMB Logistics"
+      ],
+      "publicInterests": [
+        "Digitizing India's urban freight network",
+        "Driver-partner earnings & asset utilization",
+        "Sustainable unit economics at scale"
+      ],
+      "bioSummary": "Uttam Digga is the Co-Founder and CEO of Porter, having stepped into the CEO role in August 2023 after nearly a decade as Co-Founder and COO. An IIT Kharagpur economics alumnus who began his career at J.P. Morgan, he co-founded Porter in 2014 with Pranav Goel and Vikas Choudhary and guided the company to unicorn status and ₹4,000+ crore scale.",
+      "emailPattern": "first@porter.in",
+      "inferredEmail": "uttam@porter.in",
+      "linkedinUrl": "https://www.linkedin.com/in/uttam-digga-a7719637",
+      "recentHook": "Led Porter into India's unicorn club with a $200M round from Kedaara Capital and Wellington Management at a $1.1B-$1.2B valuation while crossing ₹4,000 crore in revenue."
+    }
+  ]
+}
