@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Building2,
@@ -20,6 +20,11 @@ import {
   X,
 } from "lucide-react";
 import type { ToastInput } from "@/components/Toast";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SignalMeter } from "@/components/ui/signal-meter";
+import { Tray, TrayCard, TrayHeader } from "@/components/ui/tray";
+import { useModalDialog } from "@/components/ui/use-modal-dialog";
 import { evaluateEmailQuality } from "@/lib/email-quality";
 import {
   type OptionalSettings,
@@ -104,6 +109,20 @@ export function EmailStudioModal({
   const [copied, setCopied] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
+  const dialogRef = useModalDialog({
+    open: Boolean(ranked),
+    onClose,
+  });
+
+  const baseId = useId();
+  const ids = {
+    title: `${baseId}-title`,
+    customNote: `${baseId}-note`,
+    subject: `${baseId}-subject`,
+    body: `${baseId}-body`,
+    testRecipient: `${baseId}-recipient`,
+  };
+
   const generateDraft = useCallback(
     async (targetTone: EmailTone, noteOverride?: string) => {
       if (!ranked) return;
@@ -180,15 +199,6 @@ export function EmailStudioModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ranked?.founder.id]);
-
-  useEffect(() => {
-    if (!ranked) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [ranked, onClose]);
 
   const liveWordCount = useMemo(() => countWords(body), [body]);
 
@@ -276,7 +286,9 @@ export function EmailStudioModal({
 
     const to = testRecipient.trim();
     if (!to || !to.includes("@")) {
-      setSendError("Enter your own valid email address to receive the test email.");
+      setSendError(
+        "Enter your own valid email address to receive the test email."
+      );
       return;
     }
 
@@ -353,267 +365,303 @@ export function EmailStudioModal({
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-[2px] sm:p-4"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="email-studio-title"
+      aria-labelledby={ids.title}
     >
       <div
-        className="animate-modal-in flex h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
+        className="animate-backdrop-in fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="animate-modal-in relative z-10 flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-elevated)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Clean Studio Header (Founder title leads the modal) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11.5px] font-semibold text-[var(--accent-ink)]">
+        {/* Studio Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-subtle px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-brand/25 bg-brand-soft text-xs font-semibold text-brand-ink"
+              aria-hidden="true"
+            >
               {getInitials(founder.name)}
             </span>
             <div className="min-w-0">
-              <h2
-                id="email-studio-title"
-                className="truncate text-[14.5px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]"
-              >
-                Draft to {founder.name} · {founder.role} at {startup.name}
-              </h2>
-              <p className="text-[11.5px] text-[var(--ink-muted)]">
-                Match score{" "}
-                <span className="tabular-data font-mono font-semibold text-[var(--accent-ink)]">
-                  {match.score}/100
-                </span>{" "}
-                · Engine:{" "}
-                <span className="font-mono text-[var(--ink-secondary)]">
-                  {generatedBy}
-                </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2
+                  id={ids.title}
+                  className="truncate text-sm font-semibold tracking-[-0.01em] text-foreground sm:text-[15px]"
+                >
+                  Draft to {founder.name} · {founder.role} at {startup.name}
+                </h2>
+                <SignalMeter
+                  score={match.score}
+                  breakdown={match.breakdown}
+                  size="sm"
+                  showMax
+                />
+              </div>
+              <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                Engine: <span className="text-secondary-fg">{generatedBy}</span> · Plain-text grounded composer
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void handleCopy()}
-              className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             >
               {copied ? (
                 <>
-                  <Check className="h-3.5 w-3.5 text-[var(--sem-success)]" />
+                  <Check className="size-3.5 text-success-ink" aria-hidden="true" />
                   Copied
                 </>
               ) : (
                 <>
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="size-3.5" aria-hidden="true" />
                   Copy Email
                 </>
               )}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={handleSave}
-              className="pressable inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
-            >
+            <Button variant="secondary" size="sm" onClick={handleSave}>
               {savedNotice ? (
                 <>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[var(--sem-success)]" />
+                  <CheckCircle2
+                    className="size-3.5 text-success-ink"
+                    aria-hidden="true"
+                  />
                   Saved
                 </>
               ) : (
                 <>
-                  <Save className="h-3.5 w-3.5" />
+                  <Save className="size-3.5" aria-hidden="true" />
                   Save Draft
                 </>
               )}
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={onClose}
               aria-label="Close email studio"
-              className="pressable ml-1 rounded-md p-1.5 text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
             >
-              <X className="h-4 w-4" />
-            </button>
+              <X className="size-4" aria-hidden="true" />
+            </Button>
           </div>
         </div>
 
         {/* 2-Column Split-Screen Body */}
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden">
-          {/* LEFT PANE: block layout prevents flex-shrink crushing the composer & quality strip */}
-          <div className="block space-y-4 p-5 lg:col-span-7 lg:overflow-y-auto lg:border-r lg:border-[var(--border-hairline)]">
-            {/* Tone Selector + Custom Angle + Regenerate */}
-            <div className="space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+          {/* LEFT PANE: block space-y-4 preserves unclipped composer + live word count + 4 quality checks */}
+          <div className="block space-y-4 p-5 lg:col-span-7 lg:overflow-y-auto lg:border-r lg:border-border">
+            {/* Tone Selector Tray */}
+            <Tray>
+              <TrayHeader>
+                <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
                   Tone &amp; Angle
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => void generateDraft(tone)}
                   disabled={isGenerating}
-                  className="pressable inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] disabled:opacity-60"
                 >
                   <RefreshCw
-                    className={cn("h-3 w-3", isGenerating && "animate-spin")}
+                    className={cn("size-3.5", isGenerating && "animate-spin")}
+                    aria-hidden="true"
                   />
-                  {isGenerating ? "Drafting..." : "Regenerate"}
-                </button>
-              </div>
+                  {isGenerating ? "Drafting…" : "Regenerate"}
+                </Button>
+              </TrayHeader>
 
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                {TONE_OPTIONS.map((opt) => {
-                  const active = tone === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={isGenerating}
-                      onClick={() => {
-                        setTone(opt.id);
-                        void generateDraft(opt.id);
-                      }}
-                      className={cn(
-                        "pressable rounded-lg border px-2.5 py-1.5 text-left",
-                        active
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                          : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
-                      )}
-                    >
-                      <div
+              <div className="space-y-2 px-1 pb-1">
+                <div
+                  role="group"
+                  aria-label="Select email tone"
+                  className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                >
+                  {TONE_OPTIONS.map((opt) => {
+                    const active = tone === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={active}
+                        disabled={isGenerating}
+                        onClick={() => {
+                          setTone(opt.id);
+                          void generateDraft(opt.id);
+                        }}
                         className={cn(
-                          "text-[12px] font-semibold leading-tight",
+                          "pressable min-h-[48px] cursor-pointer rounded-xl border px-3 py-2 text-left disabled:opacity-50",
                           active
-                            ? "text-[var(--accent-ink)]"
-                            : "text-[var(--ink-primary)]"
+                            ? "border-foreground/25 bg-card shadow-[var(--shadow-card)]"
+                            : "border-transparent bg-card/55 hover:border-border hover:bg-card"
                         )}
                       >
-                        {opt.label}
-                      </div>
-                      <div className="mt-0.5 text-[10.5px] text-[var(--ink-muted)]">
-                        {opt.hint}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-semibold leading-tight text-foreground">
+                            {opt.label}
+                          </span>
+                          {active && (
+                            <span
+                              className="size-1.5 shrink-0 rounded-full bg-brand"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {opt.hint}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <input
-                type="text"
-                value={customNote}
-                onChange={(e) => setCustomNote(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    void generateDraft(tone);
-                  }
-                }}
-                placeholder="Optional 1-line custom angle (e.g. 'Happy to share a 2-min Loom') — press Enter to regenerate"
-                className="reach-input w-full rounded-lg bg-[var(--surface-subtle)] px-3 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:bg-[var(--surface-card)]"
-              />
-            </div>
+                <div>
+                  <label htmlFor={ids.customNote} className="sr-only">
+                    Optional custom angle note
+                  </label>
+                  <input
+                    id={ids.customNote}
+                    type="text"
+                    value={customNote}
+                    onChange={(e) => setCustomNote(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void generateDraft(tone);
+                      }
+                    }}
+                    placeholder="Optional 1-line custom angle (e.g. ‘Happy to share a 2-min Loom’) — press Enter"
+                    className="reach-input h-10 w-full rounded-xl px-3 text-base sm:h-9 sm:text-xs"
+                  />
+                </div>
+              </div>
+            </Tray>
 
             {generateError && (
-              <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-danger)]/30 bg-[var(--sem-danger-soft)] p-2.5 text-[12px] text-[var(--sem-danger)]">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-3 text-xs text-danger-ink"
+              >
+                <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>{generateError}</span>
               </div>
             )}
 
-            {/* Plain-Text Email Composer (Real email-client craft) */}
-            <div className="shrink-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)] focus-within:border-[var(--accent)]">
-              {/* To Row */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/60 px-4 py-2 text-[12px]">
-                <span className="w-12 shrink-0 font-medium text-[var(--ink-muted)]">
-                  To
-                </span>
-                <span className="font-mono font-medium text-[var(--ink-primary)]">
-                  {founder.inferredEmail}
-                </span>
-                <span className="text-[11.5px] text-[var(--ink-muted)]">
-                  · redirected safely to your test inbox
-                </span>
-              </div>
-
-              {/* Subject Row */}
-              <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] px-4 py-2.5">
-                <span className="w-12 shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
-                  Subject
-                </span>
-                <input
-                  type="text"
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  disabled={isGenerating}
-                  className="w-full bg-transparent text-[13.5px] font-semibold text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
-                  placeholder="Concise, concrete subject line"
-                />
-              </div>
-
-              {/* Body Textarea */}
-              <div className="relative">
-                {isGenerating && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--surface-card)]/75 backdrop-blur-[1px]">
-                    <div className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-2 text-[12.5px] font-medium text-[var(--ink-primary)] shadow-xs">
-                      <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" />
-                      Composing grounded draft...
-                    </div>
-                  </div>
-                )}
-                <textarea
-                  rows={9}
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  className="min-h-[220px] w-full resize-y bg-transparent px-4 py-3.5 text-[14px] leading-[1.65] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
-                  placeholder="Plain-text founder email body..."
-                />
-              </div>
-
-              {/* Live Word Count + 4 Quality Checks Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[11.5px]">
-                <span className="tabular-data font-mono font-medium text-[var(--ink-secondary)]">
-                  {liveWordCount} words{" "}
-                  <span className="text-[var(--ink-muted)]">
-                    ({tone === "concise" ? "target 40–95" : "target 55–145"})
+            {/* Plain-Text Email Composer (Paper-White Sheet inside Tray) */}
+            <Tray>
+              <TrayCard className="overflow-hidden focus-within:border-ring">
+                {/* To Row */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border bg-subtle/70 px-4 py-2.5 text-xs">
+                  <span className="w-14 shrink-0 font-mono uppercase tracking-wider text-muted-foreground">
+                    To
                   </span>
-                </span>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { key: "hasSharedHook", label: "Shared Hook", ok: liveQuality.hasSharedHook },
-                      { key: "concise", label: "Concise", ok: liveQuality.concise },
-                      { key: "noBuzzwords", label: "No Buzzwords", ok: liveQuality.noBuzzwords },
-                      { key: "clearCta", label: "Clear CTA", ok: liveQuality.clearCta },
-                    ] as const
-                  ).map((chk) => (
-                    <span
-                      key={chk.key}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                        chk.ok
-                          ? "bg-[var(--sem-success-soft)] text-[var(--sem-success)]"
-                          : "bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]"
-                      )}
-                    >
-                      {chk.ok ? (
-                        <Check className="h-3 w-3" />
-                      ) : (
-                        <AlertTriangle className="h-3 w-3" />
-                      )}
-                      {chk.label}
-                    </span>
-                  ))}
+                  <span className="font-mono font-semibold text-foreground">
+                    {founder.inferredEmail}
+                  </span>
+                  <span className="text-muted-foreground">
+                    · redirected safely to your test inbox
+                  </span>
                 </div>
-              </div>
-            </div>
 
-            {/* Grounded Facts Audit Strip */}
-            <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                  Grounded Facts Audit (Zero Hallucination Proof)
+                {/* Subject Row */}
+                <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+                  <label
+                    htmlFor={ids.subject}
+                    className="w-14 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id={ids.subject}
+                    type="text"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    disabled={isGenerating}
+                    className="w-full bg-transparent text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-sm"
+                    placeholder="Concise, concrete subject line"
+                  />
+                </div>
+
+                {/* Body Textarea */}
+                <div className="relative">
+                  {isGenerating && (
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/75 backdrop-blur-[1px]">
+                      <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground shadow-[var(--shadow-card)]">
+                        <Loader2
+                          className="size-4 animate-spin text-brand"
+                          aria-hidden="true"
+                        />
+                        Composing grounded draft…
+                      </div>
+                    </div>
+                  )}
+                  <label htmlFor={ids.body} className="sr-only">
+                    Email body
+                  </label>
+                  <textarea
+                    id={ids.body}
+                    rows={9}
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    className="min-h-[220px] w-full resize-y bg-transparent px-4 py-3.5 text-base leading-[1.65] text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[15px]"
+                    placeholder="Plain-text founder email body…"
+                  />
+                </div>
+
+                {/* Live Word Count + 4 Quality Checks Strip */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-subtle px-4 py-2.5 text-xs">
+                  <span className="tabular-data font-mono font-medium text-secondary-fg">
+                    {liveWordCount} words{" "}
+                    <span className="text-muted-foreground">
+                      ({tone === "concise" ? "target 40–95" : "target 55–145"})
+                    </span>
+                  </span>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { key: "hasSharedHook", label: "Shared Hook", ok: liveQuality.hasSharedHook },
+                        { key: "concise", label: "Concise", ok: liveQuality.concise },
+                        { key: "noBuzzwords", label: "No Buzzwords", ok: liveQuality.noBuzzwords },
+                        { key: "clearCta", label: "Clear CTA", ok: liveQuality.clearCta },
+                      ] as const
+                    ).map((chk) => (
+                      <Badge
+                        key={chk.key}
+                        variant={chk.ok ? "success" : "warning"}
+                      >
+                        {chk.ok ? (
+                          <Check className="size-3" aria-hidden="true" />
+                        ) : (
+                          <AlertTriangle className="size-3" aria-hidden="true" />
+                        )}
+                        {chk.label}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </TrayCard>
+            </Tray>
+
+            {/* Grounded Facts Audit — clean hairline section */}
+            <div className="space-y-2 border-t border-border pt-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Grounded Facts Audit · Zero Hallucination Proof
                 </span>
-                <span className="tabular-data text-[11px] text-[var(--ink-muted)]">
+                <span className="tabular-data font-mono text-xs text-muted-foreground">
                   {groundedFacts.length} verified facts cited
                 </span>
               </div>
@@ -622,7 +670,7 @@ export function EmailStudioModal({
                 {userFacts.map((item, idx) => (
                   <span
                     key={`u-${idx}`}
-                    className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] text-[var(--accent-ink)]"
+                    className="inline-flex max-w-full items-center gap-1 rounded-lg border border-brand/20 bg-brand-soft px-2.5 py-0.5 text-xs text-brand-ink"
                   >
                     <strong className="shrink-0 font-semibold">You:</strong>
                     <span className="truncate">{item.fact}</span>
@@ -631,7 +679,7 @@ export function EmailStudioModal({
                 {founderFacts.map((item, idx) => (
                   <span
                     key={`f-${idx}`}
-                    className="inline-flex max-w-full items-center gap-1 rounded-md bg-[var(--sem-success-soft)] px-2 py-0.5 text-[11.5px] text-[var(--sem-success)]"
+                    className="inline-flex max-w-full items-center gap-1 rounded-lg border border-success/25 bg-success-soft px-2.5 py-0.5 text-xs text-success-ink"
                   >
                     <strong className="shrink-0 font-semibold">Founder:</strong>
                     <span className="truncate">{item.fact}</span>
@@ -640,263 +688,300 @@ export function EmailStudioModal({
               </div>
             </div>
 
-            {/* Safe Test-Send Box (with integrated calm safety pill) */}
-            <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
+            {/* Safe Test-Send Tray */}
+            <Tray>
+              <TrayHeader>
                 <div>
-                  <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
+                  <h3 className="text-[13px] font-semibold text-foreground">
                     Safe Test-Send to Your Own Inbox
                   </h3>
-                  <p className="text-[11.5px] text-[var(--ink-secondary)]">
+                  <p className="text-xs text-secondary-fg">
                     {settings.smtp.enabled
                       ? `Using your personal SMTP (${settings.smtp.host}) · startup domains still blocked.`
-                      : "Zero-config Ethereal Email test inbox active — returns a live rendered email preview URL."}
+                      : "Zero-config Ethereal Email test inbox active — returns a live rendered preview URL."}
                   </p>
                 </div>
 
-                <span
+                <Badge
+                  variant="warning"
+                  dot
                   title={`Assignment Safety Mode: Test sends go only to your own address. ${startup.domain} is hard-blocked.`}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--sem-warning)]/25 bg-[var(--sem-warning-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sem-warning)]"
                 >
-                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Safety Mode · {startup.domain} blocked</span>
-                </span>
-              </div>
+                </Badge>
+              </TrayHeader>
 
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  type="email"
-                  value={testRecipient}
-                  onChange={(e) => setTestRecipient(e.target.value)}
-                  placeholder="your.name@gmail.com"
-                  aria-label="Your test email address"
-                  className="reach-input h-9 flex-1 rounded-lg bg-[var(--surface-subtle)] px-3 text-[13px] text-[var(--ink-primary)] focus:bg-[var(--surface-card)]"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleSendTest()}
-                  disabled={isSending || isGenerating}
-                  className="pressable inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)] disabled:opacity-60"
-                >
-                  {isSending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Sending test...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" />
-                      Send Test Email
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {recipientMatchesStartupDomain && (
-                <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-danger)]/30 bg-[var(--sem-danger-soft)] p-2.5 text-[12px] text-[var(--sem-danger)]">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
-                    Blocked by safety guardrail: <strong>{startup.domain}</strong> is the target startup domain. Enter your own test email address instead.
-                  </span>
-                </div>
-              )}
-
-              {sendError && (
-                <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-danger)]/30 bg-[var(--sem-danger-soft)] p-2.5 text-[12px] text-[var(--sem-danger)]">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{sendError}</span>
-                </div>
-              )}
-
-              {sendSuccess && (
-                <div className="rounded-lg border border-[var(--sem-success)]/30 bg-[var(--sem-success-soft)] p-3 text-[12.5px]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--sem-success)]">
-                      <CheckCircle2 className="h-4 w-4" />
-                      Test email delivered via{" "}
-                      {sendSuccess.mode === "ethereal"
-                        ? "Ethereal Preview Inbox"
-                        : "Personal SMTP"}{" "}
-                      to {sendSuccess.sentTo}
-                    </span>
-                    {sendSuccess.previewUrl && (
-                      <a
-                        href={sendSuccess.previewUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="pressable inline-flex items-center gap-1 rounded-md bg-[var(--sem-success)] px-2.5 py-1 text-[12px] font-semibold text-white hover:opacity-90"
-                      >
-                        Open live rendered email
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
+              <TrayCard className="space-y-3 p-4">
+                <div>
+                  <label
+                    htmlFor={ids.testRecipient}
+                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  >
+                    Your Test Recipient Email
+                  </label>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      id={ids.testRecipient}
+                      type="email"
+                      autoComplete="email"
+                      value={testRecipient}
+                      onChange={(e) => setTestRecipient(e.target.value)}
+                      placeholder="your.name@gmail.com"
+                      className="reach-input h-10 flex-1 rounded-lg px-3 text-base sm:h-9 sm:text-sm"
+                    />
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={() => void handleSendTest()}
+                      disabled={isSending || isGenerating}
+                    >
+                      {isSending ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                          Sending test…
+                        </>
+                      ) : (
+                        <>
+                          <Send className="size-3.5" aria-hidden="true" />
+                          Send Test Email
+                        </>
+                      )}
+                    </Button>
                   </div>
-                  <p className="mt-1 text-[11.5px] text-[var(--ink-secondary)]">
-                    Outreach tracker updated automatically to <strong>Test Sent</strong>.
-                  </p>
                 </div>
-              )}
-            </div>
+
+                {recipientMatchesStartupDomain && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-2.5 text-xs text-danger-ink"
+                  >
+                    <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      Blocked by safety guardrail: <strong>{startup.domain}</strong> is the target startup domain. Enter your own test email address instead.
+                    </span>
+                  </div>
+                )}
+
+                {sendError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft p-2.5 text-xs text-danger-ink"
+                  >
+                    <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>{sendError}</span>
+                  </div>
+                )}
+
+                {sendSuccess && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-success/30 bg-success-soft p-3 text-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-success-ink">
+                        <CheckCircle2 className="size-4" aria-hidden="true" />
+                        Delivered via{" "}
+                        {sendSuccess.mode === "ethereal"
+                          ? "Ethereal Preview Inbox"
+                          : "Personal SMTP"}{" "}
+                        to {sendSuccess.sentTo}
+                      </span>
+                      {sendSuccess.previewUrl && (
+                        <a
+                          href={sendSuccess.previewUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="pressable inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+                        >
+                          Open rendered email
+                          <ExternalLink className="size-3.5" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs text-secondary-fg">
+                      Outreach tracker updated automatically to{" "}
+                      <strong className="text-foreground">Test Sent</strong>.
+                    </p>
+                  </div>
+                )}
+              </TrayCard>
+            </Tray>
           </div>
 
-          {/* RIGHT PANE: Live Founder & Shared Context Fact-Check Panel */}
-          <aside className="space-y-4 bg-[var(--surface-subtle)] p-5 lg:col-span-5 lg:overflow-y-auto">
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-                Live Fact-Check Reference
-              </div>
-              <h3 className="mt-1 text-[16px] font-semibold tracking-[-0.01em] text-[var(--ink-primary)]">
-                {founder.name}
-              </h3>
-              <p className="text-[12.5px] text-[var(--ink-secondary)]">
-                {founder.role} · {startup.name} ({startup.stage}) · {founder.location}
-              </p>
-
-              {/* Highlighted Shared Connections Right Under Name */}
-              {match.sharedFacts.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {match.sharedFacts.map((fact) => (
-                    <span
-                      key={fact}
-                      className="rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--accent-ink)]"
-                    >
-                      {fact}
-                    </span>
-                  ))}
+          {/* RIGHT PANE: Calm Hairline-Divided Recipient Signal Dossier */}
+          <aside className="bg-tray/65 p-5 lg:col-span-5 lg:overflow-y-auto">
+            <TrayCard className="divide-y divide-border overflow-hidden">
+              {/* Recipient Header + Signal Meter */}
+              <div className="space-y-2.5 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Recipient Signal Dossier
+                  </span>
+                  <SignalMeter
+                    score={match.score}
+                    breakdown={match.breakdown}
+                    size="md"
+                    showMax
+                  />
                 </div>
-              )}
-            </div>
-
-            {/* Founder Hook & Bio */}
-            <div className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
-              <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                Founder Context
-              </div>
-              <p className="text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
-                {founder.bioSummary}
-              </p>
-
-              {founder.recentHook && (
-                <div className="rounded-lg bg-[var(--accent-soft)]/55 p-2.5 text-[12px]">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-ink)]">
-                    <Sparkles className="h-3 w-3" />
-                    Founder Hook:
-                  </span>{" "}
-                  <span className="text-[var(--ink-primary)]">{founder.recentHook}</span>
-                </div>
-              )}
-
-              <div className="grid gap-2.5 pt-1 text-[12px] sm:grid-cols-2">
                 <div>
-                  <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-muted)]">
-                    <GraduationCap className="h-3 w-3" /> Education
+                  <h3 className="font-editorial text-[22px] font-medium leading-tight tracking-[-0.02em] text-foreground">
+                    {founder.name}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-secondary-fg">
+                    {founder.role} · {startup.name} ({startup.stage}) · {founder.location}
+                  </p>
+                </div>
+
+                {match.sharedFacts.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {match.sharedFacts.map((fact) => (
+                      <span
+                        key={fact}
+                        className="rounded-lg border border-brand/20 bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-ink"
+                      >
+                        {fact}
+                      </span>
+                    ))}
                   </div>
-                  <div className="space-y-1">
-                    {founder.education.map((edu) => (
-                      <div key={edu} className="text-[var(--ink-primary)]">
-                        {edu}
-                      </div>
+                )}
+              </div>
+
+              {/* Founder Context */}
+              <div className="space-y-3 p-4">
+                <div className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Founder Context
+                </div>
+                <p className="text-xs leading-relaxed text-secondary-fg">
+                  {founder.bioSummary}
+                </p>
+
+                {founder.recentHook && (
+                  <div className="rounded-r-xl border-l-2 border-brand bg-brand-soft/65 py-2 pl-3 pr-3 text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand-ink">
+                      <Sparkles className="size-3.5" aria-hidden="true" />
+                      Founder Hook:
+                    </span>{" "}
+                    <span className="text-foreground">{founder.recentHook}</span>
+                  </div>
+                )}
+
+                <div className="grid gap-3 pt-0.5 text-xs sm:grid-cols-2">
+                  <div>
+                    <div className="mb-1 flex items-center gap-1 font-semibold text-muted-foreground">
+                      <GraduationCap className="size-3.5" aria-hidden="true" />
+                      Education
+                    </div>
+                    <div className="space-y-1 text-foreground">
+                      {founder.education.map((edu) => (
+                        <div key={edu}>{edu}</div>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="mb-1 flex items-center gap-1 font-semibold text-muted-foreground">
+                      <Building2 className="size-3.5" aria-hidden="true" />
+                      Past Companies
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      {founder.pastCompanies.map((co) => (
+                        <span
+                          key={co}
+                          className="rounded-lg bg-muted px-2 py-0.5 text-xs text-foreground"
+                        >
+                          {co}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Startup Context */}
+              <div className="space-y-3 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Startup · {startup.name}
+                  </span>
+                  <Badge variant="info" shape="tag">
+                    {startup.stage}
+                  </Badge>
+                </div>
+                <p className="text-[13px] font-medium text-foreground">
+                  {startup.tagline}
+                </p>
+                <p className="text-xs text-secondary-fg">
+                  <strong className="font-semibold text-foreground">Funding:</strong>{" "}
+                  {startup.fundingSummary} ·{" "}
+                  <strong className="font-semibold text-foreground">Team:</strong>{" "}
+                  {startup.teamSize}
+                </p>
+
+                <div className="rounded-r-xl border-l-2 border-warning bg-warning-soft/65 py-2 pl-3 pr-3 text-xs">
+                  <span className="inline-flex items-center gap-1 font-semibold text-warning-ink">
+                    <Newspaper className="size-3.5" aria-hidden="true" />
+                    Recent News Hook:
+                  </span>{" "}
+                  <span className="text-foreground">{startup.recentNewsHook}</span>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                    Tech Stack
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {startup.techStack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-lg bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
+                      >
+                        {tech}
+                      </span>
                     ))}
                   </div>
                 </div>
+
                 <div>
-                  <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-[var(--ink-muted)]">
-                    <Building2 className="h-3 w-3" /> Past Companies
+                  <div className="mb-1.5 text-xs font-semibold text-muted-foreground">
+                    Hiring Focus
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    {founder.pastCompanies.map((co) => (
+                  <div className="flex flex-wrap gap-1.5">
+                    {startup.hiringFocus.map((role) => (
                       <span
-                        key={co}
-                        className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 text-[11.5px] text-[var(--ink-primary)]"
+                        key={role}
+                        className="rounded-lg border border-border px-2 py-0.5 text-xs text-secondary-fg"
                       >
-                        {co}
+                        {role}
                       </span>
                     ))}
                   </div>
                 </div>
               </div>
-            </div>
 
-            {/* Startup Context */}
-            <div className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                  Startup · {startup.name}
-                </span>
-                <span className="rounded bg-[var(--sem-info-soft)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--sem-info)]">
-                  {startup.stage}
-                </span>
-              </div>
-              <p className="text-[12.5px] font-medium text-[var(--ink-primary)]">
-                {startup.tagline}
-              </p>
-              <p className="text-[12px] text-[var(--ink-secondary)]">
-                <strong>Funding:</strong> {startup.fundingSummary} ·{" "}
-                <strong>Team:</strong> {startup.teamSize}
-              </p>
-
-              <div className="rounded-lg border border-[var(--sem-warning)]/25 bg-[var(--sem-warning-soft)]/70 p-2.5 text-[12px]">
-                <span className="inline-flex items-center gap-1 font-semibold text-[var(--sem-warning)]">
-                  <Newspaper className="h-3 w-3" />
-                  Recent News Hook:
-                </span>{" "}
-                <span className="text-[var(--ink-primary)]">
-                  {startup.recentNewsHook}
-                </span>
-              </div>
-
-              <div>
-                <div className="mb-1 text-[11px] font-semibold text-[var(--ink-muted)]">
-                  Tech Stack
+              {/* Proof-of-Work Reference */}
+              <div className="space-y-2 p-4">
+                <div className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Your Proof-of-Work Reference
                 </div>
-                <div className="flex flex-wrap gap-1">
-                  {startup.techStack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="rounded bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--ink-primary)]"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
+                {profile.projects.length > 0 ? (
+                  <ul className="space-y-1.5 text-xs text-secondary-fg">
+                    {profile.projects.slice(0, 3).map((proj, idx) => (
+                      <li key={idx} className="leading-relaxed">
+                        <span className="font-mono text-muted-foreground">
+                          {String(idx + 1).padStart(2, "0")} ·
+                        </span>{" "}
+                        {proj}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Add shipped projects in Background to anchor stronger proof-of-work lines.
+                  </p>
+                )}
               </div>
-
-              <div>
-                <div className="mb-1 text-[11px] font-semibold text-[var(--ink-muted)]">
-                  Hiring Focus
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {startup.hiringFocus.map((role) => (
-                    <span
-                      key={role}
-                      className="rounded border border-[var(--border-hairline)] px-1.5 py-0.5 text-[11px] text-[var(--ink-secondary)]"
-                    >
-                      {role}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Your Cited Proof-of-Work Quick Reference */}
-            <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-3.5">
-              <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-                Your Proof-of-Work Reference
-              </div>
-              {profile.projects.length > 0 ? (
-                <ul className="space-y-1.5 text-[12px] text-[var(--ink-secondary)]">
-                  {profile.projects.slice(0, 3).map((proj, idx) => (
-                    <li key={idx} className="leading-relaxed">
-                      • {proj}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-[12px] text-[var(--ink-muted)]">
-                  Add shipped projects in Background to anchor stronger proof-of-work lines.
-                </p>
-              )}
-            </div>
+            </TrayCard>
           </aside>
         </div>
       </div>

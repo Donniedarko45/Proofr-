@@ -17,6 +17,10 @@ import {
   Table2,
   Users,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Tray, TrayCard, TrayHeader } from "@/components/ui/tray";
 import {
   exportOutreachAsCsv,
   exportOutreachAsJson,
@@ -44,32 +48,32 @@ interface OutreachViewProps {
 
 const STATUS_META: Record<
   OutreachStatus,
-  { label: string; pillClass: string; headerAccent: string }
+  { label: string; dotClass: string; tickClass: string }
 > = {
   drafted: {
     label: "Drafted",
-    pillClass: "bg-[var(--surface-muted)] text-[var(--ink-secondary)]",
-    headerAccent: "bg-[var(--ink-muted)]",
+    dotClass: "bg-muted-foreground",
+    tickClass: "bg-muted-foreground/55",
   },
   test_sent: {
     label: "Test Sent",
-    pillClass: "bg-[var(--sem-info-soft)] text-[var(--sem-info)]",
-    headerAccent: "bg-[var(--sem-info)]",
+    dotClass: "bg-info",
+    tickClass: "bg-info",
   },
   replied: {
     label: "Replied",
-    pillClass: "bg-[var(--sem-success-soft)] text-[var(--sem-success)]",
-    headerAccent: "bg-[var(--sem-success)]",
+    dotClass: "bg-success",
+    tickClass: "bg-success",
   },
   interviewing: {
     label: "Interviewing",
-    pillClass: "bg-[var(--accent-soft)] text-[var(--accent-ink)]",
-    headerAccent: "bg-[var(--accent)]",
+    dotClass: "bg-brand",
+    tickClass: "bg-brand",
   },
   archived: {
     label: "Archived",
-    pillClass: "bg-[var(--surface-muted)] text-[var(--ink-muted)]",
-    headerAccent: "bg-[var(--border-strong)]",
+    dotClass: "bg-border-strong",
+    tickClass: "bg-border-strong",
   },
 };
 
@@ -91,6 +95,8 @@ function isFollowUpDue(record: OutreachRecord): boolean {
   const today = new Date().toISOString().slice(0, 10);
   return record.followUpDate <= today;
 }
+
+const TOTAL_TICKS = 48;
 
 export function OutreachView({
   records,
@@ -124,19 +130,61 @@ export function OutreachView({
       archived: 0,
     };
     let followUpsDue = 0;
+    let scheduledFollowUps = 0;
     for (const r of records) {
       counts[r.status] += 1;
+      if (r.followUpDate) scheduledFollowUps += 1;
       if (isFollowUpDue(r)) followUpsDue += 1;
     }
+    const positiveCount = counts.replied + counts.interviewing;
+    const responseRate =
+      records.length > 0 ? Math.round((positiveCount / records.length) * 100) : 0;
+
     return {
       total: records.length,
+      counts,
       drafted: counts.drafted,
       testSent: counts.test_sent,
       replied: counts.replied,
       interviewing: counts.interviewing,
+      positiveCount,
+      responseRate,
       followUpsDue,
+      scheduledFollowUps,
     };
   }, [records]);
+
+  // Build 48 proportional pipeline ticks for the signature activity strip
+  const pipelineTicks = useMemo(() => {
+    if (kpis.total === 0) {
+      return Array.from({ length: TOTAL_TICKS }, (_, idx) => ({
+        idx,
+        status: null as OutreachStatus | null,
+      }));
+    }
+
+    const activeStatuses = OUTREACH_STATUSES.filter((s) => kpis.counts[s] > 0);
+    const ticks: Array<{ idx: number; status: OutreachStatus | null }> = [];
+    let remaining = TOTAL_TICKS;
+
+    activeStatuses.forEach((status, sIdx) => {
+      const count = kpis.counts[status];
+      const isLast = sIdx === activeStatuses.length - 1;
+      const share = isLast
+        ? remaining
+        : Math.max(1, Math.round((count / kpis.total) * TOTAL_TICKS));
+      const actual = Math.min(remaining, share);
+      for (let i = 0; i < actual; i += 1) {
+        ticks.push({ idx: ticks.length, status });
+      }
+      remaining -= actual;
+    });
+
+    while (ticks.length < TOTAL_TICKS) {
+      ticks.push({ idx: ticks.length, status: null });
+    }
+    return ticks;
+  }, [kpis]);
 
   const handleStatusChange = (
     recordId: string,
@@ -179,165 +227,270 @@ export function OutreachView({
   };
 
   return (
-    <div className="animate-fade-up space-y-6 pb-20 md:pb-12">
-      {/* Header + Toolbar */}
+    <div className="animate-fade-up space-y-6">
+      {/* Editorial Header + Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
+          <h1 className="font-editorial text-[28px] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">
             Outreach Tracker
           </h1>
-          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+          <p className="mt-1 max-w-[65ch] text-pretty text-[13px] text-secondary-fg">
             Track drafts, Ethereal test sends, follow-up cadences, replies, and interview momentum in one place.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] p-0.5 shadow-[var(--shadow-card)]">
-            <button
-              type="button"
-              onClick={() => setViewMode("board")}
-              className={cn(
-                "pressable inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium",
-                viewMode === "board"
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              )}
-            >
-              <Kanban className="h-3.5 w-3.5" />
-              Pipeline Board
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={cn(
-                "pressable inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium",
-                viewMode === "table"
-                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                  : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-              )}
-            >
-              <Table2 className="h-3.5 w-3.5" />
-              Table
-            </button>
-          </div>
+          <SegmentedControl
+            value={viewMode}
+            onChange={setViewMode}
+            ariaLabel="Choose outreach view layout"
+            options={[
+              {
+                value: "board",
+                label: "Pipeline Board",
+                icon: <Kanban className="size-3.5" aria-hidden="true" />,
+              },
+              {
+                value: "table",
+                label: "Table",
+                icon: <Table2 className="size-3.5" aria-hidden="true" />,
+              },
+            ]}
+          />
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={records.length === 0}
             onClick={() => exportOutreachAsCsv(records, startups, founders)}
-            className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-45"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="size-3.5" aria-hidden="true" />
             Export CSV
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={records.length === 0}
             onClick={() => exportOutreachAsJson(records, startups, founders)}
-            className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] disabled:opacity-45"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="size-3.5" aria-hidden="true" />
             JSON
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* KPI Strip: muted at 0, semantic color only when > 0 */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {(
-          [
-            { label: "Total Tracked", value: kpis.total, tone: "primary" },
-            { label: "Drafted", value: kpis.drafted, tone: "primary" },
-            { label: "Test Sent", value: kpis.testSent, tone: "info" },
-            { label: "Replied", value: kpis.replied, tone: "success" },
-            { label: "Interviewing", value: kpis.interviewing, tone: "accent" },
-            { label: "Follow-ups Due", value: kpis.followUpsDue, tone: "warning" },
-          ] as const
-        ).map((kpi) => {
-          const valueClass =
-            kpi.value === 0
-              ? "text-[var(--ink-muted)]"
-              : kpi.tone === "success"
-                ? "text-[var(--sem-success)]"
-                : kpi.tone === "accent"
-                  ? "text-[var(--accent-ink)]"
-                  : kpi.tone === "warning"
-                    ? "text-[var(--sem-warning)]"
-                    : kpi.tone === "info"
-                      ? "text-[var(--sem-info)]"
-                      : "text-[var(--ink-primary)]";
-
-          return (
-            <div
-              key={kpi.label}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] px-4 py-3 shadow-[var(--shadow-card)]"
-            >
-              <div className="text-[11.5px] font-medium text-[var(--ink-muted)]">
-                {kpi.label}
-              </div>
-              <div
+      {/* Warm Tray -> Card KPI Telemetry Strip + 48-Tick Pipeline Activity Strip */}
+      <Tray className="space-y-1.5">
+        <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+          {/* KPI 1: Total Tracked */}
+          <TrayCard className="p-4">
+            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              Total Tracked
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span
                 className={cn(
-                  "tabular-data mt-1 font-mono text-[22px] font-semibold leading-none",
-                  valueClass
+                  "tabular-data font-mono text-[24px] font-semibold leading-none tracking-tight",
+                  kpis.total === 0 ? "text-muted-foreground" : "text-foreground"
                 )}
               >
-                {kpi.value}
-              </div>
+                {kpis.total}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {kpis.total === 0
+                  ? "No active threads"
+                  : `${kpis.drafted} drafted`}
+              </span>
             </div>
-          );
-        })}
-      </div>
+          </TrayCard>
+
+          {/* KPI 2: Test Sent */}
+          <TrayCard className="p-4">
+            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              Test Sent
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span
+                className={cn(
+                  "tabular-data font-mono text-[24px] font-semibold leading-none tracking-tight",
+                  kpis.testSent === 0 ? "text-muted-foreground" : "text-info-ink"
+                )}
+              >
+                {kpis.testSent}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {kpis.total > 0 ? `of ${kpis.total} tracked` : "Ethereal / SMTP"}
+              </span>
+            </div>
+          </TrayCard>
+
+          {/* KPI 3: Replied & Interviewing */}
+          <TrayCard className="p-4">
+            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              Replied &amp; Interviewing
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span
+                className={cn(
+                  "tabular-data font-mono text-[24px] font-semibold leading-none tracking-tight",
+                  kpis.positiveCount === 0
+                    ? "text-muted-foreground"
+                    : "text-success-ink"
+                )}
+              >
+                {kpis.positiveCount}
+              </span>
+              <span className="tabular-data text-xs text-muted-foreground">
+                {kpis.total > 0
+                  ? `${kpis.responseRate}% response`
+                  : "0% response"}
+              </span>
+            </div>
+          </TrayCard>
+
+          {/* KPI 4: Follow-ups Due */}
+          <TrayCard className="p-4">
+            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+              Follow-ups Due
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span
+                className={cn(
+                  "tabular-data font-mono text-[24px] font-semibold leading-none tracking-tight",
+                  kpis.followUpsDue === 0
+                    ? "text-muted-foreground"
+                    : "text-warning-ink"
+                )}
+              >
+                {kpis.followUpsDue}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {kpis.followUpsDue > 0 ? "Action needed today" : "All caught up"}
+              </span>
+            </div>
+          </TrayCard>
+        </div>
+
+        {/* Signature 48-Tick Pipeline Activity Strip */}
+        <TrayCard className="space-y-2.5 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              Pipeline Activity Strip · 48-Tick Composition
+            </span>
+            <span className="tabular-data font-mono text-xs text-muted-foreground">
+              {kpis.scheduledFollowUps > 0
+                ? `${kpis.scheduledFollowUps} follow-up${kpis.scheduledFollowUps === 1 ? "" : "s"} scheduled · ${kpis.followUpsDue} due`
+                : "7d / 14d follow-up cadence ready"}
+            </span>
+          </div>
+
+          <div
+            role="img"
+            aria-label={
+              kpis.total === 0
+                ? "Pipeline empty: 0 contacts tracked across 5 stages"
+                : `Pipeline composition across ${kpis.total} contacts: ${kpis.drafted} drafted, ${kpis.testSent} test sent, ${kpis.replied} replied, ${kpis.interviewing} interviewing, ${kpis.counts.archived} archived`
+            }
+            className="grid h-5 grid-cols-[repeat(48,minmax(0,1fr))] gap-[2px]"
+          >
+            {pipelineTicks.map((tick) => (
+              <span
+                key={tick.idx}
+                title={
+                  tick.status
+                    ? `${STATUS_META[tick.status].label}: ${kpis.counts[tick.status]}`
+                    : "No outreach tracked yet"
+                }
+                className={cn(
+                  "block h-full rounded-[2px]",
+                  tick.status ? STATUS_META[tick.status].tickClass : "bg-muted"
+                )}
+              />
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {OUTREACH_STATUSES.map((st) => (
+                <span key={st} className="inline-flex items-center gap-1.5">
+                  <span
+                    className={cn("size-2 rounded-full", STATUS_META[st].dotClass)}
+                    aria-hidden="true"
+                  />
+                  <span className="text-secondary-fg">
+                    {STATUS_META[st].label}
+                  </span>
+                  <span
+                    className={cn(
+                      "tabular-data font-mono font-medium",
+                      kpis.counts[st] === 0
+                        ? "text-muted-foreground"
+                        : "text-foreground"
+                    )}
+                  >
+                    {kpis.counts[st]}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <span className="font-mono text-xs text-muted-foreground">
+              {kpis.total === 0
+                ? "Draft or test-send from People to populate"
+                : `${kpis.total} total`}
+            </span>
+          </div>
+        </TrayCard>
+      </Tray>
 
       {/* Empty State */}
       {records.length === 0 ? (
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-12 text-center shadow-[var(--shadow-card)]">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-ink)]">
-            <Mail className="h-5 w-5" />
+        <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center shadow-[var(--shadow-card)]">
+          <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-border bg-subtle text-brand-ink">
+            <Mail className="size-5" aria-hidden="true" />
           </div>
-          <h2 className="mt-3 text-[15px] font-semibold text-[var(--ink-primary)]">
+          <h2 className="mt-3 text-base font-semibold text-foreground">
             No outreach tracked yet
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-[13px] text-[var(--ink-secondary)]">
+          <p className="mx-auto mt-1 max-w-md text-pretty text-[13px] text-secondary-fg">
             Pick a top-matched founder from People, generate a grounded email, and save a draft or send a safe test email to see it appear in your pipeline.
           </p>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="md"
             onClick={onGoToPeople}
-            className="pressable mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)]"
+            className="mt-5"
           >
-            <Users className="h-4 w-4" />
+            <Users className="size-4" aria-hidden="true" />
             Browse Ranked Founders
-          </button>
+          </Button>
         </div>
       ) : viewMode === "board" ? (
-        /* Pipeline Board View (5 Columns — Calm Scannable Summary Cards) */
+        /* Pipeline Board View (5 Warm Tray Columns) */
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           {OUTREACH_STATUSES.map((status) => {
             const colRecords = records.filter((r) => r.status === status);
             const meta = STATUS_META[status];
             return (
-              <div
-                key={status}
-                className="flex flex-col rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
-              >
-                <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-3.5 py-2.5">
+              <Tray key={status} className="flex flex-col p-2">
+                <TrayHeader className="px-2.5 py-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={cn("h-2 w-2 rounded-full", meta.headerAccent)}
+                      className={cn("size-2 rounded-full", meta.dotClass)}
+                      aria-hidden="true"
                     />
-                    <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                    <span className="text-[13px] font-semibold text-foreground">
                       {meta.label}
                     </span>
                   </div>
-                  <span className="tabular-data rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  <span className="tabular-data rounded-full bg-card px-2 py-0.5 font-mono text-xs font-medium text-secondary-fg shadow-[var(--shadow-card)]">
                     {colRecords.length}
                   </span>
-                </div>
+                </TrayHeader>
 
-                <div className="flex-1 space-y-2.5 p-2.5">
+                <div className="flex-1 space-y-2 pt-1">
                   {colRecords.length === 0 ? (
-                    <div className="rounded-lg bg-[var(--surface-muted)]/55 px-3 py-6 text-center text-[11.5px] text-[var(--ink-muted)]">
+                    <div className="rounded-xl border border-dashed border-border/80 bg-card/45 px-3 py-6 text-center text-xs text-muted-foreground">
                       No contacts
                     </div>
                   ) : (
@@ -347,23 +500,25 @@ export function OutreachView({
                       const due = isFollowUpDue(rec);
                       const isEditing = editingCardId === rec.id;
                       const historyOpen = expandedHistoryId === rec.id;
+                      const editPanelId = `outreach-edit-${rec.id}`;
+                      const historyPanelId = `outreach-history-${rec.id}`;
 
                       return (
-                        <div
-                          key={rec.id}
-                          className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-3 shadow-[var(--shadow-card)]"
-                        >
-                          {/* Line 1: Founder & Startup + Due pill + Edit toggle */}
+                        <TrayCard key={rec.id} className="space-y-2.5 p-3">
+                          {/* Line 1: Founder & Startup + Due badge + Edit toggle */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[10.5px] font-semibold text-[var(--ink-primary)]">
+                              <span
+                                className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-semibold text-foreground"
+                                aria-hidden="true"
+                              >
                                 {getInitials(founder?.name ?? rec.founderId)}
                               </span>
                               <div className="min-w-0">
-                                <div className="truncate text-[13px] font-semibold leading-tight text-[var(--ink-primary)]">
+                                <div className="truncate text-[13px] font-semibold leading-tight text-foreground">
                                   {founder?.name ?? rec.founderId}
                                 </div>
-                                <div className="truncate text-[11.5px] leading-tight text-[var(--ink-secondary)]">
+                                <div className="truncate text-xs leading-tight text-secondary-fg">
                                   {startup?.name ?? rec.startupId}
                                 </div>
                               </div>
@@ -371,12 +526,14 @@ export function OutreachView({
 
                             <div className="flex shrink-0 items-center gap-1">
                               {due && (
-                                <span className="rounded bg-[var(--sem-warning-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--sem-warning)]">
+                                <Badge variant="warning" shape="tag">
                                   Due
-                                </span>
+                                </Badge>
                               )}
                               <button
                                 type="button"
+                                aria-expanded={isEditing}
+                                aria-controls={editPanelId}
                                 onClick={() =>
                                   setEditingCardId(isEditing ? null : rec.id)
                                 }
@@ -386,20 +543,20 @@ export function OutreachView({
                                     : `Edit ${founder?.name ?? rec.founderId}`
                                 }
                                 className={cn(
-                                  "pressable inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium",
+                                  "pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium",
                                   isEditing
-                                    ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                                    : "hover-muted text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                                    ? "bg-brand-soft text-brand-ink"
+                                    : "hover-muted text-muted-foreground hover:text-foreground"
                                 )}
                               >
                                 {isEditing ? (
                                   <>
-                                    <Check className="h-3 w-3" />
+                                    <Check className="size-3.5" aria-hidden="true" />
                                     <span>Done</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Pencil className="h-3 w-3" />
+                                    <Pencil className="size-3" aria-hidden="true" />
                                     <span>Edit</span>
                                   </>
                                 )}
@@ -408,47 +565,54 @@ export function OutreachView({
                           </div>
 
                           {/* Line 2: Scannable Subject Line */}
-                          <p className="line-clamp-2 text-[12px] leading-snug font-medium text-[var(--ink-secondary)]">
+                          <p className="line-clamp-2 text-xs font-medium leading-snug text-secondary-fg">
                             {rec.subject}
                           </p>
 
-                          {/* Line 3: Compact Follow-up chip + 1-line Notes/Reply preview (when not editing) */}
-                          {!isEditing && (
-                            <div className="space-y-1.5">
-                              {(rec.followUpDate || rec.replySummary || rec.notes) && (
-                                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                  {rec.followUpDate && (
-                                    <span
-                                      className={cn(
-                                        "tabular-data inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] font-medium",
-                                        due
-                                          ? "bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]"
-                                          : "bg-[var(--surface-muted)] text-[var(--ink-secondary)]"
-                                      )}
-                                    >
-                                      <CalendarClock className="h-3 w-3" />
-                                      {rec.followUpDate}
-                                    </span>
-                                  )}
-                                  {rec.replySummary && (
-                                    <span className="truncate rounded bg-[var(--sem-success-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--sem-success)]">
-                                      {rec.replySummary}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
-                              {rec.notes && (
-                                <p className="truncate text-[11.5px] text-[var(--ink-muted)]">
-                                  {rec.notes}
-                                </p>
-                              )}
-                            </div>
-                          )}
+                          {/* Line 3: Compact Follow-up chip + Reply/Notes preview */}
+                          {!isEditing &&
+                            (rec.followUpDate || rec.replySummary || rec.notes) && (
+                              <div className="space-y-1.5">
+                                {(rec.followUpDate || rec.replySummary) && (
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    {rec.followUpDate && (
+                                      <Badge
+                                        variant={due ? "warning" : "neutral"}
+                                        shape="tag"
+                                        className="font-mono"
+                                      >
+                                        <CalendarClock
+                                          className="size-3"
+                                          aria-hidden="true"
+                                        />
+                                        {rec.followUpDate}
+                                      </Badge>
+                                    )}
+                                    {rec.replySummary && (
+                                      <Badge
+                                        variant="success"
+                                        shape="tag"
+                                        className="max-w-full truncate"
+                                      >
+                                        {rec.replySummary}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                )}
+                                {rec.notes && (
+                                  <p className="truncate text-xs text-muted-foreground">
+                                    {rec.notes}
+                                  </p>
+                                )}
+                              </div>
+                            )}
 
                           {/* Expandable Inline Edit Controls */}
                           {isEditing && (
-                            <div className="space-y-2.5 border-t border-[var(--border-hairline)] pt-2.5">
-                              {/* Status Selector + Quick Replied */}
+                            <div
+                              id={editPanelId}
+                              className="space-y-2.5 border-t border-border pt-2.5"
+                            >
                               <div className="flex items-center gap-1.5">
                                 <div className="relative flex-1">
                                   <select
@@ -460,7 +624,7 @@ export function OutreachView({
                                         e.target.value as OutreachStatus
                                       )
                                     }
-                                    className="reach-select h-7 w-full appearance-none rounded-md bg-[var(--surface-subtle)] pl-2 pr-7 text-[11.5px] font-medium text-[var(--ink-primary)]"
+                                    className="reach-select h-9 w-full appearance-none rounded-lg pl-2.5 pr-7 text-base font-medium sm:h-8 sm:text-xs"
                                   >
                                     {OUTREACH_STATUSES.map((st) => (
                                       <option key={st} value={st}>
@@ -468,7 +632,10 @@ export function OutreachView({
                                       </option>
                                     ))}
                                   </select>
-                                  <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--ink-muted)]" />
+                                  <ChevronDown
+                                    className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                                    aria-hidden="true"
+                                  />
                                 </div>
 
                                 {rec.status !== "replied" &&
@@ -483,19 +650,24 @@ export function OutreachView({
                                         )
                                       }
                                       title="Mark Replied"
-                                      className="pressable inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-[var(--sem-success-soft)] px-2 text-[11px] font-semibold text-[var(--sem-success)] hover:opacity-85"
+                                      className="pressable inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-success-soft px-2.5 text-xs font-semibold text-success-ink hover:opacity-85 sm:h-8"
                                     >
-                                      <MessageSquareCheck className="h-3 w-3" />
+                                      <MessageSquareCheck
+                                        className="size-3.5"
+                                        aria-hidden="true"
+                                      />
                                       Replied
                                     </button>
                                   )}
                               </div>
 
-                              {/* Follow-up Date + +7d / +14d */}
-                              <div className="space-y-1">
-                                <div className="flex items-center justify-between text-[11px] text-[var(--ink-muted)]">
+                              <div className="space-y-1.5">
+                                <div className="flex items-center justify-between text-xs text-muted-foreground">
                                   <span className="inline-flex items-center gap-1">
-                                    <CalendarClock className="h-3 w-3" />
+                                    <CalendarClock
+                                      className="size-3.5"
+                                      aria-hidden="true"
+                                    />
                                     Follow-up
                                   </span>
                                   <div className="flex items-center gap-1">
@@ -504,7 +676,7 @@ export function OutreachView({
                                       onClick={() =>
                                         handleFollowUpChange(rec.id, addDaysIso(7))
                                       }
-                                      className="pressable rounded border border-[var(--border-hairline)] px-1.5 py-0.25 font-mono text-[10px] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
+                                      className="pressable min-h-[28px] cursor-pointer rounded-md border border-border bg-subtle px-2 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink"
                                     >
                                       +7d
                                     </button>
@@ -513,7 +685,7 @@ export function OutreachView({
                                       onClick={() =>
                                         handleFollowUpChange(rec.id, addDaysIso(14))
                                       }
-                                      className="pressable rounded border border-[var(--border-hairline)] px-1.5 py-0.25 font-mono text-[10px] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
+                                      className="pressable min-h-[28px] cursor-pointer rounded-md border border-border bg-subtle px-2 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink"
                                     >
                                       +14d
                                     </button>
@@ -521,30 +693,32 @@ export function OutreachView({
                                 </div>
                                 <input
                                   type="date"
+                                  aria-label={`Follow-up date for ${founder?.name ?? rec.founderId}`}
                                   value={rec.followUpDate ?? ""}
                                   onChange={(e) =>
                                     handleFollowUpChange(rec.id, e.target.value)
                                   }
-                                  className="reach-input tabular-data h-7 w-full rounded-md bg-[var(--surface-subtle)] px-2 font-mono text-[11px] text-[var(--ink-primary)]"
+                                  className="reach-input tabular-data h-9 w-full rounded-lg px-2.5 font-mono text-base sm:h-8 sm:text-xs"
                                 />
                               </div>
 
-                              {/* Notes & Reply Summary */}
                               <div className="space-y-1.5">
                                 <textarea
                                   rows={2}
+                                  aria-label={`Notes for ${founder?.name ?? rec.founderId}`}
                                   value={rec.notes}
                                   onChange={(e) =>
                                     handleNotesChange(rec.id, e.target.value)
                                   }
-                                  placeholder="Add call notes, links, or next step..."
-                                  className="reach-input w-full rounded-md bg-[var(--surface-subtle)] p-2 text-[11.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                                  placeholder="Add call notes, links, or next step…"
+                                  className="reach-input w-full rounded-lg p-2 text-base sm:text-xs"
                                 />
                                 {(rec.status === "replied" ||
                                   rec.status === "interviewing" ||
                                   rec.replySummary) && (
                                   <input
                                     type="text"
+                                    aria-label={`Reply summary for ${founder?.name ?? rec.founderId}`}
                                     value={rec.replySummary ?? ""}
                                     onChange={(e) =>
                                       handleReplySummaryChange(
@@ -552,8 +726,8 @@ export function OutreachView({
                                         e.target.value
                                       )
                                     }
-                                    placeholder="Reply summary (e.g. 'Intro call Thu 4pm')"
-                                    className="reach-input w-full rounded-md bg-[var(--sem-success-soft)]/50 px-2 py-1 text-[11.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                                    placeholder="Reply summary (e.g. ‘Intro call Thu 4pm’)"
+                                    className="reach-input h-9 w-full rounded-lg px-2.5 text-base sm:h-8 sm:text-xs"
                                   />
                                 )}
                               </div>
@@ -561,35 +735,41 @@ export function OutreachView({
                           )}
 
                           {/* Footer Actions: Preview URL, History, Open Studio */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] pt-2 text-[11.5px]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs">
                             <div className="flex items-center gap-2">
                               {rec.previewUrl && (
                                 <a
                                   href={rec.previewUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 font-medium text-[var(--sem-success)] hover:underline"
+                                  className="inline-flex items-center gap-1 font-medium text-success-ink hover:underline"
                                 >
-                                  Preview <ExternalLink className="h-3 w-3" />
+                                  Preview{" "}
+                                  <ExternalLink
+                                    className="size-3"
+                                    aria-hidden="true"
+                                  />
                                 </a>
                               )}
                               <button
                                 type="button"
+                                aria-expanded={historyOpen}
+                                aria-controls={historyPanelId}
                                 onClick={() =>
                                   setExpandedHistoryId(
                                     historyOpen ? null : rec.id
                                   )
                                 }
-                                className="inline-flex items-center gap-1 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+                                className="inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-md px-1 text-muted-foreground hover:text-foreground"
                               >
-                                <History className="h-3 w-3" />
-                                <span className="tabular-data">
+                                <History className="size-3.5" aria-hidden="true" />
+                                <span className="tabular-data font-mono">
                                   {rec.history.length}
                                 </span>
                                 {historyOpen ? (
-                                  <ChevronUp className="h-3 w-3" />
+                                  <ChevronUp className="size-3.5" aria-hidden="true" />
                                 ) : (
-                                  <ChevronDown className="h-3 w-3" />
+                                  <ChevronDown className="size-3.5" aria-hidden="true" />
                                 )}
                               </button>
                             </div>
@@ -599,7 +779,7 @@ export function OutreachView({
                               onClick={() =>
                                 onOpenStudioForFounder(rec.founderId)
                               }
-                              className="pressable font-medium text-[var(--accent-ink)] hover:underline"
+                              className="pressable cursor-pointer font-semibold text-brand-ink hover:underline"
                             >
                               Open studio →
                             </button>
@@ -607,49 +787,67 @@ export function OutreachView({
 
                           {/* Timestamped Status History */}
                           {historyOpen && (
-                            <div className="space-y-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-2 text-[11px]">
+                            <div
+                              id={historyPanelId}
+                              className="space-y-1.5 rounded-xl border border-border bg-subtle p-2.5 text-xs"
+                            >
                               {rec.history.map((h, i) => (
                                 <div
                                   key={`${h.timestamp}-${i}`}
                                   className="flex items-start justify-between gap-2"
                                 >
-                                  <span className="text-[var(--ink-secondary)]">
-                                    <strong className="text-[var(--ink-primary)]">
+                                  <span className="text-secondary-fg">
+                                    <strong className="font-semibold text-foreground">
                                       {STATUS_META[h.status].label}:
                                     </strong>{" "}
                                     {h.note}
                                   </span>
-                                  <span className="tabular-data shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
+                                  <span className="tabular-data shrink-0 font-mono text-xs text-muted-foreground">
                                     {formatShortDate(h.timestamp)}
                                   </span>
                                 </div>
                               ))}
                             </div>
                           )}
-                        </div>
+                        </TrayCard>
                       );
                     })
                   )}
                 </div>
-              </div>
+              </Tray>
             );
           })}
         </div>
       ) : (
         /* Table View */
-        <div className="overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
-          <table className="w-full min-w-[820px] border-collapse text-left">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+          <table className="w-full min-w-[840px] border-collapse text-left">
+            <caption className="sr-only">
+              Tracked founder outreach records, statuses, and follow-up dates
+            </caption>
             <thead>
-              <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-muted)]/75 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-                <th className="py-2.5 pl-4 pr-3">Founder &amp; Startup</th>
-                <th className="px-3 py-2.5">Subject</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5">Follow-Up</th>
-                <th className="px-3 py-2.5">Notes / Reply</th>
-                <th className="py-2.5 pl-3 pr-4 text-right">Actions</th>
+              <tr className="border-b border-border bg-subtle font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <th scope="col" className="py-3 pl-4 pr-3">
+                  Founder &amp; Startup
+                </th>
+                <th scope="col" className="px-3 py-3">
+                  Subject
+                </th>
+                <th scope="col" className="px-3 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-3 py-3">
+                  Follow-Up
+                </th>
+                <th scope="col" className="px-3 py-3">
+                  Notes / Reply
+                </th>
+                <th scope="col" className="py-3 pl-3 pr-4 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-hairline)]">
+            <tbody className="divide-y divide-border">
               {records.map((rec) => {
                 const founder = founderById.get(rec.founderId);
                 const startup = startupById.get(rec.startupId);
@@ -657,22 +855,22 @@ export function OutreachView({
 
                 return (
                   <tr key={rec.id} className="hover-surface">
-                    <td className="py-3 pl-4 pr-3">
-                      <div className="font-semibold text-[13px] text-[var(--ink-primary)]">
+                    <th scope="row" className="py-3 pl-4 pr-3 text-left font-normal">
+                      <div className="text-[13px] font-semibold text-foreground">
                         {founder?.name ?? rec.founderId}
                       </div>
-                      <div className="text-[11.5px] text-[var(--ink-secondary)]">
+                      <div className="text-xs text-secondary-fg">
                         {startup?.name ?? rec.startupId}
                         {rec.sentAt && (
-                          <span className="tabular-data ml-1.5 text-[var(--ink-muted)]">
+                          <span className="tabular-data ml-1.5 text-muted-foreground">
                             · Sent {formatShortDate(rec.sentAt)}
                           </span>
                         )}
                       </div>
-                    </td>
+                    </th>
 
-                    <td className="max-w-[220px] px-3 py-3">
-                      <div className="truncate text-[12.5px] font-medium text-[var(--ink-primary)]">
+                    <td className="max-w-[240px] px-3 py-3">
+                      <div className="truncate text-xs font-medium text-foreground">
                         {rec.subject}
                       </div>
                       {rec.previewUrl && (
@@ -680,9 +878,10 @@ export function OutreachView({
                           href={rec.previewUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-0.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--sem-success)] hover:underline"
+                          className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-success-ink hover:underline"
                         >
-                          Ethereal Preview <ExternalLink className="h-3 w-3" />
+                          Ethereal Preview{" "}
+                          <ExternalLink className="size-3" aria-hidden="true" />
                         </a>
                       )}
                     </td>
@@ -699,7 +898,7 @@ export function OutreachView({
                                 e.target.value as OutreachStatus
                               )
                             }
-                            className="reach-select h-7 appearance-none rounded-md bg-[var(--surface-subtle)] pl-2 pr-7 text-[12px] font-medium text-[var(--ink-primary)]"
+                            className="reach-select h-8 appearance-none rounded-lg pl-2.5 pr-7 text-xs font-medium"
                           >
                             {OUTREACH_STATUSES.map((st) => (
                               <option key={st} value={st}>
@@ -707,7 +906,10 @@ export function OutreachView({
                               </option>
                             ))}
                           </select>
-                          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--ink-muted)]" />
+                          <ChevronDown
+                            className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                          />
                         </div>
                         {rec.status !== "replied" &&
                           rec.status !== "interviewing" && (
@@ -720,9 +922,9 @@ export function OutreachView({
                                   "Marked replied from table view"
                                 )
                               }
-                              className="pressable inline-flex h-7 items-center gap-1 whitespace-nowrap rounded-md bg-[var(--sem-success-soft)] px-2 text-[11px] font-semibold text-[var(--sem-success)]"
+                              className="pressable inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-lg bg-success-soft px-2.5 text-xs font-semibold text-success-ink"
                             >
-                              <CheckCircle2 className="h-3 w-3" />
+                              <CheckCircle2 className="size-3.5" aria-hidden="true" />
                               Replied
                             </button>
                           )}
@@ -730,18 +932,18 @@ export function OutreachView({
                     </td>
 
                     <td className="px-3 py-3">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1.5">
                         <input
                           type="date"
+                          aria-label={`Follow-up date for ${founder?.name ?? rec.founderId}`}
                           value={rec.followUpDate ?? ""}
                           onChange={(e) =>
                             handleFollowUpChange(rec.id, e.target.value)
                           }
                           className={cn(
-                            "reach-input tabular-data h-7 rounded-md px-2 font-mono text-[11px]",
-                            due
-                              ? "border-[var(--sem-warning)] bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]"
-                              : "bg-[var(--surface-subtle)] text-[var(--ink-primary)]"
+                            "reach-input tabular-data h-8 rounded-lg px-2 font-mono text-xs",
+                            due &&
+                              "border-warning bg-warning-soft text-warning-ink"
                           )}
                         />
                         <button
@@ -749,7 +951,7 @@ export function OutreachView({
                           onClick={() =>
                             handleFollowUpChange(rec.id, addDaysIso(7))
                           }
-                          className="pressable rounded border border-[var(--border-hairline)] px-1.5 py-1 font-mono text-[10px] text-[var(--ink-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
+                          className="pressable h-8 cursor-pointer rounded-lg border border-border bg-subtle px-2 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink"
                         >
                           +7d
                         </button>
@@ -759,24 +961,25 @@ export function OutreachView({
                     <td className="px-3 py-3">
                       <input
                         type="text"
+                        aria-label={`Notes for ${founder?.name ?? rec.founderId}`}
                         value={rec.notes}
                         onChange={(e) =>
                           handleNotesChange(rec.id, e.target.value)
                         }
-                        placeholder="Add note..."
-                        className="reach-input h-7 w-full min-w-[160px] rounded-md bg-[var(--surface-subtle)] px-2 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                        placeholder="Add note…"
+                        className="reach-input h-8 w-full min-w-[160px] rounded-lg px-2.5 text-xs"
                       />
                     </td>
 
                     <td className="py-3 pl-3 pr-4 text-right">
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => onOpenStudioForFounder(rec.founderId)}
-                        className="pressable inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--accent-ink)] hover:border-[var(--accent)]"
                       >
-                        <Mail className="h-3.5 w-3.5" />
+                        <Mail className="size-3.5" aria-hidden="true" />
                         Studio
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 );
