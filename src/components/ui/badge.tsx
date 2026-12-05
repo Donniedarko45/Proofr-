@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 export const badgeVariants = cva(
-  "tabular-data inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium leading-tight whitespace-nowrap",
+  "tabular-data inline-flex items-center gap-1.5 border px-2 py-0.5 text-xs font-medium tracking-[-0.008em] leading-tight whitespace-nowrap",
   {
     variants: {
       variant: {
@@ -13,7 +13,7 @@ export const badgeVariants = cva(
         info: "border-info/25 bg-info-soft text-info-ink",
         warning: "border-warning/30 bg-warning-soft text-warning-ink",
         danger: "border-danger/25 bg-danger-soft text-danger-ink",
-        mono: "border-border bg-subtle font-mono uppercase tracking-wider text-muted-foreground",
+        mono: "border-border bg-subtle font-mono text-muted-foreground",
       },
       shape: {
         pill: "rounded-full",

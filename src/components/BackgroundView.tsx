@@ -556,7 +556,7 @@ export function BackgroundView({
             </span>
           </div>
 
-          <h1 className="font-editorial text-[36px] font-medium leading-[1.06] tracking-[-0.025em] text-balance text-foreground sm:text-[44px]">
+          <h1 className="text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-balance text-foreground sm:text-[42px]">
             Map your background to India’s best startup founders.
           </h1>
           <p className="mt-2.5 max-w-[58ch] text-pretty text-sm leading-relaxed text-secondary-fg sm:text-[15px]">

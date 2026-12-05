@@ -176,7 +176,7 @@ export function Navbar({
                 className="size-1.5 shrink-0 rounded-full bg-success"
                 aria-hidden="true"
               />
-              <span className="hidden font-mono uppercase tracking-wider sm:inline">
+              <span className="hidden tracking-[-0.008em] sm:inline">
                 {modeLabel}
               </span>
               <Settings2

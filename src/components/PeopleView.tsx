@@ -351,7 +351,7 @@ export function PeopleView({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-editorial text-[28px] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">
+            <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance text-foreground">
               People
             </h1>
             <Badge variant="neutral">
@@ -566,7 +566,7 @@ export function PeopleView({
                 Ranked Indian startup founders matched to your background
               </caption>
               <thead className="sticky top-14 z-10">
-                <tr className="border-b border-border bg-subtle/95 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground backdrop-blur-sm">
+                <tr className="border-b border-border bg-subtle/95 text-xs font-medium tracking-[-0.008em] text-muted-foreground backdrop-blur-sm">
                   <th scope="col" className="w-[60px] rounded-tl-2xl py-3 pl-4 pr-2">
                     Rank
                   </th>
@@ -655,7 +655,7 @@ export function PeopleView({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
-                              <span className="truncate text-[13px] font-semibold leading-tight tracking-[-0.01em] text-foreground group-hover:text-brand-ink">
+                              <span className="truncate text-[13px] font-semibold leading-tight tracking-[-0.015em] text-foreground group-hover:text-brand-ink">
                                 {founder.name}
                               </span>
                               {statusMeta && (
@@ -759,9 +759,17 @@ export function PeopleView({
             </table>
 
             {/* Quiet Instrument Table Footer */}
-            <div className="flex items-center justify-between border-t border-border bg-subtle px-4 py-2.5 font-mono text-xs text-muted-foreground">
-              <span className="tabular-data">
-                Showing {filteredAndSorted.length} of {founders.length} founders · sorted by {sortLabel}
+            <div className="flex items-center justify-between border-t border-border bg-subtle px-4 py-2.5 text-xs text-muted-foreground">
+              <span>
+                Showing{" "}
+                <span className="tabular-data font-mono font-medium text-secondary-fg">
+                  {filteredAndSorted.length}
+                </span>{" "}
+                of{" "}
+                <span className="tabular-data font-mono font-medium text-secondary-fg">
+                  {founders.length}
+                </span>{" "}
+                founders · sorted by {sortLabel}
               </span>
               <span>Click any row to open Signal Dossier</span>
             </div>

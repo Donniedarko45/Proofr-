@@ -174,7 +174,7 @@ export function FounderProfileDrawer({
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2
                   id="founder-drawer-title"
-                  className="font-editorial text-[24px] font-medium leading-tight tracking-[-0.02em] text-foreground"
+                  className="text-[22px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground"
                 >
                   {founder.name}
                 </h2>
@@ -237,7 +237,7 @@ export function FounderProfileDrawer({
           <section className="px-5 py-5">
             <Tray>
               <TrayHeader>
-                <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-[13px] font-semibold tracking-[-0.015em] text-foreground">
                   Signal Dossier · 5-Dimension Breakdown
                 </h3>
                 <span className="tabular-data font-mono text-xs font-semibold text-brand-ink">
@@ -276,7 +276,7 @@ export function FounderProfileDrawer({
 
                 {match.reasons.length > 0 && (
                   <div className="mt-5 border-t border-border pt-4">
-                    <p className="mb-2 font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    <p className="mb-2 text-xs font-semibold tracking-[-0.01em] text-foreground">
                       Why you match
                     </p>
                     <ul className="divide-y divide-border">
@@ -307,7 +307,7 @@ export function FounderProfileDrawer({
 
           {/* 2. Founder Background */}
           <section className="space-y-4 px-5 py-5">
-            <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-[13px] font-semibold tracking-[-0.015em] text-foreground">
               Founder Background
             </h3>
             <p className="max-w-[60ch] text-pretty text-sm leading-relaxed text-secondary-fg">
@@ -316,7 +316,7 @@ export function FounderProfileDrawer({
 
             {founder.recentHook && (
               <div className="rounded-r-xl border-l-2 border-brand bg-brand-soft/65 py-2.5 pl-3.5 pr-3.5">
-                <div className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-brand-ink">
+                <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[-0.01em] text-brand-ink">
                   <Sparkles className="size-3.5" aria-hidden="true" />
                   Recent Founder Hook
                 </div>
@@ -408,7 +408,7 @@ export function FounderProfileDrawer({
           {/* 3. Startup Dossier */}
           <section className="space-y-4 px-5 py-5">
             <div>
-              <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-[13px] font-semibold tracking-[-0.015em] text-foreground">
                 Startup Dossier · {startup.name}
               </h3>
               <p className="mt-1 text-sm font-medium leading-snug text-foreground">
@@ -420,7 +420,7 @@ export function FounderProfileDrawer({
             <div className="divide-y divide-border rounded-xl border border-border bg-subtle text-xs">
               <div className="grid grid-cols-3 divide-x divide-border">
                 <div className="px-3.5 py-2.5">
-                  <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-medium text-muted-foreground">
                     Stage
                   </div>
                   <div className="mt-1 font-semibold text-info-ink">
@@ -428,7 +428,7 @@ export function FounderProfileDrawer({
                   </div>
                 </div>
                 <div className="px-3.5 py-2.5">
-                  <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-medium text-muted-foreground">
                     Team Size
                   </div>
                   <div className="tabular-data mt-1 inline-flex items-center gap-1 font-medium text-foreground">
@@ -437,7 +437,7 @@ export function FounderProfileDrawer({
                   </div>
                 </div>
                 <div className="px-3.5 py-2.5">
-                  <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                  <div className="text-xs font-medium text-muted-foreground">
                     Founded
                   </div>
                   <div className="tabular-data mt-1 font-mono font-medium text-foreground">
@@ -446,7 +446,7 @@ export function FounderProfileDrawer({
                 </div>
               </div>
               <div className="px-3.5 py-2.5">
-                <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Funding
                 </div>
                 <div className="mt-1 text-[13px] font-medium leading-snug text-foreground">
@@ -456,7 +456,7 @@ export function FounderProfileDrawer({
             </div>
 
             <div>
-              <div className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <div className="text-xs font-semibold text-muted-foreground">
                 Why work here
               </div>
               <p className="mt-1 text-[13px] leading-relaxed text-secondary-fg">
@@ -465,7 +465,7 @@ export function FounderProfileDrawer({
             </div>
 
             <div className="rounded-r-xl border-l-2 border-warning bg-warning-soft/65 py-2.5 pl-3.5 pr-3.5">
-              <div className="flex items-center gap-1.5 font-mono text-xs font-medium uppercase tracking-wider text-warning-ink">
+              <div className="flex items-center gap-1.5 text-xs font-semibold tracking-[-0.01em] text-warning-ink">
                 <Newspaper className="size-3.5" aria-hidden="true" />
                 Recent Startup News Hook
               </div>
@@ -483,7 +483,7 @@ export function FounderProfileDrawer({
                   {startup.techStack.map((tech) => (
                     <span
                       key={tech}
-                      className="rounded-lg bg-muted px-2.5 py-0.5 font-mono text-xs text-foreground"
+                      className="rounded-lg bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground"
                     >
                       {tech}
                     </span>
@@ -536,7 +536,7 @@ export function FounderProfileDrawer({
           {/* 4. Live Founder Email & DNS Verification */}
           <section className="space-y-3 px-5 py-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-[13px] font-semibold tracking-[-0.015em] text-foreground">
                 Email Pattern &amp; Live DNS Verification
               </h3>
               <Badge variant="warning">Inferred · never emailed</Badge>
@@ -621,8 +621,8 @@ export function FounderProfileDrawer({
 
                     {verifyResult.verification.mxRecords.length > 0 && (
                       <div>
-                        <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                          Live MX Records ({verifyResult.verification.mxRecords.length})
+                        <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+                          Live MX Records (<span className="tabular-data font-mono">{verifyResult.verification.mxRecords.length}</span>)
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {verifyResult.verification.mxRecords.slice(0, 4).map((mx) => (
@@ -639,7 +639,7 @@ export function FounderProfileDrawer({
 
                     {verifyResult.candidates.length > 0 && (
                       <div>
-                        <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                        <div className="mb-1.5 text-xs font-medium text-muted-foreground">
                           Candidate Work Patterns
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -671,9 +671,9 @@ export function FounderProfileDrawer({
 
         {/* Translucent Sticky Footer CTA */}
         <div className="surface-translucent sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-3.5">
-          <div className="font-mono text-xs text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             Safe Test-Send · blocks{" "}
-            <span className="text-foreground">{startup.domain}</span>
+            <code className="font-mono text-foreground">{startup.domain}</code>
           </div>
           <Button
             variant="primary"

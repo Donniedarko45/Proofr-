@@ -395,7 +395,7 @@ export function EmailStudioModal({
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2
                   id={ids.title}
-                  className="truncate text-sm font-semibold tracking-[-0.01em] text-foreground sm:text-[15px]"
+                  className="truncate text-sm font-semibold tracking-[-0.02em] text-foreground sm:text-[15px]"
                 >
                   Draft to {founder.name} · {founder.role} at {startup.name}
                 </h2>
@@ -406,8 +406,8 @@ export function EmailStudioModal({
                   showMax
                 />
               </div>
-              <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                Engine: <span className="text-secondary-fg">{generatedBy}</span> · Plain-text grounded composer
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Engine: <code className="font-mono text-secondary-fg">{generatedBy}</code> · Plain-text grounded composer
               </p>
             </div>
           </div>
@@ -466,7 +466,7 @@ export function EmailStudioModal({
             {/* Tone Selector Tray */}
             <Tray>
               <TrayHeader>
-                <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   Tone &amp; Angle
                 </span>
                 <Button
@@ -564,10 +564,10 @@ export function EmailStudioModal({
               <TrayCard className="overflow-hidden focus-within:border-ring">
                 {/* To Row */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border bg-subtle/70 px-4 py-2.5 text-xs">
-                  <span className="w-14 shrink-0 font-mono uppercase tracking-wider text-muted-foreground">
+                  <span className="w-14 shrink-0 font-medium text-muted-foreground">
                     To
                   </span>
-                  <span className="font-mono font-semibold text-foreground">
+                  <span className="font-mono font-medium text-foreground">
                     {founder.inferredEmail}
                   </span>
                   <span className="text-muted-foreground">
@@ -579,7 +579,7 @@ export function EmailStudioModal({
                 <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
                   <label
                     htmlFor={ids.subject}
-                    className="w-14 shrink-0 font-mono text-xs uppercase tracking-wider text-muted-foreground"
+                    className="w-14 shrink-0 text-xs font-medium text-muted-foreground"
                   >
                     Subject
                   </label>
@@ -658,11 +658,14 @@ export function EmailStudioModal({
             {/* Grounded Facts Audit — clean hairline section */}
             <div className="space-y-2 border-t border-border pt-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   Grounded Facts Audit · Zero Hallucination Proof
                 </span>
-                <span className="tabular-data font-mono text-xs text-muted-foreground">
-                  {groundedFacts.length} verified facts cited
+                <span className="text-xs text-muted-foreground">
+                  <span className="tabular-data font-mono font-medium text-secondary-fg">
+                    {groundedFacts.length}
+                  </span>{" "}
+                  verified facts cited
                 </span>
               </div>
 
@@ -716,7 +719,7 @@ export function EmailStudioModal({
                 <div>
                   <label
                     htmlFor={ids.testRecipient}
-                    className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                    className="mb-1.5 block text-xs font-medium text-secondary-fg"
                   >
                     Your Test Recipient Email
                   </label>
@@ -815,7 +818,7 @@ export function EmailStudioModal({
               {/* Recipient Header + Signal Meter */}
               <div className="space-y-2.5 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Recipient Signal Dossier
                   </span>
                   <SignalMeter
@@ -826,7 +829,7 @@ export function EmailStudioModal({
                   />
                 </div>
                 <div>
-                  <h3 className="font-editorial text-[22px] font-medium leading-tight tracking-[-0.02em] text-foreground">
+                  <h3 className="text-[20px] font-semibold leading-[1.15] tracking-[-0.02em] text-foreground">
                     {founder.name}
                   </h3>
                   <p className="mt-0.5 text-xs text-secondary-fg">
@@ -850,7 +853,7 @@ export function EmailStudioModal({
 
               {/* Founder Context */}
               <div className="space-y-3 p-4">
-                <div className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   Founder Context
                 </div>
                 <p className="text-xs leading-relaxed text-secondary-fg">
@@ -901,7 +904,7 @@ export function EmailStudioModal({
               {/* Startup Context */}
               <div className="space-y-3 p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                     Startup · {startup.name}
                   </span>
                   <Badge variant="info" shape="tag">
@@ -934,7 +937,7 @@ export function EmailStudioModal({
                     {startup.techStack.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-lg bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
+                        className="rounded-lg bg-muted px-2 py-0.5 text-xs font-medium text-foreground"
                       >
                         {tech}
                       </span>
@@ -961,7 +964,7 @@ export function EmailStudioModal({
 
               {/* Proof-of-Work Reference */}
               <div className="space-y-2 p-4">
-                <div className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   Your Proof-of-Work Reference
                 </div>
                 {profile.projects.length > 0 ? (

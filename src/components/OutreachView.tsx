@@ -231,7 +231,7 @@ export function OutreachView({
       {/* Editorial Header + Toolbar */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-editorial text-[28px] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">
+          <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance text-foreground">
             Outreach Tracker
           </h1>
           <p className="mt-1 max-w-[65ch] text-pretty text-[13px] text-secondary-fg">
@@ -285,7 +285,7 @@ export function OutreachView({
         <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
           {/* KPI 1: Total Tracked */}
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Total Tracked
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -307,7 +307,7 @@ export function OutreachView({
 
           {/* KPI 2: Test Sent */}
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Test Sent
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -327,7 +327,7 @@ export function OutreachView({
 
           {/* KPI 3: Replied & Interviewing */}
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Replied &amp; Interviewing
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -351,7 +351,7 @@ export function OutreachView({
 
           {/* KPI 4: Follow-ups Due */}
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Follow-ups Due
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -375,10 +375,10 @@ export function OutreachView({
         {/* Signature 48-Tick Pipeline Activity Strip */}
         <TrayCard className="space-y-2.5 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
               Pipeline Activity Strip · 48-Tick Composition
             </span>
-            <span className="tabular-data font-mono text-xs text-muted-foreground">
+            <span className="tabular-data text-xs text-muted-foreground">
               {kpis.scheduledFollowUps > 0
                 ? `${kpis.scheduledFollowUps} follow-up${kpis.scheduledFollowUps === 1 ? "" : "s"} scheduled · ${kpis.followUpsDue} due`
                 : "7d / 14d follow-up cadence ready"}
@@ -434,10 +434,17 @@ export function OutreachView({
                 </span>
               ))}
             </div>
-            <span className="font-mono text-xs text-muted-foreground">
-              {kpis.total === 0
-                ? "Draft or test-send from People to populate"
-                : `${kpis.total} total`}
+            <span className="text-xs text-muted-foreground">
+              {kpis.total === 0 ? (
+                "Draft or test-send from People to populate"
+              ) : (
+                <>
+                  <span className="tabular-data font-mono font-medium text-secondary-fg">
+                    {kpis.total}
+                  </span>{" "}
+                  total
+                </>
+              )}
             </span>
           </div>
         </TrayCard>
@@ -826,7 +833,7 @@ export function OutreachView({
               Tracked founder outreach records, statuses, and follow-up dates
             </caption>
             <thead>
-              <tr className="border-b border-border bg-subtle font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border bg-subtle text-xs font-medium tracking-[-0.008em] text-muted-foreground">
                 <th scope="col" className="py-3 pl-4 pr-3">
                   Founder &amp; Startup
                 </th>

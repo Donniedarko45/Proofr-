@@ -260,7 +260,7 @@ export function EmailLabView({
       {/* Editorial Header */}
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-editorial text-[28px] font-medium leading-tight tracking-[-0.02em] text-balance text-foreground">
+          <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] text-balance text-foreground">
             Email Verification Lab
           </h1>
           <Badge variant="success" dot>
@@ -277,7 +277,7 @@ export function EmailLabView({
         <TrayHeader>
           <div className="flex items-center gap-2">
             <FlaskConical className="size-4 text-brand-ink" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-foreground">
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               Live DNS &amp; Pattern Verifier
             </h2>
           </div>
@@ -299,7 +299,7 @@ export function EmailLabView({
               <div className="flex-1">
                 <label
                   htmlFor={ids.rosterSelect}
-                  className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  className="mb-1.5 block text-xs font-medium text-secondary-fg"
                 >
                   Select Curated Founder ({founders.length} across {startups.length} startups)
                 </label>
@@ -351,7 +351,7 @@ export function EmailLabView({
               <div className="sm:col-span-3">
                 <label
                   htmlFor={ids.customName}
-                  className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  className="mb-1.5 block text-xs font-medium text-secondary-fg"
                 >
                   Founder Name
                 </label>
@@ -367,7 +367,7 @@ export function EmailLabView({
               <div className="sm:col-span-3">
                 <label
                   htmlFor={ids.customDomain}
-                  className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  className="mb-1.5 block text-xs font-medium text-secondary-fg"
                 >
                   Company Domain
                 </label>
@@ -383,7 +383,7 @@ export function EmailLabView({
               <div className="sm:col-span-3">
                 <label
                   htmlFor={ids.customEmail}
-                  className="mb-1.5 block font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground"
+                  className="mb-1.5 block text-xs font-medium text-secondary-fg"
                 >
                   Direct Email (Optional)
                 </label>
@@ -482,8 +482,8 @@ export function EmailLabView({
                 </div>
 
                 <div>
-                  <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-muted-foreground">
-                    Resolved MX Hostnames ({liveResult.verification.mxRecords.length})
+                  <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+                    Resolved MX Hostnames (<span className="tabular-data font-mono">{liveResult.verification.mxRecords.length}</span>)
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {liveResult.verification.mxRecords.length > 0 ? (
@@ -510,7 +510,7 @@ export function EmailLabView({
 
               {/* Ranked Candidate Patterns */}
               <div className="space-y-2 border-t border-border pt-3 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0">
-                <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+                <div className="text-xs font-medium text-muted-foreground">
                   Generated Candidate Patterns
                 </div>
                 {liveResult.candidates.length > 0 ? (
@@ -561,7 +561,7 @@ export function EmailLabView({
       <Tray className="space-y-2">
         <TrayHeader>
           <div>
-            <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               Measured Live DNS Benchmark — All {benchmark.summary.totalDomainsChecked} Indian Startups
             </h2>
             <p className="mt-0.5 text-xs text-secondary-fg">
@@ -579,7 +579,7 @@ export function EmailLabView({
         {/* 4 Benchmark KPI Cards */}
         <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Valid MX
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -593,7 +593,7 @@ export function EmailLabView({
           </TrayCard>
 
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Google Workspace
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -607,7 +607,7 @@ export function EmailLabView({
           </TrayCard>
 
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Median DNS Latency
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -621,7 +621,7 @@ export function EmailLabView({
           </TrayCard>
 
           <TrayCard className="p-4">
-            <div className="font-mono text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               API Cost
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -640,10 +640,10 @@ export function EmailLabView({
           {/* 40-Dot Live MX Matrix */}
           <TrayCard className="space-y-3.5 p-4 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                 40-Dot Live MX Matrix · Interactive Startup Map
               </span>
-              <span className="tabular-data font-mono text-xs text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 1 dot = 1 curated domain
               </span>
             </div>
@@ -745,7 +745,7 @@ export function EmailLabView({
           <TrayCard className="flex flex-col justify-between space-y-4 p-4 lg:col-span-5">
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="text-xs font-semibold tracking-[-0.01em] text-foreground">
                   Email Auth Posture · SPF &amp; DMARC
                 </span>
                 <Badge variant="success">Verified Live</Badge>
@@ -801,8 +801,15 @@ export function EmailLabView({
               </div>
             </div>
 
-            <div className="border-t border-border pt-3 font-mono text-xs text-muted-foreground">
-              {benchmark.summary.highConfidenceCount}/{benchmark.summary.totalDomainsChecked} domains pass high-confidence DNS hygiene ({benchmark.summary.highConfidencePercent}%)
+            <div className="border-t border-border pt-3 text-xs text-muted-foreground">
+              <span className="tabular-data font-mono font-medium text-secondary-fg">
+                {benchmark.summary.highConfidenceCount}/{benchmark.summary.totalDomainsChecked}
+              </span>{" "}
+              domains pass high-confidence DNS hygiene (
+              <span className="tabular-data font-mono font-medium text-secondary-fg">
+                {benchmark.summary.highConfidencePercent}%
+              </span>
+              )
             </div>
           </TrayCard>
         </div>
@@ -854,7 +861,7 @@ export function EmailLabView({
                 Live DNS benchmark results for 40 Indian startup domains
               </caption>
               <thead>
-                <tr className="border-b border-border bg-subtle font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-border bg-subtle text-xs font-medium tracking-[-0.008em] text-muted-foreground">
                   <th scope="col" className="py-2.5 pl-3.5 pr-2">
                     Startup
                   </th>
@@ -929,7 +936,7 @@ export function EmailLabView({
       <Tray>
         <TrayHeader>
           <div>
-            <h2 className="text-sm font-semibold tracking-[-0.01em] text-foreground">
+            <h2 className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               Production Email-Finding &amp; Verification Waterfall (Cost per 1,000 Founders)
             </h2>
             <p className="mt-0.5 text-xs text-secondary-fg">
@@ -945,7 +952,7 @@ export function EmailLabView({
                 Cost per 1,000 founders email-finding and verification waterfall comparison
               </caption>
               <thead>
-                <tr className="border-b border-border bg-subtle font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b border-border bg-subtle text-xs font-medium tracking-[-0.008em] text-muted-foreground">
                   <th scope="col" className="py-3 pl-4 pr-3">
                     Architecture Tier
                   </th>

@@ -207,9 +207,9 @@
   --color-accent: var(--brand);
   --color-accent-soft: var(--brand-soft);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-eb-garamond), Georgia, "Times New Roman", serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
@@ -227,8 +227,8 @@
     color: var(--foreground);
     font-family: var(--font-sans);
     font-size: 14px;
-    line-height: 1.5;
-    font-feature-settings: "cv11", "ss01";
+    font-weight: 400;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -240,10 +240,6 @@
     transparent 0 4px,
     color-mix(in oklab, white 32%, transparent) 4px 8px
   );
-}
-
-.font-editorial {
-  font-family: var(--font-serif);
 }
 
 .tabular-data {

@@ -98,7 +98,7 @@ export function SettingsModal({
           <div>
             <h2
               id={ids.title}
-              className="font-editorial text-[22px] font-medium leading-tight tracking-[-0.02em] text-foreground"
+              className="text-[20px] font-semibold leading-[1.15] tracking-[-0.02em] text-foreground"
             >
               Engine &amp; Delivery Settings
             </h2>
@@ -139,7 +139,7 @@ export function SettingsModal({
 
           {/* LLM Provider Selector */}
           <fieldset className="space-y-2">
-            <legend className="font-mono text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <legend className="text-xs font-semibold tracking-[-0.01em] text-foreground">
               Drafting &amp; CV Enhancement Engine
             </legend>
             <Tray>
