@@ -547,6 +547,7 @@ export function ReachWorkspace({
         onClose={() => setStudioFounderId(null)}
         onSaveDraft={handleSaveDraft}
         onTestSent={handleTestSent}
+        onNotify={showToast}
       />
 
       <SettingsModal

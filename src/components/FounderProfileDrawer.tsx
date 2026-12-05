@@ -57,6 +57,19 @@ const BREAKDOWN_DIMENSIONS: Array<{
   { key: "roleFit", label: "Role & Stage Fit", max: MATCH_MAX_WEIGHTS.roleFit },
 ];
 
+function formatVerificationStatus(status: string): string {
+  switch (status) {
+    case "verified_mx":
+      return "MX Verified";
+    case "risky":
+      return "Risky / Catch-All";
+    case "invalid":
+      return "Invalid";
+    default:
+      return status;
+  }
+}
+
 export function FounderProfileDrawer({
   ranked,
   onClose,
@@ -125,19 +138,26 @@ export function FounderProfileDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="founder-drawer-title"
     >
+      {/* Separate Backdrop Opacity Fade */}
       <div
-        className="animate-drawer-in flex h-full w-full max-w-[580px] flex-col border-l border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
+        className="animate-backdrop-in fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Apple-Curve Slide-Over Sheet */}
+      <div
+        className="animate-drawer-in relative z-10 flex h-full w-full max-w-[580px] flex-col border-l border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Sticky Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-hairline)] bg-[var(--surface-card)] px-5 py-4">
-          <div className="flex items-start gap-3 min-w-0">
+        {/* Translucent Sticky Header */}
+        <div className="surface-translucent sticky top-0 z-20 flex items-start justify-between gap-4 border-b border-[var(--border-hairline)] px-5 py-4">
+          <div className="flex min-w-0 items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--accent-soft)] text-[14px] font-semibold text-[var(--accent-ink)]">
               {getInitials(founder.name)}
             </span>
@@ -193,18 +213,18 @@ export function FounderProfileDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close founder dossier"
-            className="mapped-transition rounded-md p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)]"
+            className="pressable rounded-md p-1.5 text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable Dossier Content */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
+        {/* Scrollable Full-Bleed Hairline Dossier Content */}
+        <div className="flex-1 divide-y divide-[var(--border-hairline)] overflow-y-auto">
           {/* 1. Transparent 5-Dimension Match Breakdown */}
-          <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
+          <section className="px-5 py-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
                 Transparent 5-Dimension Match Breakdown
               </h3>
               <span className="tabular-data font-mono text-[12px] font-semibold text-[var(--accent-ink)]">
@@ -212,7 +232,7 @@ export function FounderProfileDrawer({
               </span>
             </div>
 
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-3.5 space-y-2.5">
               {BREAKDOWN_DIMENSIONS.map((dim) => {
                 const value = match.breakdown[dim.key];
                 const pct = Math.min(100, Math.round((value / dim.max) * 100));
@@ -226,10 +246,10 @@ export function FounderProfileDrawer({
                         {value} / {dim.max}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
                       <div
                         className={cn(
-                          "h-full rounded-full mapped-transition",
+                          "h-full rounded-full",
                           value > 0 ? "bg-[var(--accent)]" : "bg-transparent"
                         )}
                         style={{ width: `${pct}%` }}
@@ -240,17 +260,17 @@ export function FounderProfileDrawer({
               })}
             </div>
 
-            {/* Why you match concrete reasons */}
+            {/* Why you match — clean hairline list instead of nested boxes */}
             {match.reasons.length > 0 && (
-              <div className="mt-4 space-y-2 border-t border-[var(--border-hairline)] pt-3.5">
-                <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+              <div className="mt-5 pt-4 border-t border-[var(--border-hairline)]">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
                   Why you match
                 </p>
-                <ul className="space-y-2">
+                <ul className="divide-y divide-[var(--border-hairline)]">
                   {match.reasons.map((reason, i) => (
                     <li
                       key={`${reason.category}-${i}`}
-                      className="flex items-start justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-2"
+                      className="flex items-start justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
                     >
                       <div className="min-w-0">
                         <div className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
@@ -271,17 +291,18 @@ export function FounderProfileDrawer({
           </section>
 
           {/* 2. Founder Background */}
-          <section className="space-y-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
-            <h3 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
+          <section className="space-y-4 px-5 py-5">
+            <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
               Founder Background
             </h3>
-            <p className="text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+            <p className="text-[13px] leading-[1.6] text-[var(--ink-secondary)]">
               {founder.bioSummary}
             </p>
 
+            {/* Tinted callout reserved for Recent Founder Hook */}
             {founder.recentHook && (
-              <div className="rounded-lg border border-[var(--accent)]/20 bg-[var(--accent-soft)]/60 p-3">
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--accent-ink)]">
+              <div className="rounded-lg border border-[var(--accent)]/20 bg-[var(--accent-soft)]/55 p-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--accent-ink)]">
                   <Sparkles className="h-3.5 w-3.5" />
                   Recent Founder Hook
                 </div>
@@ -291,7 +312,7 @@ export function FounderProfileDrawer({
               </div>
             )}
 
-            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+            <div className="grid gap-4 pt-1 sm:grid-cols-2">
               <div>
                 <div className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--ink-muted)]">
                   <GraduationCap className="h-3.5 w-3.5" />
@@ -375,63 +396,68 @@ export function FounderProfileDrawer({
           </section>
 
           {/* 3. Startup Dossier */}
-          <section className="space-y-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h3 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-                  Startup Dossier · {startup.name}
-                </h3>
-                <p className="mt-1 text-[13.5px] font-medium text-[var(--ink-primary)]">
-                  {startup.tagline}
-                </p>
-              </div>
-              <span className="rounded-md bg-[var(--sem-info-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--sem-info)]">
-                {startup.stage}
-              </span>
+          <section className="space-y-4 px-5 py-5">
+            <div>
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
+                Startup Dossier · {startup.name}
+              </h3>
+              <p className="mt-1 text-[13.5px] font-medium leading-snug text-[var(--ink-primary)]">
+                {startup.tagline}
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 text-[12px] sm:grid-cols-3">
-              <div>
+            {/* Clean 3-col stat row (Stage, Team Size, Founded) + full-width Funding row below */}
+            <div className="divide-y divide-[var(--border-hairline)] rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[12px]">
+              <div className="grid grid-cols-3 divide-x divide-[var(--border-hairline)]">
+                <div className="px-3 py-2.5">
+                  <div className="text-[11px] text-[var(--ink-muted)]">Stage</div>
+                  <div className="mt-0.5 font-semibold text-[var(--sem-info)]">
+                    {startup.stage}
+                  </div>
+                </div>
+                <div className="px-3 py-2.5">
+                  <div className="text-[11px] text-[var(--ink-muted)]">Team Size</div>
+                  <div className="tabular-data mt-0.5 inline-flex items-center gap-1 font-medium text-[var(--ink-primary)]">
+                    <Users className="h-3 w-3 text-[var(--ink-muted)]" />
+                    {startup.teamSize}
+                  </div>
+                </div>
+                <div className="px-3 py-2.5">
+                  <div className="text-[11px] text-[var(--ink-muted)]">Founded</div>
+                  <div className="tabular-data mt-0.5 font-mono font-medium text-[var(--ink-primary)]">
+                    {startup.foundedYear}
+                  </div>
+                </div>
+              </div>
+              <div className="px-3 py-2.5">
                 <div className="text-[11px] text-[var(--ink-muted)]">Funding</div>
-                <div className="mt-0.5 font-medium text-[var(--ink-primary)]">
+                <div className="mt-0.5 font-medium leading-snug text-[var(--ink-primary)]">
                   {startup.fundingSummary}
                 </div>
               </div>
-              <div>
-                <div className="text-[11px] text-[var(--ink-muted)]">Team Size</div>
-                <div className="tabular-data mt-0.5 inline-flex items-center gap-1 font-medium text-[var(--ink-primary)]">
-                  <Users className="h-3 w-3 text-[var(--ink-muted)]" />
-                  {startup.teamSize}
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] text-[var(--ink-muted)]">Founded</div>
-                <div className="tabular-data mt-0.5 font-mono font-medium text-[var(--ink-primary)]">
-                  {startup.foundedYear}
-                </div>
-              </div>
             </div>
 
-            <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3">
-              <div className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                 Why work here
               </div>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--ink-secondary)]">
+              <p className="mt-1 text-[12.5px] leading-[1.6] text-[var(--ink-secondary)]">
                 {startup.whyWorkHere}
               </p>
             </div>
 
+            {/* Tinted callout reserved for Recent Startup News Hook */}
             <div className="rounded-lg border border-[var(--sem-warning)]/25 bg-[var(--sem-warning-soft)]/70 p-3">
-              <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--sem-warning)]">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--sem-warning)]">
                 <Newspaper className="h-3.5 w-3.5" />
-                Recent News Hook
+                Recent Startup News Hook
               </div>
               <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--ink-primary)]">
                 {startup.recentNewsHook}
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               <div>
                 <div className="mb-1.5 text-[11.5px] font-semibold text-[var(--ink-muted)]">
                   Tech Stack
@@ -465,7 +491,7 @@ export function FounderProfileDrawer({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-hairline)] pt-3 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-[12.5px]">
               <a
                 href={startup.website}
                 target="_blank"
@@ -490,18 +516,18 @@ export function FounderProfileDrawer({
             </div>
           </section>
 
-          {/* 4. Live Founder Email & DNS Verification Card */}
-          <section className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
+          {/* 4. Live Founder Email & DNS Verification */}
+          <section className="space-y-3 px-5 py-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-                Founder Email Pattern &amp; Live DNS Verification
+              <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
+                Email Pattern &amp; Live DNS Verification
               </h3>
               <span className="rounded bg-[var(--sem-warning-soft)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--sem-warning)]">
                 Inferred pattern · never emailed in demo
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5">
               <div className="min-w-0">
                 <div className="truncate font-mono text-[13px] font-semibold text-[var(--ink-primary)]">
                   {founder.inferredEmail}
@@ -516,7 +542,7 @@ export function FounderProfileDrawer({
                 type="button"
                 onClick={() => void runLiveDnsVerify()}
                 disabled={verifying}
-                className="mapped-transition inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] disabled:opacity-60"
+                className="pressable inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] disabled:opacity-60"
               >
                 {verifying ? (
                   <>
@@ -557,7 +583,7 @@ export function FounderProfileDrawer({
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5" />
                     )}
-                    {verifyResult.verification.status}
+                    {formatVerificationStatus(verifyResult.verification.status)}
                   </span>
 
                   <span className="rounded-full bg-[var(--sem-info-soft)] px-2 py-0.5 text-[11.5px] font-semibold text-[var(--sem-info)]">
@@ -638,8 +664,8 @@ export function FounderProfileDrawer({
           </section>
         </div>
 
-        {/* Sticky Footer CTA */}
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3.5">
+        {/* Translucent Sticky Footer CTA */}
+        <div className="surface-translucent sticky bottom-0 z-20 flex items-center justify-between gap-3 border-t border-[var(--border-hairline)] px-5 py-3.5">
           <div className="text-[12px] text-[var(--ink-secondary)]">
             Safe Test-Send active · never emails{" "}
             <span className="font-mono text-[11.5px] text-[var(--ink-primary)]">
@@ -649,7 +675,7 @@ export function FounderProfileDrawer({
           <button
             type="button"
             onClick={() => onWriteEmail(ranked)}
-            className="mapped-transition inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)]"
+            className="pressable inline-flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)]"
           >
             <span>Write personalised email</span>
             <ArrowRight className="h-4 w-4" />

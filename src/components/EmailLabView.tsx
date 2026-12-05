@@ -69,6 +69,25 @@ const WATERFALL_TIERS = [
   },
 ];
 
+function formatVerificationStatus(status: string): string {
+  switch (status) {
+    case "verified_mx":
+      return "MX Verified";
+    case "risky":
+      return "Risky / Catch-All";
+    case "invalid":
+      return "Invalid";
+    default:
+      return status;
+  }
+}
+
+function formatPct(count: number, total: number): string {
+  if (total <= 0) return "0%";
+  const pct = (count / total) * 100;
+  return Number.isInteger(pct) ? `${pct}%` : `${pct.toFixed(1)}%`;
+}
+
 export function EmailLabView({
   startups,
   founders,
@@ -166,17 +185,43 @@ export function EmailLabView({
     ? filteredBenchmarkDomains
     : filteredBenchmarkDomains.slice(0, 8);
 
-  const googlePct = Math.round(
-    ((benchmark.summary.providerCounts["Google Workspace"] ?? 0) /
-      Math.max(1, benchmark.summary.totalDomainsChecked)) *
-      100
-  );
+  const totalChecked = Math.max(1, benchmark.summary.totalDomainsChecked);
+  const googleCount = benchmark.summary.providerCounts["Google Workspace"] ?? 0;
+  const googlePct = Math.round((googleCount / totalChecked) * 100);
+
+  const providerSegments = useMemo(() => {
+    const entries = Object.entries(benchmark.summary.providerCounts)
+      .filter(([, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1]);
+
+    const colorForProvider = (name: string, idx: number): string => {
+      if (name.toLowerCase().includes("google")) return "bg-[var(--accent)]";
+      if (name.toLowerCase().includes("microsoft")) return "bg-[var(--sem-info)]";
+      if (idx === 0) return "bg-[var(--accent)]";
+      if (idx === 1) return "bg-[var(--sem-info)]";
+      return "bg-[var(--sem-warning)]";
+    };
+
+    const labelForProvider = (name: string): string => {
+      if (name.toLowerCase().includes("custom")) return "Custom";
+      return name;
+    };
+
+    return entries.map(([provider, count], idx) => ({
+      provider,
+      label: labelForProvider(provider),
+      count,
+      pctText: formatPct(count, totalChecked),
+      widthPct: (count / totalChecked) * 100,
+      colorClass: colorForProvider(provider, idx),
+    }));
+  }, [benchmark.summary.providerCounts, totalChecked]);
 
   return (
     <div className="animate-fade-up space-y-6 pb-20 md:pb-12">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-primary)]">
             Email Verification Lab
           </h1>
@@ -204,19 +249,19 @@ export function EmailLabView({
               type="button"
               onClick={() => setInputMode("roster")}
               className={cn(
-                "mapped-transition rounded px-2.5 py-1 text-[12px] font-medium",
+                "pressable rounded px-2.5 py-1 text-[12px] font-medium",
                 inputMode === "roster"
                   ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                   : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               )}
             >
-              Pick from 62 Founders
+              Pick from {founders.length} Founders
             </button>
             <button
               type="button"
               onClick={() => setInputMode("custom")}
               className={cn(
-                "mapped-transition rounded px-2.5 py-1 text-[12px] font-medium",
+                "pressable rounded px-2.5 py-1 text-[12px] font-medium",
                 inputMode === "custom"
                   ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                   : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -234,27 +279,30 @@ export function EmailLabView({
                 <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                   Select Curated Founder ({founders.length} across {startups.length} startups)
                 </label>
-                <select
-                  value={selectedFounderId}
-                  onChange={(e) => setSelectedFounderId(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-[13px] font-medium text-[var(--ink-primary)] focus:border-[var(--accent)]"
-                >
-                  {founders.map((f) => {
-                    const st = startupById.get(f.startupId);
-                    return (
-                      <option key={f.id} value={f.id}>
-                        {f.name} — {st?.name ?? f.startupId} ({st?.domain ?? ""}) ·{" "}
-                        {f.inferredEmail}
-                      </option>
-                    );
-                  })}
-                </select>
+                <div className="relative">
+                  <select
+                    value={selectedFounderId}
+                    onChange={(e) => setSelectedFounderId(e.target.value)}
+                    className="reach-select h-10 w-full appearance-none rounded-lg bg-[var(--surface-card)] pl-3 pr-9 text-[13px] font-medium text-[var(--ink-primary)]"
+                  >
+                    {founders.map((f) => {
+                      const st = startupById.get(f.startupId);
+                      return (
+                        <option key={f.id} value={f.id}>
+                          {f.name} — {st?.name ?? f.startupId} ({st?.domain ?? ""}) ·{" "}
+                          {f.inferredEmail}
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => void runLiveVerification()}
                 disabled={isChecking}
-                className="mapped-transition inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                className="pressable inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
               >
                 {isChecking ? (
                   <>
@@ -280,7 +328,7 @@ export function EmailLabView({
                   value={customFounderName}
                   onChange={(e) => setCustomFounderName(e.target.value)}
                   placeholder="Nikhil Kamath"
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 text-[13px] text-[var(--ink-primary)]"
+                  className="reach-input h-10 w-full rounded-lg bg-[var(--surface-card)] px-3 text-[13px] text-[var(--ink-primary)]"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -292,7 +340,7 @@ export function EmailLabView({
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   placeholder="zerodha.com"
-                  className="h-10 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] px-3 font-mono text-[12.5px] text-[var(--ink-primary)]"
+                  className="reach-input h-10 w-full rounded-lg bg-[var(--surface-card)] px-3 font-mono text-[12.5px] text-[var(--ink-primary)]"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -304,7 +352,7 @@ export function EmailLabView({
                   value={customEmail}
                   onChange={(e) => setCustomEmail(e.target.value)}
                   placeholder="founder@startup.in"
-                  className="h-10 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 font-mono text-[12.5px] text-[var(--ink-primary)]"
+                  className="reach-input h-10 w-full rounded-lg bg-[var(--surface-subtle)] px-3 font-mono text-[12.5px] text-[var(--ink-primary)] focus:bg-[var(--surface-card)]"
                 />
               </div>
               <div className="sm:col-span-3">
@@ -312,7 +360,7 @@ export function EmailLabView({
                   type="button"
                   onClick={() => void runLiveVerification()}
                   disabled={isChecking}
-                  className="mapped-transition inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                  className="pressable inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
                 >
                   {isChecking ? (
                     <>
@@ -341,7 +389,7 @@ export function EmailLabView({
             <div className="grid gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4 lg:grid-cols-12">
               <div className="space-y-3 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2">
-                  <code className="rounded-md bg-[var(--surface-card)] px-2.5 py-1 font-mono text-[13px] font-semibold text-[var(--ink-primary)] border border-[var(--border-hairline)]">
+                  <code className="rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1 font-mono text-[13px] font-semibold text-[var(--ink-primary)]">
                     {liveResult.verification.email}
                   </code>
                   <span
@@ -359,7 +407,7 @@ export function EmailLabView({
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5" />
                     )}
-                    {liveResult.verification.status} ({liveResult.verification.confidence})
+                    {formatVerificationStatus(liveResult.verification.status)} ({liveResult.verification.confidence})
                   </span>
                   <span className="tabular-data font-mono text-[11.5px] text-[var(--ink-muted)]">
                     {liveResult.elapsedMs}ms
@@ -442,10 +490,10 @@ export function EmailLabView({
                           type="button"
                           onClick={() => void runLiveVerification(cand.email)}
                           className={cn(
-                            "mapped-transition flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left",
+                            "pressable flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left",
                             active
                               ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                              : "border-[var(--border-hairline)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]"
+                              : "hover-border border-[var(--border-hairline)] bg-[var(--surface-card)]"
                           )}
                         >
                           <div className="min-w-0">
@@ -503,7 +551,7 @@ export function EmailLabView({
             {
               label: "Google Workspace",
               value: `${googlePct}%`,
-              sub: `${benchmark.summary.providerCounts["Google Workspace"] ?? 0} of ${benchmark.summary.totalDomainsChecked} domains`,
+              sub: `${googleCount} of ${benchmark.summary.totalDomainsChecked} domains`,
               tone: "accent",
             },
             {
@@ -557,6 +605,54 @@ export function EmailLabView({
           ))}
         </div>
 
+        {/* Crisp 8px Segmented Mail Provider Proportional Bar + Legend */}
+        {providerSegments.length > 0 && (
+          <div className="space-y-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+              <span className="font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+                Mail Infrastructure Breakdown
+              </span>
+              <span className="tabular-data font-mono text-[11px] text-[var(--ink-muted)]">
+                {benchmark.summary.totalDomainsChecked} verified startup domains
+              </span>
+            </div>
+
+            <div
+              role="img"
+              aria-label={`Mail providers: ${providerSegments
+                .map((s) => `${s.label} ${s.pctText}`)
+                .join(", ")}`}
+              className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-[var(--surface-muted)]"
+            >
+              {providerSegments.map((seg) => (
+                <div
+                  key={seg.provider}
+                  title={`${seg.label}: ${seg.count} domains (${seg.pctText})`}
+                  className={cn("h-full first:rounded-l-full last:rounded-r-full", seg.colorClass)}
+                  style={{ width: `${seg.widthPct}%` }}
+                />
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+              {providerSegments.map((seg) => (
+                <div key={seg.provider} className="inline-flex items-center gap-1.5">
+                  <span className={cn("h-2 w-2 rounded-full", seg.colorClass)} />
+                  <span className="font-medium text-[var(--ink-primary)]">
+                    {seg.label}
+                  </span>
+                  <span className="tabular-data font-mono text-[11.5px] text-[var(--ink-secondary)]">
+                    {seg.pctText}
+                  </span>
+                  <span className="tabular-data text-[11px] text-[var(--ink-muted)]">
+                    ({seg.count})
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Searchable Domain Table */}
         <div className="space-y-2.5 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -567,14 +663,14 @@ export function EmailLabView({
                 value={domainSearch}
                 onChange={(e) => setDomainSearch(e.target.value)}
                 placeholder="Filter 40 benchmarked domains..."
-                className="h-8 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] pl-8 pr-3 text-[12px] text-[var(--ink-primary)]"
+                className="reach-input h-8 w-full rounded-md bg-[var(--surface-subtle)] pl-8 pr-3 text-[12px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:bg-[var(--surface-card)]"
               />
             </div>
 
             <button
               type="button"
               onClick={() => setShowAllDomains((prev) => !prev)}
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-ink)] hover:underline"
+              className="pressable inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-ink)] hover:underline"
             >
               {showAllDomains ? (
                 <>
@@ -594,26 +690,26 @@ export function EmailLabView({
               <thead>
                 <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-muted)]/75 text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                   <th className="py-2 pl-3 pr-2">Startup</th>
-                  <th className="py-2 px-2">Domain</th>
-                  <th className="py-2 px-2">Provider</th>
-                  <th className="py-2 px-2">Auth</th>
-                  <th className="py-2 px-2">Status</th>
+                  <th className="px-2 py-2">Domain</th>
+                  <th className="px-2 py-2">Provider</th>
+                  <th className="px-2 py-2">Auth</th>
+                  <th className="px-2 py-2">Status</th>
                   <th className="py-2 pl-2 pr-3 text-right">Latency</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-hairline)]">
                 {displayedDomains.map((d) => (
-                  <tr key={d.startupId} className="hover:bg-[var(--surface-subtle)]">
+                  <tr key={d.startupId} className="hover-surface">
                     <td className="py-2 pl-3 pr-2 font-medium text-[var(--ink-primary)]">
                       {d.startupName}
                     </td>
-                    <td className="py-2 px-2 font-mono text-[11.5px] text-[var(--ink-secondary)]">
+                    <td className="px-2 py-2 font-mono text-[11.5px] text-[var(--ink-secondary)]">
                       {d.domain}
                     </td>
-                    <td className="py-2 px-2 text-[var(--ink-secondary)]">
+                    <td className="px-2 py-2 text-[var(--ink-secondary)]">
                       {d.provider}
                     </td>
-                    <td className="py-2 px-2 font-mono text-[11px]">
+                    <td className="px-2 py-2 font-mono text-[11px]">
                       <span
                         className={
                           d.hasSpf
@@ -634,16 +730,18 @@ export function EmailLabView({
                         DMARC {d.hasDmarc ? "✓" : "–"}
                       </span>
                     </td>
-                    <td className="py-2 px-2">
+                    <td className="px-2 py-2">
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[10.5px] font-semibold",
+                          "whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold",
                           d.status === "verified_mx"
                             ? "bg-[var(--sem-success-soft)] text-[var(--sem-success)]"
-                            : "bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]"
+                            : d.status === "risky"
+                              ? "bg-[var(--sem-warning-soft)] text-[var(--sem-warning)]"
+                              : "bg-[var(--sem-danger-soft)] text-[var(--sem-danger)]"
                         )}
                       >
-                        {d.status}
+                        {formatVerificationStatus(d.status)}
                       </span>
                     </td>
                     <td className="tabular-data py-2 pl-2 pr-3 text-right font-mono text-[11.5px] text-[var(--ink-muted)]">
@@ -669,13 +767,13 @@ export function EmailLabView({
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-[var(--border-hairline)]">
-          <table className="w-full min-w-[720px] border-collapse text-left text-[12.5px]">
+          <table className="w-full min-w-[740px] border-collapse text-left text-[12.5px]">
             <thead>
               <tr className="border-b border-[var(--border-hairline)] bg-[var(--surface-muted)]/75 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                 <th className="py-2.5 pl-4 pr-3">Architecture Tier</th>
-                <th className="py-2.5 px-3">Stack / Pipeline</th>
-                <th className="py-2.5 px-3">Cost / 1,000</th>
-                <th className="py-2.5 px-3">Expected Accuracy</th>
+                <th className="px-3 py-2.5">Stack / Pipeline</th>
+                <th className="whitespace-nowrap px-3 py-2.5">Cost / 1,000</th>
+                <th className="px-3 py-2.5">Expected Accuracy</th>
                 <th className="py-2.5 pl-3 pr-4">Key Trade-Off</th>
               </tr>
             </thead>
@@ -686,7 +784,7 @@ export function EmailLabView({
                   className={cn(
                     row.recommended
                       ? "bg-[var(--accent-soft)]/35"
-                      : "hover:bg-[var(--surface-subtle)]"
+                      : "hover-surface"
                   )}
                 >
                   <td className="py-3 pl-4 pr-3 font-semibold text-[var(--ink-primary)]">
@@ -699,13 +797,13 @@ export function EmailLabView({
                       )}
                     </div>
                   </td>
-                  <td className="py-3 px-3 text-[var(--ink-secondary)]">
+                  <td className="px-3 py-3 text-[var(--ink-secondary)]">
                     {row.method}
                   </td>
-                  <td className="tabular-data py-3 px-3 font-mono font-semibold text-[var(--ink-primary)]">
+                  <td className="tabular-data whitespace-nowrap px-3 py-3 font-mono font-semibold text-[var(--ink-primary)]">
                     {row.costPer1k}
                   </td>
-                  <td className="py-3 px-3 text-[var(--ink-secondary)]">
+                  <td className="px-3 py-3 text-[var(--ink-secondary)]">
                     {row.accuracy}
                   </td>
                   <td className="py-3 pl-3 pr-4 text-[12px] text-[var(--ink-secondary)]">

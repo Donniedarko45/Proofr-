@@ -19,6 +19,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import type { ToastInput } from "@/components/Toast";
 import { evaluateEmailQuality } from "@/lib/email-quality";
 import {
   type OptionalSettings,
@@ -49,13 +50,14 @@ interface EmailStudioModalProps {
     previewUrl?: string;
     mode: "ethereal" | "smtp";
   }) => void;
+  onNotify?: (toast: ToastInput) => void;
 }
 
 const TONE_OPTIONS: Array<{ id: EmailTone; label: string; hint: string }> = [
-  { id: "builder", label: "Direct Builder", hint: "Proof-of-work + stack" },
-  { id: "alumni", label: "Shared Alumni", hint: "College / ex-company hook" },
-  { id: "product-hook", label: "Product Hook", hint: "Anchored in recent news" },
-  { id: "concise", label: "Short & Punchy", hint: "<90 words, zero fluff" },
+  { id: "builder", label: "Direct Builder", hint: "Proof + stack" },
+  { id: "alumni", label: "Shared Alumni", hint: "College / ex-co" },
+  { id: "product-hook", label: "Product Hook", hint: "News hook" },
+  { id: "concise", label: "Short & Punchy", hint: "<90 words" },
 ];
 
 export function EmailStudioModal({
@@ -67,6 +69,7 @@ export function EmailStudioModal({
   onClose,
   onSaveDraft,
   onTestSent,
+  onNotify,
 }: EmailStudioModalProps) {
   const [tone, setTone] = useState<EmailTone>(existingDraft?.tone ?? "builder");
   const [customNote, setCustomNote] = useState("");
@@ -242,9 +245,18 @@ export function EmailStudioModal({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      onNotify?.({
+        variant: "info",
+        title: "Copied to clipboard",
+        description: `Subject and email draft for ${founder.name} copied.`,
+      });
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Fallback ignored cleanly
+      onNotify?.({
+        variant: "error",
+        title: "Clipboard unavailable",
+        description: "Select and copy the email text directly.",
+      });
     }
   };
 
@@ -341,7 +353,7 @@ export function EmailStudioModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-[2px] sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-[2px] sm:p-4"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -351,28 +363,9 @@ export function EmailStudioModal({
         className="animate-modal-in flex h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-elevated)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Safety Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sem-warning)]/25 bg-[var(--sem-warning-soft)] px-4 py-2 text-[12px]">
-          <div className="flex items-center gap-2 font-medium text-[var(--sem-warning)]">
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span>
-              <strong>Assignment Safety Mode Active</strong> — Test sends go ONLY to your own email
-              address, never to real founders ({startup.domain} is hard-blocked).
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close email studio"
-            className="mapped-transition rounded-md p-1 text-[var(--sem-warning)] hover:bg-black/10"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Studio Subheader */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Clean Studio Header (Founder title leads the modal) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11.5px] font-semibold text-[var(--accent-ink)]">
               {getInitials(founder.name)}
             </span>
@@ -400,7 +393,7 @@ export function EmailStudioModal({
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="mapped-transition inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             >
               {copied ? (
                 <>
@@ -418,12 +411,12 @@ export function EmailStudioModal({
             <button
               type="button"
               onClick={handleSave}
-              className="mapped-transition inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
+              className="pressable inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)]"
             >
               {savedNotice ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--sem-success)]" />
-                  Draft saved
+                  Saved
                 </>
               ) : (
                 <>
@@ -432,13 +425,22 @@ export function EmailStudioModal({
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close email studio"
+              className="pressable ml-1 rounded-md p-1.5 text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
         {/* 2-Column Split-Screen Body */}
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-12 lg:overflow-hidden">
-          {/* LEFT PANE: Composer, Quality Checks, Grounded Facts, Safe Test-Send */}
-          <div className="flex flex-col space-y-4 p-5 lg:col-span-7 lg:overflow-y-auto lg:border-r lg:border-[var(--border-hairline)]">
+          {/* LEFT PANE: block layout prevents flex-shrink crushing the composer & quality strip */}
+          <div className="block space-y-4 p-5 lg:col-span-7 lg:overflow-y-auto lg:border-r lg:border-[var(--border-hairline)]">
             {/* Tone Selector + Custom Angle + Regenerate */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -449,7 +451,7 @@ export function EmailStudioModal({
                   type="button"
                   onClick={() => void generateDraft(tone)}
                   disabled={isGenerating}
-                  className="mapped-transition inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] disabled:opacity-60"
+                  className="pressable inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-ink)] disabled:opacity-60"
                 >
                   <RefreshCw
                     className={cn("h-3 w-3", isGenerating && "animate-spin")}
@@ -471,10 +473,10 @@ export function EmailStudioModal({
                         void generateDraft(opt.id);
                       }}
                       className={cn(
-                        "mapped-transition rounded-lg border px-2.5 py-1.5 text-left",
+                        "pressable rounded-lg border px-2.5 py-1.5 text-left",
                         active
                           ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                          : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[var(--border-strong)]"
+                          : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
                       )}
                     >
                       <div
@@ -487,7 +489,7 @@ export function EmailStudioModal({
                       >
                         {opt.label}
                       </div>
-                      <div className="mt-0.5 truncate text-[10.5px] text-[var(--ink-muted)]">
+                      <div className="mt-0.5 text-[10.5px] text-[var(--ink-muted)]">
                         {opt.hint}
                       </div>
                     </button>
@@ -505,8 +507,8 @@ export function EmailStudioModal({
                     void generateDraft(tone);
                   }
                 }}
-                placeholder="Optional 1-line custom angle (e.g. 'Happy to share a 2-min Loom of my voice latency benchmark') — press Enter to regenerate"
-                className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-[var(--surface-card)]"
+                placeholder="Optional 1-line custom angle (e.g. 'Happy to share a 2-min Loom') — press Enter to regenerate"
+                className="reach-input w-full rounded-lg bg-[var(--surface-subtle)] px-3 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:bg-[var(--surface-card)]"
               />
             </div>
 
@@ -517,10 +519,24 @@ export function EmailStudioModal({
               </div>
             )}
 
-            {/* Plain-Text Email Composer */}
-            <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-card)]">
-              <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] px-3.5 py-2">
-                <span className="text-[12px] font-medium text-[var(--ink-muted)]">
+            {/* Plain-Text Email Composer (Real email-client craft) */}
+            <div className="shrink-0 overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)] focus-within:border-[var(--accent)]">
+              {/* To Row */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/60 px-4 py-2 text-[12px]">
+                <span className="w-12 shrink-0 font-medium text-[var(--ink-muted)]">
+                  To
+                </span>
+                <span className="font-mono font-medium text-[var(--ink-primary)]">
+                  {founder.inferredEmail}
+                </span>
+                <span className="text-[11.5px] text-[var(--ink-muted)]">
+                  · redirected safely to your test inbox
+                </span>
+              </div>
+
+              {/* Subject Row */}
+              <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] px-4 py-2.5">
+                <span className="w-12 shrink-0 text-[12px] font-medium text-[var(--ink-muted)]">
                   Subject
                 </span>
                 <input
@@ -528,11 +544,12 @@ export function EmailStudioModal({
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   disabled={isGenerating}
-                  className="w-full bg-transparent text-[13.5px] font-semibold text-[var(--ink-primary)] focus:outline-none"
+                  className="w-full bg-transparent text-[13.5px] font-semibold text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                   placeholder="Concise, concrete subject line"
                 />
               </div>
 
+              {/* Body Textarea */}
               <div className="relative">
                 {isGenerating && (
                   <div className="absolute inset-0 z-10 flex items-center justify-center bg-[var(--surface-card)]/75 backdrop-blur-[1px]">
@@ -546,13 +563,13 @@ export function EmailStudioModal({
                   rows={9}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  className="w-full resize-y bg-transparent p-3.5 text-[13.5px] leading-[1.6] text-[var(--ink-primary)] focus:outline-none"
+                  className="min-h-[220px] w-full resize-y bg-transparent px-4 py-3.5 text-[14px] leading-[1.65] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
                   placeholder="Plain-text founder email body..."
                 />
               </div>
 
               {/* Live Word Count + 4 Quality Checks Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-[11.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-[11.5px]">
                 <span className="tabular-data font-mono font-medium text-[var(--ink-secondary)]">
                   {liveWordCount} words{" "}
                   <span className="text-[var(--ink-muted)]">
@@ -591,7 +608,7 @@ export function EmailStudioModal({
             </div>
 
             {/* Grounded Facts Audit Strip */}
-            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5 space-y-2">
+            <div className="space-y-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
                   Grounded Facts Audit (Zero Hallucination Proof)
@@ -623,9 +640,9 @@ export function EmailStudioModal({
               </div>
             </div>
 
-            {/* Safe Test-Send Box */}
-            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Safe Test-Send Box (with integrated calm safety pill) */}
+            <div className="space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
                     Safe Test-Send to Your Own Inbox
@@ -636,6 +653,14 @@ export function EmailStudioModal({
                       : "Zero-config Ethereal Email test inbox active — returns a live rendered email preview URL."}
                   </p>
                 </div>
+
+                <span
+                  title={`Assignment Safety Mode: Test sends go only to your own address. ${startup.domain} is hard-blocked.`}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--sem-warning)]/25 bg-[var(--sem-warning-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--sem-warning)]"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  <span>Safety Mode · {startup.domain} blocked</span>
+                </span>
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -645,13 +670,13 @@ export function EmailStudioModal({
                   onChange={(e) => setTestRecipient(e.target.value)}
                   placeholder="your.name@gmail.com"
                   aria-label="Your test email address"
-                  className="mapped-transition h-9 flex-1 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 text-[13px] text-[var(--ink-primary)] focus:border-[var(--accent)] focus:bg-[var(--surface-card)]"
+                  className="reach-input h-9 flex-1 rounded-lg bg-[var(--surface-subtle)] px-3 text-[13px] text-[var(--ink-primary)] focus:bg-[var(--surface-card)]"
                 />
                 <button
                   type="button"
                   onClick={() => void handleSendTest()}
                   disabled={isSending || isGenerating}
-                  className="mapped-transition inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                  className="pressable inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)] disabled:opacity-60"
                 >
                   {isSending ? (
                     <>
@@ -699,7 +724,7 @@ export function EmailStudioModal({
                         href={sendSuccess.previewUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-md bg-[var(--sem-success)] px-2.5 py-1 text-[12px] font-semibold text-white hover:opacity-90"
+                        className="pressable inline-flex items-center gap-1 rounded-md bg-[var(--sem-success)] px-2.5 py-1 text-[12px] font-semibold text-white hover:opacity-90"
                       >
                         Open live rendered email
                         <ExternalLink className="h-3.5 w-3.5" />
@@ -714,7 +739,7 @@ export function EmailStudioModal({
             </div>
           </div>
 
-          {/* RIGHT PANE: Live Founder & Shared Context Fact-Check Panel (Mapped-inspired) */}
+          {/* RIGHT PANE: Live Founder & Shared Context Fact-Check Panel */}
           <aside className="space-y-4 bg-[var(--surface-subtle)] p-5 lg:col-span-5 lg:overflow-y-auto">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
