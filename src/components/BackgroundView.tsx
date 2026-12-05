@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -9,17 +9,18 @@ import {
   Loader2,
   Plus,
   Sparkles,
-  UserCheck,
   X,
 } from "lucide-react";
+import type { ToastInput } from "@/components/Toast";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
 import { type OptionalSettings, toLlmConfigPayload } from "@/lib/storage";
 import {
+  type RankedFounder,
   STARTUP_STAGES,
   type StartupStage,
   type UserProfile,
 } from "@/lib/types";
-import { cn, uniqueStrings } from "@/lib/utils";
+import { cn, getInitials, uniqueStrings } from "@/lib/utils";
 
 interface BackgroundViewProps {
   profile: UserProfile;
@@ -28,7 +29,10 @@ interface BackgroundViewProps {
   rankedCount: number;
   startupCount: number;
   topMatchScore?: number;
+  topMatches: RankedFounder[];
+  onSelectTopMatch: (ranked: RankedFounder) => void;
   settings: OptionalSettings;
+  onNotify?: (toast: ToastInput) => void;
 }
 
 const QUICK_ROLE_OPTIONS = [
@@ -40,10 +44,32 @@ const QUICK_ROLE_OPTIONS = [
   "Frontend Engineer",
 ];
 
+function compactTopReason(ranked: RankedFounder): string {
+  const first = ranked.match.sharedFacts[0];
+  if (!first) return ranked.match.reasons[0]?.label ?? ranked.startup.sector;
+  if (/^shared alma mater:\s*/i.test(first)) {
+    return first.replace(/^shared alma mater:\s*/i, "").trim();
+  }
+  if (/^both worked at\s+/i.test(first)) {
+    return `Ex-${first.replace(/^both worked at\s+/i, "").trim()}`;
+  }
+  if (/^shared stack & domain:\s*/i.test(first)) {
+    return first
+      .replace(/^shared stack & domain:\s*/i, "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(" · ");
+  }
+  return first.replace(/^[^:]+:\s*/, "").trim();
+}
+
 interface EditableChipGroupProps {
   label: string;
   items: string[];
   placeholder: string;
+  addLabel?: string;
   onChange: (next: string[]) => void;
   accent?: boolean;
 }
@@ -52,16 +78,29 @@ function EditableChipGroup({
   label,
   items,
   placeholder,
+  addLabel = "Add",
   onChange,
   accent = false,
 }: EditableChipGroupProps) {
+  const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isAdding) {
+      inputRef.current?.focus();
+    }
+  }, [isAdding]);
 
   const addItem = () => {
     const trimmed = inputValue.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      setIsAdding(false);
+      return;
+    }
     onChange(uniqueStrings([...items, trimmed]));
     setInputValue("");
+    setIsAdding(false);
   };
 
   const removeItem = (idx: number) => {
@@ -70,61 +109,241 @@ function EditableChipGroup({
 
   return (
     <div className="min-w-0 space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
-          {label}
-        </span>
-        <span className="tabular-data text-[11px] text-[var(--ink-muted)]">
-          {items.length}
-        </span>
-      </div>
-      <div className="flex max-w-full flex-wrap gap-1.5">
-        {items.map((item, idx) => (
-          <span
-            key={`${item}-${idx}`}
-            className={cn(
-              "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-md px-2 py-1 text-[12.5px] font-medium leading-snug",
-              accent
-                ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                : "border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[var(--ink-primary)]"
-            )}
-          >
-            <span className="min-w-0 truncate">{item}</span>
-            <button
-              type="button"
-              onClick={() => removeItem(idx)}
-              aria-label={`Remove ${item}`}
-              className="mapped-transition ml-0.5 shrink-0 rounded p-0.5 opacity-65 hover:bg-black/10 hover:opacity-100"
-            >
-              <X className="h-3 w-3" />
-            </button>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+            {label}
           </span>
-        ))}
+          <span className="tabular-data rounded bg-[var(--surface-muted)] px-1.5 py-0.25 font-mono text-[10.5px] text-[var(--ink-muted)]">
+            {items.length}
+          </span>
+        </div>
+        {!isAdding && (
+          <button
+            type="button"
+            onClick={() => setIsAdding(true)}
+            className="pressable inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover-muted hover:text-[var(--ink-primary)]"
+          >
+            <Plus className="h-3 w-3" />
+            <span>{addLabel}</span>
+          </button>
+        )}
       </div>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="text"
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addItem();
-            }
-          }}
-          placeholder={placeholder}
-          className="mapped-transition w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)]"
-        />
-        <button
-          type="button"
-          onClick={addItem}
-          disabled={!inputValue.trim()}
-          className="mapped-transition inline-flex h-[31px] shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)] disabled:opacity-40"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add
-        </button>
+
+      <div className="flex max-w-full flex-wrap gap-1.5">
+        {items.length > 0 ? (
+          items.map((item, idx) => (
+            <span
+              key={`${item}-${idx}`}
+              className={cn(
+                "inline-flex max-w-full items-center gap-1 overflow-hidden rounded-md px-2 py-1 text-[12.5px] font-medium leading-snug",
+                accent
+                  ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
+                  : "border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[var(--ink-primary)]"
+              )}
+            >
+              <span className="min-w-0 truncate">{item}</span>
+              <button
+                type="button"
+                onClick={() => removeItem(idx)}
+                aria-label={`Remove ${item}`}
+                className="mapped-transition ml-0.5 shrink-0 rounded p-0.5 opacity-60 hover:bg-black/10 hover:opacity-100"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))
+        ) : (
+          <span className="text-[12px] text-[var(--ink-muted)]">
+            None added yet
+          </span>
+        )}
       </div>
+
+      {isAdding && (
+        <div className="flex items-center gap-1.5 pt-0.5">
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addItem();
+              } else if (e.key === "Escape") {
+                setInputValue("");
+                setIsAdding(false);
+              }
+            }}
+            onBlur={() => {
+              if (!inputValue.trim()) {
+                setIsAdding(false);
+              }
+            }}
+            placeholder={placeholder}
+            className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+          />
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={addItem}
+            disabled={!inputValue.trim()}
+            className="pressable hover-border inline-flex h-[31px] shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setInputValue("");
+              setIsAdding(false);
+            }}
+            aria-label={`Cancel adding to ${label}`}
+            className="pressable inline-flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface EditableProjectListProps {
+  items: string[];
+  onChange: (next: string[]) => void;
+}
+
+function EditableProjectList({ items, onChange }: EditableProjectListProps) {
+  const [isAdding, setIsAdding] = useState(false);
+  const [inputValue, setInputValue] = useState("");
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (isAdding) {
+      inputRef.current?.focus();
+    }
+  }, [isAdding]);
+
+  const addItem = () => {
+    const trimmed = inputValue.trim();
+    if (!trimmed) {
+      setIsAdding(false);
+      return;
+    }
+    onChange(uniqueStrings([...items, trimmed]));
+    setInputValue("");
+    setIsAdding(false);
+  };
+
+  const removeItem = (idx: number) => {
+    onChange(items.filter((_, i) => i !== idx));
+  };
+
+  return (
+    <div className="min-w-0 space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--ink-muted)]">
+            Shipped Projects
+          </span>
+          <span className="tabular-data rounded bg-[var(--surface-muted)] px-1.5 py-0.25 font-mono text-[10.5px] text-[var(--ink-muted)]">
+            {items.length}
+          </span>
+        </div>
+        {!isAdding && (
+          <button
+            type="button"
+            onClick={() => setIsAdding(true)}
+            className="pressable inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] hover-muted hover:text-[var(--ink-primary)]"
+          >
+            <Plus className="h-3 w-3" />
+            <span>Add project</span>
+          </button>
+        )}
+      </div>
+
+      {items.length > 0 ? (
+        <ul className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
+          {items.map((proj, idx) => (
+            <li
+              key={`${proj}-${idx}`}
+              className="group flex items-start justify-between gap-3 px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--ink-primary)]"
+            >
+              <div className="flex min-w-0 items-start gap-2">
+                <span className="tabular-data mt-0.5 shrink-0 font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 break-words">{proj}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeItem(idx)}
+                aria-label={`Remove project ${proj}`}
+                className="pressable mt-0.5 shrink-0 rounded p-1 text-[var(--ink-muted)] opacity-70 hover-muted hover:text-[var(--ink-primary)] hover:opacity-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[12px] text-[var(--ink-muted)]">
+          Add shipped projects with concrete metrics so Reach can ground your cold emails in proof-of-work.
+        </p>
+      )}
+
+      {isAdding && (
+        <div className="flex items-center gap-1.5 pt-0.5">
+          <input
+            ref={inputRef}
+            type="text"
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addItem();
+              } else if (e.key === "Escape") {
+                setInputValue("");
+                setIsAdding(false);
+              }
+            }}
+            onBlur={() => {
+              if (!inputValue.trim()) {
+                setIsAdding(false);
+              }
+            }}
+            placeholder="Project name — what you built + concrete metric"
+            className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+          />
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={addItem}
+            disabled={!inputValue.trim()}
+            className="pressable hover-border inline-flex h-[31px] shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-primary)] disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setInputValue("");
+              setIsAdding(false);
+            }}
+            aria-label="Cancel adding project"
+            className="pressable inline-flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-md text-[var(--ink-muted)] hover-muted hover:text-[var(--ink-primary)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -136,14 +355,16 @@ export function BackgroundView({
   rankedCount,
   startupCount,
   topMatchScore,
+  topMatches,
+  onSelectTopMatch,
   settings,
+  onNotify,
 }: BackgroundViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [inputMode, setInputMode] = useState<"upload" | "paste">("upload");
   const [isDragging, setIsDragging] = useState(false);
   const [isParsing, setIsParsing] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [parseNotice, setParseNotice] = useState<string | null>(null);
 
   // Paste + 3 Quick Context Questions state
   const [pastedResume, setPastedResume] = useState("");
@@ -159,7 +380,6 @@ export function BackgroundView({
 
   const handleFileUpload = async (file: File) => {
     setParseError(null);
-    setParseNotice(null);
 
     if (file.size > 5 * 1024 * 1024) {
       setParseError("File exceeds the 5 MB limit. Upload a compact PDF or TXT CV.");
@@ -203,9 +423,11 @@ export function BackgroundView({
       onProfileChange(data.profile);
       setQuickRoles(data.profile.targetRoles);
       setQuickStages(data.profile.targetStages);
-      setParseNotice(
-        `Parsed ${file.name} (${data.meta?.charCount.toLocaleString() ?? 0} chars) locally. Review extracted facts below.`
-      );
+      onNotify?.({
+        variant: "success",
+        title: "Profile updated",
+        description: `Parsed ${file.name} (${data.meta?.charCount.toLocaleString() ?? 0} chars) locally — ${rankedCount} founders re-ranked.`,
+      });
     } catch {
       setParseError("Network error while parsing CV. Please try again.");
     } finally {
@@ -215,7 +437,6 @@ export function BackgroundView({
 
   const handleParsePasteAndAnswers = async () => {
     setParseError(null);
-    setParseNotice(null);
 
     if (!pastedResume.trim() && !proudestProject.trim()) {
       setParseError("Paste your resume/bio text or describe your proudest project first.");
@@ -254,7 +475,11 @@ export function BackgroundView({
       }
 
       onProfileChange(data.profile);
-      setParseNotice("Extracted structured profile from your resume and context answers.");
+      onNotify?.({
+        variant: "success",
+        title: "Profile updated",
+        description: `Extracted structured facts — ${rankedCount} founders re-ranked.`,
+      });
     } catch {
       setParseError("Network error while extracting profile.");
     } finally {
@@ -284,47 +509,33 @@ export function BackgroundView({
   return (
     <div className="animate-fade-up space-y-8 pb-20 md:pb-12">
       {/* Editorial Hero Header */}
-      <section className="flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-7 pt-2 lg:flex-row lg:items-end lg:justify-between">
+      <section className="border-b border-[var(--border-hairline)] pb-6 pt-2">
         <div className="max-w-2xl">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-card)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-            <span>
-              Zero-key local workspace · {startupCount} curated Indian startups · {rankedCount} founders
+          <div className="mb-3 inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-card)] px-3 py-1 text-[11.5px] font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-card)] sm:text-[12px]">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+            <span className="truncate whitespace-nowrap">
+              {startupCount} Indian startups · {rankedCount} founders · Zero-key local
             </span>
           </div>
-          <h1 className="font-editorial text-[36px] font-medium leading-[1.08] tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[46px]">
+          <h1 className="font-editorial text-[34px] font-medium leading-[1.08] tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[46px]">
             Map your background to India&apos;s best startup founders.
           </h1>
-          <p className="mt-3 max-w-xl text-[14.5px] leading-relaxed text-[var(--ink-secondary)]">
-            Upload your CV, paste your bio, or pick a sample builder persona. Reach extracts your real
-            background transparently, ranks founders by shared context, and drafts anti-fluff cold emails
-            grounded strictly in verified facts.
+          <p className="mt-2.5 max-w-xl text-pretty text-[14.5px] leading-[1.55] text-[var(--ink-secondary)]">
+            Upload your CV, paste a bio, or pick a sample persona. Reach extracts your real facts
+            transparently, ranks founders by shared context, and drafts grounded cold emails.
           </p>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onContinueToPeople}
-            className="mapped-transition inline-flex h-10 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13.5px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)]"
-          >
-            <span className="tabular-data">View {rankedCount} Ranked Founders</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       </section>
 
       {/* 1-Click Sample Builder Personas */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-[13px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
-              1-Click Sample Builder Personas
-            </h2>
-            <p className="text-[12.5px] text-[var(--ink-secondary)]">
-              Jump straight in to test live ranking, shared alma mater/company matching, and grounded email drafts.
-            </p>
-          </div>
+        <div>
+          <h2 className="text-[12.5px] font-semibold uppercase tracking-[0.05em] text-[var(--ink-muted)]">
+            1-Click Sample Builder Personas
+          </h2>
+          <p className="text-[12.5px] text-[var(--ink-secondary)]">
+            Switch personas to watch live re-ranking, shared alma mater/company overlap, and grounded email drafts update instantly.
+          </p>
         </div>
 
         <div className="grid gap-3 md:grid-cols-3">
@@ -339,15 +550,17 @@ export function BackgroundView({
                   setQuickRoles(preset.profile.targetRoles);
                   setQuickStages(preset.profile.targetStages);
                   setParseError(null);
-                  setParseNotice(
-                    `Loaded ${preset.label}'s profile — ${rankedCount} founders re-ranked instantly.`
-                  );
+                  onNotify?.({
+                    variant: "success",
+                    title: "Persona loaded",
+                    description: `${preset.label} — ${rankedCount} founders re-ranked instantly.`,
+                  });
                 }}
                 className={cn(
-                  "mapped-transition group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left shadow-[var(--shadow-card)]",
+                  "pressable group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border p-4 text-left shadow-[var(--shadow-card)]",
                   isSelected
                     ? "border-[var(--accent)] bg-[var(--surface-card)] ring-1 ring-[var(--accent)]/25"
-                    : "border-[var(--border-hairline)] bg-[var(--surface-card)] hover:border-[var(--border-strong)]"
+                    : "hover-border border-[var(--border-hairline)] bg-[var(--surface-card)]"
                 )}
               >
                 <div>
@@ -361,7 +574,7 @@ export function BackgroundView({
                         Active
                       </span>
                     ) : (
-                      <span className="text-[11.5px] font-medium text-[var(--accent-ink)] opacity-0 mapped-transition group-hover:opacity-100">
+                      <span className="mapped-transition text-[11.5px] font-medium text-[var(--accent-ink)] opacity-0 group-hover:opacity-100">
                         Use persona →
                       </span>
                     )}
@@ -393,10 +606,10 @@ export function BackgroundView({
         </div>
       </section>
 
-      {/* Main 2-Column Workspace: Left = Upload/Paste, Right = What Reach Extracted */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Left Column: Upload CV OR Paste Resume + 3 Questions */}
-        <section className="min-w-0 space-y-4 lg:col-span-5">
+      {/* Main 2-Column Workspace: Left = Sticky Upload + Live Top 3, Right = What Reach Extracted */}
+      <div className="grid items-start gap-6 lg:grid-cols-12">
+        {/* Left Column: Sticky Upload/Paste + Live Top 3 Matches */}
+        <section className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
           <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
               <span className="text-[13px] font-semibold text-[var(--ink-primary)]">
@@ -407,7 +620,7 @@ export function BackgroundView({
                   type="button"
                   onClick={() => setInputMode("upload")}
                   className={cn(
-                    "mapped-transition rounded px-2.5 py-1 text-[12px] font-medium",
+                    "pressable rounded px-2.5 py-1 text-[12px] font-medium",
                     inputMode === "upload"
                       ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                       : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -419,7 +632,7 @@ export function BackgroundView({
                   type="button"
                   onClick={() => setInputMode("paste")}
                   className={cn(
-                    "mapped-transition rounded px-2.5 py-1 text-[12px] font-medium",
+                    "pressable rounded px-2.5 py-1 text-[12px] font-medium",
                     inputMode === "paste"
                       ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                       : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -430,7 +643,7 @@ export function BackgroundView({
               </div>
             </div>
 
-            <div className="p-4 space-y-4">
+            <div className="space-y-4 p-4">
               {inputMode === "upload" ? (
                 <>
                   <div
@@ -455,10 +668,10 @@ export function BackgroundView({
                       }
                     }}
                     className={cn(
-                      "mapped-transition flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-9 text-center",
+                      "pressable flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-5 py-8 text-center",
                       isDragging
                         ? "border-[var(--accent)] bg-[var(--accent-soft)]/70"
-                        : "border-[var(--border-strong)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] hover:bg-[var(--surface-muted)]/50"
+                        : "hover-accent-border border-[var(--border-strong)] bg-[var(--surface-subtle)]"
                     )}
                   >
                     <input
@@ -485,16 +698,16 @@ export function BackgroundView({
                         : "Drag and drop your resume, or click to browse"}
                     </p>
                     <p className="mt-1 text-[12px] text-[var(--ink-muted)]">
-                      Supports PDF, TXT, or Markdown up to 5 MB · Parsed locally via unpdf
+                      PDF, TXT, or Markdown up to 5 MB · Parsed locally via unpdf
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 text-[12px] text-[var(--ink-secondary)]">
+                  <p className="text-[12px] leading-relaxed text-[var(--ink-secondary)]">
                     <span className="font-medium text-[var(--ink-primary)]">
-                      No upfront OAuth wall:
+                      No OAuth wall:
                     </span>{" "}
-                    Reach extracts your colleges, past companies, tech stack, and shipped projects immediately so you can verify every input before seeing ranked founders.
-                  </div>
+                    Reach extracts colleges, past companies, stack, and projects locally so you verify every fact before reaching out.
+                  </p>
                 </>
               ) : (
                 <div className="space-y-4">
@@ -507,7 +720,7 @@ export function BackgroundView({
                       value={pastedResume}
                       onChange={(e) => setPastedResume(e.target.value)}
                       placeholder="Paste your resume text, LinkedIn About section, or quick builder bio (education, companies, stack, projects)..."
-                      className="mapped-transition w-full rounded-lg border border-[var(--border-strong)] bg-[var(--surface-card)] p-2.5 text-[13px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)]"
+                      className="reach-input w-full rounded-lg bg-[var(--surface-card)] p-2.5 text-[13px] leading-relaxed text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
                     />
                   </div>
 
@@ -530,10 +743,10 @@ export function BackgroundView({
                               type="button"
                               onClick={() => toggleQuickRole(role)}
                               className={cn(
-                                "mapped-transition rounded-md border px-2 py-1 text-[11.5px] font-medium",
+                                "pressable rounded-md border px-2 py-1 text-[11.5px] font-medium",
                                 active
                                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                                  : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                                  : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
                               )}
                             >
                               {role}
@@ -556,10 +769,10 @@ export function BackgroundView({
                               type="button"
                               onClick={() => toggleQuickStage(stage)}
                               className={cn(
-                                "mapped-transition rounded-md border px-2 py-1 text-[11.5px] font-medium",
+                                "pressable rounded-md border px-2 py-1 text-[11.5px] font-medium",
                                 active
                                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                                  : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                                  : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
                               )}
                             >
                               {stage}
@@ -578,7 +791,7 @@ export function BackgroundView({
                         value={proudestProject}
                         onChange={(e) => setProudestProject(e.target.value)}
                         placeholder="e.g. Shipped a sub-200ms Hindi voice bot in Next.js + WebRTC with 1.2k users"
-                        className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)]"
+                        className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[12.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
                       />
                     </div>
                   </div>
@@ -587,7 +800,7 @@ export function BackgroundView({
                     type="button"
                     onClick={() => void handleParsePasteAndAnswers()}
                     disabled={isParsing}
-                    className="mapped-transition inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+                    className="pressable inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
                   >
                     {isParsing ? (
                       <>
@@ -604,22 +817,73 @@ export function BackgroundView({
                 </div>
               )}
 
-              {/* Status & Error Alerts */}
+              {/* Inline Parse Error */}
               {parseError && (
                 <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-danger)]/30 bg-[var(--sem-danger-soft)] p-3 text-[12.5px] text-[var(--sem-danger)]">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{parseError}</span>
                 </div>
               )}
-
-              {parseNotice && !parseError && (
-                <div className="flex items-start gap-2 rounded-lg border border-[var(--sem-success)]/25 bg-[var(--sem-success-soft)] p-3 text-[12.5px] text-[var(--sem-success)]">
-                  <UserCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{parseNotice}</span>
-                </div>
-              )}
             </div>
           </div>
+
+          {/* Live Top 3 Matched Founders Preview Card */}
+          {topMatches.length > 0 && (
+            <div className="overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)] shadow-[var(--shadow-card)]">
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--sem-success)]" />
+                  <span className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                    Top 3 Matched Founders
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={onContinueToPeople}
+                  className="pressable inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-ink)] hover:underline"
+                >
+                  <span className="tabular-data">View all {rankedCount}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {topMatches.slice(0, 3).map((item, idx) => (
+                  <button
+                    key={item.founder.id}
+                    type="button"
+                    onClick={() => onSelectTopMatch(item)}
+                    className="hover-surface flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="tabular-data w-4 shrink-0 font-mono text-[11px] font-medium text-[var(--ink-muted)]">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface-muted)] text-[10.5px] font-semibold text-[var(--ink-primary)]">
+                        {getInitials(item.founder.name)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-[13px] font-semibold text-[var(--ink-primary)]">
+                          {item.founder.name}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--ink-secondary)]">
+                          <span className="truncate">{item.startup.name}</span>
+                          <span className="text-[var(--ink-muted)]">·</span>
+                          <span className="truncate font-medium text-[var(--accent-ink)]">
+                            {compactTopReason(item)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span className="tabular-data shrink-0 rounded-md bg-[var(--accent-soft)] px-2 py-0.5 font-mono text-[12px] font-semibold text-[var(--accent-ink)]">
+                      {item.match.score}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Right Column: "What Reach Extracted" Transparency Card */}
@@ -657,7 +921,7 @@ export function BackgroundView({
                         name: e.target.value || "Builder",
                       })
                     }
-                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] font-medium text-[var(--ink-primary)]"
                   />
                 </div>
                 <div>
@@ -671,7 +935,7 @@ export function BackgroundView({
                       onProfileChange({ ...profile, email: e.target.value })
                     }
                     placeholder="you@gmail.com"
-                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)]"
+                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
                   />
                 </div>
                 <div>
@@ -685,7 +949,7 @@ export function BackgroundView({
                       onProfileChange({ ...profile, headline: e.target.value })
                     }
                     placeholder="Full-Stack & Applied AI Builder"
-                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
                   />
                 </div>
                 <div>
@@ -699,7 +963,7 @@ export function BackgroundView({
                       onProfileChange({ ...profile, location: e.target.value })
                     }
                     placeholder="Bengaluru / Remote"
-                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] focus:border-[var(--accent)]"
+                    className="reach-input w-full rounded-md bg-[var(--surface-card)] px-2.5 py-1.5 text-[13px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
                   />
                 </div>
               </div>
@@ -754,11 +1018,10 @@ export function BackgroundView({
                 />
               </div>
 
+              {/* Full-Width Readable Shipped Projects Rows */}
               <div className="border-t border-[var(--border-hairline)] pt-4">
-                <EditableChipGroup
-                  label="Shipped Projects (Proof-of-work cited in cold emails)"
+                <EditableProjectList
                   items={profile.projects}
-                  placeholder="Add a concrete project (Name — what you built + metric)"
                   onChange={(projects) =>
                     onProfileChange({ ...profile, projects })
                   }
@@ -779,10 +1042,10 @@ export function BackgroundView({
                         type="button"
                         onClick={() => toggleProfileStage(stage)}
                         className={cn(
-                          "mapped-transition rounded-md border px-2.5 py-1 text-[12px] font-medium",
+                          "pressable rounded-md border px-2.5 py-1 text-[12px] font-medium",
                           active
                             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                            : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
+                            : "hover-border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-secondary)]"
                         )}
                       >
                         {stage}
@@ -805,7 +1068,7 @@ export function BackgroundView({
               <button
                 type="button"
                 onClick={onContinueToPeople}
-                className="mapped-transition inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white hover:bg-[var(--accent-hover)]"
+                className="pressable inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 text-[13px] font-medium text-white shadow-xs hover:bg-[var(--accent-hover)]"
               >
                 <span className="tabular-data">View {rankedCount} Ranked Founders</span>
                 <ArrowRight className="h-4 w-4" />

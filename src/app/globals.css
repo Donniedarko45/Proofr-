@@ -30,7 +30,11 @@
 
   --shadow-card: 0 1px 2px rgba(20, 23, 28, 0.04);
   --shadow-elevated: 0 12px 32px rgba(20, 23, 28, 0.08), 0 2px 6px rgba(20, 23, 28, 0.04);
-  --ease-mapped: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* Motion tokens (Emil Kowalski / Apple craft) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-mapped: var(--ease-out);
 }
 
 html.dark {
@@ -105,10 +109,71 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Targeted property transitions (never transition: all) */
 .mapped-transition {
-  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
-  transition-duration: 180ms;
-  transition-timing-function: var(--ease-mapped);
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Tactile pointer-down feedback */
+.pressable {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Standardized input & select control tokens */
+.reach-input,
+.reach-select {
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--border-hairline);
+  transition-property: border-color, background-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.reach-input:focus,
+.reach-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+/* Translucent sticky surfaces with reduced-transparency fallback */
+.surface-translucent {
+  background-color: color-mix(in srgb, var(--surface-card) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Gate hover fills and lifts strictly to fine-pointer devices */
+@media (hover: hover) and (pointer: fine) {
+  .reach-input:hover:not(:focus):not(:disabled),
+  .reach-select:hover:not(:focus):not(:disabled) {
+    border-color: var(--border-strong);
+  }
+
+  .hover-surface:hover {
+    background-color: var(--surface-subtle);
+  }
+
+  .hover-muted:hover {
+    background-color: var(--surface-muted);
+  }
+
+  .hover-border:hover {
+    border-color: var(--border-strong);
+  }
+
+  .hover-accent-border:hover {
+    border-color: var(--accent);
+  }
 }
 
 @keyframes fadeSlideUp {
@@ -122,10 +187,19 @@ body {
   }
 }
 
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes drawerSlideIn {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(32px);
   }
   to {
     opacity: 1;
@@ -136,7 +210,7 @@ body {
 @keyframes modalScaleIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
+    transform: translateY(6px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -145,15 +219,41 @@ body {
 }
 
 .animate-fade-up {
-  animation: fadeSlideUp 240ms var(--ease-mapped) both;
+  animation: fadeSlideUp 200ms var(--ease-out) both;
+}
+
+.animate-backdrop-in {
+  animation: backdropFadeIn 180ms var(--ease-out) both;
 }
 
 .animate-drawer-in {
-  animation: drawerSlideIn 220ms var(--ease-mapped) both;
+  animation: drawerSlideIn 240ms var(--ease-drawer) both;
 }
 
 .animate-modal-in {
-  animation: modalScaleIn 200ms var(--ease-mapped) both;
+  animation: modalScaleIn 180ms var(--ease-out) both;
+}
+
+/* Toast enter / exit transitions */
+.toast-item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+@starting-style {
+  .toast-item {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.toast-item[data-exiting="true"] {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  pointer-events: none;
 }
 
 /* Crisp custom scrollbars */
@@ -182,8 +282,33 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
+  .animate-backdrop-in,
   .animate-drawer-in,
   .animate-modal-in {
     animation: none;
+  }
+
+  .pressable,
+  .mapped-transition,
+  .toast-item {
+    transition-property: background-color, border-color, color, opacity;
+    transition-duration: 120ms;
+  }
+
+  .pressable:active:not(:disabled) {
+    transform: none;
+  }
+
+  .toast-item,
+  .toast-item[data-exiting="true"] {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .surface-translucent {
+    background-color: var(--surface-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

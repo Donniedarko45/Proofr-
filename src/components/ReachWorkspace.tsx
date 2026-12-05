@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackgroundView } from "@/components/BackgroundView";
 import { EmailLabView } from "@/components/EmailLabView";
 import { EmailStudioModal } from "@/components/EmailStudioModal";
@@ -9,6 +9,11 @@ import { type ActiveTab, Navbar } from "@/components/Navbar";
 import { OutreachView } from "@/components/OutreachView";
 import { PeopleView } from "@/components/PeopleView";
 import { SettingsModal } from "@/components/SettingsModal";
+import {
+  type ToastInput,
+  type ToastItem,
+  ToastStack,
+} from "@/components/Toast";
 import type { DatasetStats } from "@/lib/data-loader";
 import { rankFounders } from "@/lib/matcher";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
@@ -129,6 +134,53 @@ export function ReachWorkspace({
   const [studioFounderId, setStudioFounderId] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    const existingTimer = toastTimersRef.current.get(id);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      toastTimersRef.current.delete(id);
+    }
+    setToasts((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, exiting: true } : t))
+    );
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 190);
+  }, []);
+
+  const showToast = useCallback(
+    (input: ToastInput) => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const item: ToastItem = {
+        id,
+        title: input.title,
+        description: input.description,
+        variant: input.variant ?? "info",
+        action: input.action,
+        durationMs: input.durationMs ?? 3200,
+      };
+      setToasts((prev) => [...prev.slice(-2), item]);
+      const timer = setTimeout(() => {
+        dismissToast(id);
+      }, item.durationMs);
+      toastTimersRef.current.set(id, timer);
+    },
+    [dismissToast]
+  );
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
+
   // Hydrate persisted browser state once after mount
   useEffect(() => {
     const storedProfile = loadUserProfile();
@@ -165,6 +217,11 @@ export function ReachWorkspace({
   const handleSaveSettings = (next: OptionalSettings) => {
     setSettings(next);
     saveOptionalSettings(next);
+    showToast({
+      variant: "success",
+      title: "Settings saved",
+      description: "Optional model and SMTP preferences updated locally.",
+    });
   };
 
   const handleToggleTheme = () => {
@@ -182,6 +239,11 @@ export function ReachWorkspace({
     setDrawerFounderId(null);
     setStudioFounderId(null);
     setActiveTab("background");
+    showToast({
+      variant: "info",
+      title: "Workspace reset",
+      description: "Restored default demo persona and cleared local drafts.",
+    });
   };
 
   const rankedFounders = useMemo(
@@ -192,6 +254,11 @@ export function ReachWorkspace({
   const rankedByFounderId = useMemo(
     () => new Map(rankedFounders.map((r) => [r.founder.id, r])),
     [rankedFounders]
+  );
+
+  const founderNameById = useMemo(
+    () => new Map(founders.map((f) => [f.id, f.name])),
+    [founders]
   );
 
   const outreachByFounderId = useMemo(
@@ -263,8 +330,15 @@ export function ReachWorkspace({
         };
         return [newRecord, ...prev];
       });
+
+      const founderName = founderNameById.get(draft.founderId) ?? "founder";
+      showToast({
+        variant: "success",
+        title: "Draft saved",
+        description: `Tracked for ${founderName} in Outreach.`,
+      });
     },
-    []
+    [founderNameById, showToast]
   );
 
   const handleTestSent = useCallback(
@@ -334,23 +408,63 @@ export function ReachWorkspace({
         };
         return [created, ...prev];
       });
+
+      showToast({
+        variant: "success",
+        title: "Test email sent",
+        description: `Delivered safely to ${sentTo} via ${mode === "ethereal" ? "Ethereal" : "SMTP"}.`,
+        action: previewUrl
+          ? { label: "Open rendered preview", href: previewUrl }
+          : undefined,
+      });
     },
-    []
+    [showToast]
   );
+
+  const outreachRecordsRef = useRef<OutreachRecord[]>(outreachRecords);
+  useEffect(() => {
+    outreachRecordsRef.current = outreachRecords;
+  }, [outreachRecords]);
 
   const handleUpdateOutreachRecord = useCallback(
     (recordId: string, updater: (record: OutreachRecord) => OutreachRecord) => {
+      const current = outreachRecordsRef.current.find((r) => r.id === recordId);
+      if (current) {
+        const previewNext = updater(current);
+        if (previewNext.status !== current.status && previewNext.status === "replied") {
+          const name = founderNameById.get(current.founderId) ?? "Contact";
+          showToast({
+            variant: "success",
+            title: "Marked as Replied",
+            description: `${name} moved to Replied.`,
+          });
+        } else if (
+          previewNext.followUpDate &&
+          previewNext.followUpDate !== current.followUpDate
+        ) {
+          showToast({
+            variant: "info",
+            title: "Follow-up scheduled",
+            description: `Reminder set for ${previewNext.followUpDate}.`,
+          });
+        }
+      }
+
       setOutreachRecords((prev) =>
         prev.map((rec) => (rec.id === recordId ? updater(rec) : rec))
       );
     },
-    []
+    [founderNameById, showToast]
   );
 
   const openStudio = (founderId: string) => {
     setDrawerFounderId(null);
     setStudioFounderId(founderId);
   };
+
+  const anyOverlayOpen = Boolean(
+    drawerFounderId || studioFounderId || settingsOpen
+  );
 
   return (
     <div className="min-h-screen bg-[var(--surface-canvas)] text-[var(--ink-primary)]">
@@ -374,7 +488,10 @@ export function ReachWorkspace({
             rankedCount={rankedFounders.length}
             startupCount={stats.startupCount}
             topMatchScore={rankedFounders[0]?.match.score}
+            topMatches={rankedFounders.slice(0, 3)}
+            onSelectTopMatch={(item) => setDrawerFounderId(item.founder.id)}
             settings={settings}
+            onNotify={showToast}
           />
         )}
 
@@ -389,6 +506,7 @@ export function ReachWorkspace({
             onSelectFounder={(item) => setDrawerFounderId(item.founder.id)}
             onDraftEmail={(item) => openStudio(item.founder.id)}
             onEditBackground={() => setActiveTab("background")}
+            keyboardDisabled={anyOverlayOpen}
           />
         )}
 
@@ -438,6 +556,8 @@ export function ReachWorkspace({
         onSaveSettings={handleSaveSettings}
         onResetWorkspace={handleResetWorkspace}
       />
+
+      <ToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

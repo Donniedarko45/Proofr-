@@ -56,16 +56,16 @@ export function Navbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-14 border-b border-[var(--border-hairline)] bg-[var(--surface-card)]/92 backdrop-blur-md">
+      <header className="surface-translucent sticky top-0 z-40 h-14 border-b border-[var(--border-hairline)]">
         <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
           {/* Brand Mark */}
           <button
             type="button"
             onClick={() => onTabChange("background")}
-            className="group flex items-center gap-2.5 text-left focus-visible:rounded-md"
+            className="pressable group flex items-center gap-2.5 text-left focus-visible:rounded-md"
           >
             <span
-              className="flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--accent)] text-white shadow-xs mapped-transition group-hover:bg-[var(--accent-hover)]"
+              className="mapped-transition flex h-7 w-7 items-center justify-center rounded-[7px] bg-[var(--accent)] text-white shadow-xs group-hover:bg-[var(--accent-hover)]"
               aria-hidden="true"
             >
               <svg
@@ -130,10 +130,10 @@ export function Navbar({
                   type="button"
                   onClick={() => onTabChange(item.id)}
                   className={cn(
-                    "mapped-transition relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13.5px] font-medium tracking-[-0.01em]",
+                    "pressable relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13.5px] font-medium tracking-[-0.01em]",
                     isActive
                       ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
-                      : "text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink-primary)]"
+                      : "hover-muted text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                   )}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
@@ -141,9 +141,9 @@ export function Navbar({
                   {badge !== null && badge > 0 && (
                     <span
                       className={cn(
-                        "tabular-data ml-0.5 rounded-full px-1.5 py-0.25 text-[11px] font-semibold leading-tight",
+                        "tabular-data ml-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold leading-none",
                         isActive
-                          ? "bg-[var(--accent)] text-white"
+                          ? "bg-[var(--accent)]/12 text-[var(--accent-ink)]"
                           : "bg-[var(--surface-muted)] text-[var(--ink-secondary)]"
                       )}
                     >
@@ -160,7 +160,7 @@ export function Navbar({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="mapped-transition inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              className="pressable hover-border inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 text-[12px] font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
               title="Configure optional Ollama, BYOK, or SMTP settings"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--sem-success)]" />
@@ -174,7 +174,7 @@ export function Navbar({
               aria-label={
                 theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
               }
-              className="mapped-transition inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
+              className="pressable hover-border inline-flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--surface-card)] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             >
               {theme === "dark" ? (
                 <Sun className="h-3.5 w-3.5" />
@@ -189,7 +189,7 @@ export function Navbar({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-hairline)] bg-[var(--surface-card)]/95 backdrop-blur-md md:hidden"
+        className="surface-translucent fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border-hairline)] pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <div className="grid grid-cols-4 px-2 py-1.5">
           {NAV_ITEMS.map((item) => {
@@ -208,16 +208,16 @@ export function Navbar({
                 type="button"
                 onClick={() => onTabChange(item.id)}
                 className={cn(
-                  "mapped-transition relative flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium",
+                  "pressable relative flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 text-[11px] font-medium",
                   isActive
                     ? "bg-[var(--accent-soft)] text-[var(--accent-ink)]"
                     : "text-[var(--ink-secondary)]"
                 )}
               >
-                <div className="relative">
+                <div className="relative flex h-4 w-4 items-center justify-center">
                   <Icon className="h-4 w-4" strokeWidth={1.9} />
                   {badge !== null && badge > 0 && (
-                    <span className="tabular-data absolute -right-3 -top-1.5 rounded-full bg-[var(--accent)] px-1 text-[9.5px] font-semibold leading-tight text-white">
+                    <span className="tabular-data absolute -right-4 -top-1.5 min-w-[16px] rounded-full bg-[var(--accent)] px-1 py-0.5 text-center text-[9px] font-semibold leading-none text-white ring-2 ring-[var(--surface-card)]">
                       {badge}
                     </span>
                   )}
