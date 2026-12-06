@@ -65,6 +65,12 @@
   --shadow-card: 0 1px 2px oklch(0.2 0.01 60 / 0.05);
   --shadow-elevated: 0 20px 48px -16px oklch(0.2 0.01 60 / 0.14), 0 2px 6px oklch(0.2 0.01 60 / 0.05);
 
+  /* Signal field (page background): dot grid, warm dots near the pointer, top glow */
+  --field-grid: 24px;
+  --field-dot: oklch(0.18 0.008 60 / 0.13);
+  --field-dot-warm: oklch(0.54 0.19 36 / 0.55);
+  --field-glow: oklch(0.80 0.09 50 / 0.22);
+
   /* Motion tokens */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -146,6 +152,10 @@
   --chart-1: oklch(0.72 0.13 175);
   --chart-2: oklch(0.74 0.16 42);
   --chart-3: oklch(0.74 0.12 245);
+
+  --field-dot: oklch(1 0 0 / 0.075);
+  --field-dot-warm: oklch(0.72 0.17 42 / 0.5);
+  --field-glow: oklch(0.55 0.13 42 / 0.13);
 
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.36);
   --shadow-elevated: 0 24px 56px -12px oklch(0 0 0 / 0.65), 0 2px 8px oklch(0 0 0 / 0.42);
@@ -407,6 +417,124 @@
   animation: stampIn 220ms var(--ease-out) both;
 }
 
+/* ------------------------------------------------------------------
+ * Signal field: the page background (src/components/SignalField.tsx)
+ * Dots sit on a fixed 24px grid; pings and links land on grid points.
+ * ------------------------------------------------------------------ */
+.signal-glow {
+  background:
+    radial-gradient(ellipse 52% 34% at 50% -4%, var(--field-glow), transparent 72%),
+    radial-gradient(ellipse 26% 22% at 92% 0%, color-mix(in oklab, var(--field-glow) 55%, transparent), transparent 70%);
+}
+
+.signal-dots {
+  background-image: radial-gradient(circle at 1px 1px, var(--field-dot) 1px, transparent 1.6px);
+  background-size: var(--field-grid) var(--field-grid);
+  background-position: -1px -1px;
+  mask-image: radial-gradient(ellipse 130% 100% at 50% 0%, #000 30%, rgb(0 0 0 / 0.35) 75%, transparent 100%);
+}
+
+.signal-halo {
+  width: 440px;
+  height: 440px;
+  background-image: radial-gradient(circle at 1px 1px, var(--field-dot-warm) 1.2px, transparent 1.8px);
+  background-size: var(--field-grid) var(--field-grid);
+  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.45) 45%, transparent);
+  opacity: 0;
+  transition: opacity 500ms var(--ease-out);
+  will-change: transform;
+}
+
+.signal-halo[data-active="true"] {
+  opacity: 1;
+}
+
+.signal-ping {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 999px;
+  background-color: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 16%, transparent);
+  animation: signalPing 2600ms var(--ease-out) both;
+}
+
+.signal-ping-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 1px solid color-mix(in oklab, var(--brand) 70%, transparent);
+  border-radius: 999px;
+  animation: signalRing 1800ms var(--ease-out) both;
+}
+
+.signal-link {
+  position: absolute;
+  height: 1px;
+  transform-origin: 0 50%;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--brand) 80%, transparent),
+    color-mix(in oklab, var(--brand) 35%, transparent)
+  );
+  animation: signalLink 3200ms var(--ease-out) both;
+}
+
+@keyframes signalPing {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes signalRing {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes signalLink {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--link-angle)) scaleX(0);
+  }
+  8% {
+    opacity: 0.8;
+  }
+  24% {
+    transform: rotate(var(--link-angle)) scaleX(1);
+  }
+  70% {
+    opacity: 0.8;
+    transform: rotate(var(--link-angle)) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--link-angle)) scaleX(1);
+  }
+}
+
 /* Toast enter / exit transitions */
 .toast-item {
   opacity: 1;
@@ -461,6 +589,12 @@
   .animate-draw-line,
   .animate-stamp-in {
     animation: none;
+  }
+
+  .signal-halo,
+  .signal-ping,
+  .signal-link {
+    display: none;
   }
 
   .pressable,

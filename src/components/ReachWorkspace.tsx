@@ -9,6 +9,7 @@ import { type ActiveTab, Navbar } from "@/components/Navbar";
 import { OutreachView } from "@/components/OutreachView";
 import { PeopleView } from "@/components/PeopleView";
 import { SettingsModal } from "@/components/SettingsModal";
+import { SignalField } from "@/components/SignalField";
 import {
   type ToastInput,
   type ToastItem,
@@ -504,7 +505,9 @@ export function ReachWorkspace({
   );
 
   return (
-    <div className="min-h-screen bg-canvas text-foreground">
+    <div data-signal-canvas className="min-h-screen bg-canvas text-foreground">
+      <SignalField />
+
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-[var(--shadow-elevated)] focus:ring-2 focus:ring-ring"
@@ -526,7 +529,7 @@ export function ReachWorkspace({
       <main
         id="main"
         tabIndex={-1}
-        className="mx-auto w-full max-w-[1280px] px-4 py-6 pb-24 outline-none sm:px-6 md:pb-10 lg:px-8"
+        className="relative mx-auto w-full max-w-[1280px] px-4 py-6 pb-24 outline-none sm:px-6 md:pb-10 lg:px-8"
       >
         {activeTab === "background" && (
           <BackgroundView
