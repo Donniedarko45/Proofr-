@@ -35,7 +35,7 @@ Open [http://localhost:3000](http://localhost:3000). Reach boots with a preloade
 ### Verification & QA Scripts
 
 ```bash
-npm test                # Run 63 unit tests across 7 Vitest suites
+npm test                # Run 66 unit tests across 7 Vitest suites
 npm run typecheck       # Strict TypeScript type-check (tsc --noEmit)
 npm run verify:emails   # Run live read-only DNS MX/SPF/DMARC benchmark across all 40 startups
 npm run build           # Production Next.js build
@@ -69,7 +69,7 @@ Import the repository into [Vercel](https://vercel.com/new) and deploy with **ze
 | Validation | `zod ^4.3.0` | Runtime domain contracts and API request validation |
 | Document Parsing | `unpdf ^2.2.3` | Local PDF text extraction (up to 5 MB) |
 | Mail & DNS | `nodemailer ^10.6.3`, `node:dns/promises` | Guardrailed Ethereal/SMTP test delivery and read-only MX/SPF/DMARC checks |
-| Testing | `vitest ^4.0.0`, `@vitejs/plugin-react ^5.0.0` | 63 unit tests across 7 core library suites |
+| Testing | `vitest ^4.0.0`, `@vitejs/plugin-react ^5.0.0` | 66 unit tests across 7 core library suites |
 
 ---
 
@@ -135,7 +135,7 @@ reach/
 │       ├── sample-profiles.ts    # Built-in Indian builder personas
 │       ├── storage.ts            # Browser localStorage persistence and JSON/CSV exporters
 │       ├── utils.ts              # Class-name (`cn`), tokenization, and formatting helpers
-│       └── __tests__/            # 7 Vitest test suites (63 unit tests)
+│       └── __tests__/            # 7 Vitest test suites (66 unit tests)
 └── .env.example                  # Optional provider configuration template
 ```
 

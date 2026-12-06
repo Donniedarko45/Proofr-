@@ -41,11 +41,22 @@ export function formatMatchScore(score: number): string {
 /**
  * Extract crisp 2-letter initials from a person's full name.
  */
+const HONORIFIC_REGEX = /^(?:dr|mr|mrs|ms|prof)\.?$/i;
+
+/** Name parts without leading titles: "Dr. Vivek Raghavan" -> ["Vivek", "Raghavan"]. */
+function nameParts(name: string): string[] {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const withoutTitles = parts.filter((p) => !HONORIFIC_REGEX.test(p));
+  return withoutTitles.length > 0 ? withoutTitles : parts;
+}
+
+/** First name for greetings and labels, skipping titles like "Dr.". */
+export function getFirstName(name: string): string {
+  return nameParts(name)[0] ?? "";
+}
+
 export function getInitials(name: string): string {
-  const parts = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const parts = nameParts(name);
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
@@ -78,4 +89,18 @@ export function uniqueStrings(items: string[]): string[] {
     }
   }
   return result;
+}
+
+/**
+ * Short school name for prose: "IIT Delhi (B.Tech CS)" -> "IIT Delhi",
+ * "University of Petroleum and Energy Studies (UPES) Dehradun, India" -> "UPES".
+ */
+export function shortSchoolName(education: string | undefined): string {
+  if (!education) return "";
+  let name = education.trim().replace(/\s*\([^)]*\)$/, "").trim();
+  const acronym = name.match(/\(([A-Z][A-Za-z&.-]{1,7})\)/);
+  if (acronym && name.length > 30) return acronym[1];
+  // Trailing ", India" location noise (a city may be part of the name: "NIT Surathkal")
+  name = name.replace(/\s*,\s*India$/, "").trim();
+  return name.replace(/[,;]+$/, "").trim();
 }

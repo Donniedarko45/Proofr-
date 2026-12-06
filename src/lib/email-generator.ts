@@ -16,7 +16,13 @@ import {
   type Startup,
   type UserProfile,
 } from "./types";
-import { countWords, normalizeToken, uniqueStrings } from "./utils";
+import {
+  countWords,
+  getFirstName,
+  normalizeToken,
+  shortSchoolName,
+  uniqueStrings,
+} from "./utils";
 
 export { evaluateEmailQuality, hasCorporateBuzzwords };
 
@@ -41,19 +47,42 @@ const PLACEHOLDER_REGEX = /\[(?:your|insert|company|founder|name|project)[^\]]*\
 // ---------------------------------------------------------------------------
 
 function firstName(fullName: string): string {
-  const part = fullName.trim().split(/\s+/)[0];
-  return part || "there";
+  // "Dr. Vivek Raghavan" -> "Vivek" (never greet someone as "Hi Dr.,")
+  return getFirstName(fullName) || "there";
 }
 
 function stripTrailingPeriod(text: string): string {
   return text.trim().replace(/[.!?]+$/, "");
 }
 
+// Acronyms read letter-by-letter whose first letter sounds like a vowel
+// ("an IIT", "an NIT", "an ML engineer"); pronounceable ones like BITS stay "a".
+const VOWEL_SOUND_ACRONYM_LETTERS = new Set(["A", "E", "F", "H", "I", "L", "M", "N", "O", "R", "S", "X"]);
+const PRONOUNCED_ACRONYMS = new Set(["BITS", "NASA"]);
+
+/** "a" or "an" for the phrase that follows, e.g. aOrAn("IIT Delhi grad") -> "an". */
+export function aOrAn(phrase: string): "a" | "an" {
+  const word = phrase.trim().split(/[\s/(-]+/)[0] ?? "";
+  if (!word) return "a";
+  if (/^[A-Z]{2,5}s?$/.test(word) && !PRONOUNCED_ACRONYMS.has(word)) {
+    return VOWEL_SOUND_ACRONYM_LETTERS.has(word[0]) ? "an" : "a";
+  }
+  if (/^(?:uni|use|usu|one|eu)/i.test(word)) return "a";
+  return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
+const PROPER_NOUN_STARTS = new Set(["India", "Indian", "Bharat", "Bengaluru", "Mumbai", "Delhi"]);
+
 function lowerFirst(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return "";
   // Preserve acronyms (e.g., "AI", "UPI", "IIT", "LLM", "OpenTelemetry")
   if (/^[A-Z]{2,}/.test(trimmed) || /^[A-Z][a-z]+[A-Z]/.test(trimmed)) {
+    return trimmed;
+  }
+  // Preserve proper nouns and capitalised possessives ("India's", "Zerodha's")
+  const firstWord = trimmed.split(/\s+/)[0];
+  if (PROPER_NOUN_STARTS.has(firstWord) || /^[A-Z][\w.-]*['’]s?$/.test(firstWord)) {
     return trimmed;
   }
   return trimmed[0].toLowerCase() + trimmed.slice(1);
@@ -126,8 +155,11 @@ function formatProjectPhrase(rawProject: string): string {
   const dashSplit = cleaned.split(/\s*[—–]\s*/);
   if (dashSplit.length >= 2 && dashSplit[0].length <= 40) {
     const title = dashSplit[0].trim();
-    const desc = dashSplit.slice(1).join(" — ").trim();
-    return `${title} (${lowerFirst(truncateWords(desc, 14))})`;
+    const desc = truncateWords(dashSplit.slice(1).join(" — ").trim(), 14);
+    // Title-case descriptions ("Self-Healing Distributed Object Storage") keep their capitals
+    const leadingWords = desc.split(/\s+/).slice(0, 3);
+    const isTitleCase = leadingWords.filter((w) => /^[A-Z]/.test(w)).length >= 2;
+    return `${title} (${isTitleCase ? desc : lowerFirst(desc)})`;
   }
   return lowerFirst(truncateWords(cleaned, 18));
 }
@@ -140,7 +172,7 @@ function truncateWords(text: string, maxWords: number): string {
 
 function pickShortCredential(profile: UserProfile): string {
   const company = profile.pastCompanies[0];
-  const edu = profile.education[0]?.replace(/\s*\([^)]+\)$/, "").trim();
+  const edu = shortSchoolName(profile.education[0]);
   if (company && edu) return `ex-${company} / ${edu}`;
   if (company) return `ex-${company}`;
   if (edu) return edu;
@@ -148,10 +180,23 @@ function pickShortCredential(profile: UserProfile): string {
   return "Engineer";
 }
 
+const ROLE_TITLE_REGEX = /\b(?:engineers?|developers?|staff|designers?|scientists?|architects?|leads?)\b/i;
+
+/** Hiring-focus entries mix job titles ("Full-Stack AI Engineer") and areas ("Backend & Distributed Systems"). */
+function asRoleTitle(focus: string | undefined): string | null {
+  if (!focus || !ROLE_TITLE_REGEX.test(focus)) return null;
+  return focus.trim().replace(/\b(Engineer|Developer|Designer|Scientist|Architect)s\b/, "$1");
+}
+
+/** "as a Full-Stack AI Engineer" · "on your Backend & Distributed Systems team" */
+function contributionPhrase(focus: string): string {
+  const role = asRoleTitle(focus);
+  return role ? `as ${aOrAn(role)} ${role}` : `on your ${focus.trim()} team`;
+}
+
 function pickTargetRole(profile: UserProfile, startup: Startup): string {
   if (profile.targetRoles[0]) return profile.targetRoles[0];
-  if (startup.hiringFocus[0]) return startup.hiringFocus[0];
-  return "Founding Engineer";
+  return asRoleTitle(startup.hiringFocus[0]) ?? "Founding Engineer";
 }
 
 function pickConcreteHook(founder: Founder, startup: Startup): string {
@@ -159,6 +204,48 @@ function pickConcreteHook(founder: Founder, startup: Startup): string {
     return stripTrailingPeriod(founder.recentHook);
   }
   return stripTrailingPeriod(startup.recentNewsHook);
+}
+
+// Hooks in the dataset are verb-first fragments written about the founder
+// ("Led Razorpay through…", "Spearheading Neysa's…", "Recognized by…").
+// These helpers turn them into grammatical clauses with "you" as the subject.
+type HookTense = "past" | "progressive" | "passive";
+
+function hookTense(hook: string): HookTense {
+  const [first = "", second = ""] = hook.trim().toLowerCase().split(/\s+/);
+  if (/^[a-z-]+ing$/.test(first)) return "progressive";
+  if (/ed$/.test(first) && ["by", "as", "among"].includes(second)) return "passive";
+  return "past";
+}
+
+/** "you led X" · "you're spearheading X" · "you were recognized by X" */
+function youDid(hook: string): string {
+  const clause = lowerFirst(hook);
+  switch (hookTense(hook)) {
+    case "progressive":
+      return `you're ${clause}`;
+    case "passive":
+      return `you were ${clause}`;
+    default:
+      return `you ${clause}`;
+  }
+}
+
+/** "since you led X" · "now that you're spearheading X" */
+function sinceYouDid(hook: string): string {
+  return hookTense(hook) === "progressive" ? `now that ${youDid(hook)}` : `since ${youDid(hook)}`;
+}
+
+const SUBJECT_TRAILING_STOPWORDS = new Set([
+  "a", "an", "and", "across", "as", "at", "by", "for", "from", "in", "into", "of", "on", "the", "to", "while", "with",
+]);
+
+function subjectSnippet(text: string, maxWords: number): string {
+  const words = stripTrailingPeriod(text).split(/\s+/).slice(0, maxWords);
+  while (words.length > 2 && SUBJECT_TRAILING_STOPWORDS.has(words[words.length - 1].toLowerCase())) {
+    words.pop();
+  }
+  return words.join(" ").replace(/[,;:—–-]+$/, "");
 }
 
 // ---------------------------------------------------------------------------
@@ -191,9 +278,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
       : profile.skills.slice(0, 3);
   const stackText = stackList.join(", ");
 
-  const userEduShort = profile.education[0]
-    ?.replace(/\s*\([^)]+\)$/, "")
-    .trim();
+  const userEduShort = shortSchoolName(profile.education[0]);
   const userCompany = profile.pastCompanies[0];
 
   const groundedFacts: GroundedFact[] = [];
@@ -240,24 +325,24 @@ function composeLocalEmail(input: GenerateEmailInput): {
 
   if (tone === "alumni") {
     if (sharedCollege && sharedCompany) {
-      subject = `${sharedCollege} + ex-${sharedCompany} -> ${startup.name}`;
+      subject = `${sharedCollege} + ex-${sharedCompany} → ${startup.name}`;
       paragraphs.push(
-        `Hi ${founderFirst}, fellow ${sharedCollege} alum (and ex-${sharedCompany}) here — have been following ${startup.name} closely, especially since you ${lowerFirst(hook)}.`
+        `Hi ${founderFirst}, fellow ${sharedCollege} alum (and ex-${sharedCompany}) here — I've been following ${startup.name} closely, especially ${sinceYouDid(hook)}.`
       );
     } else if (sharedCollege) {
-      subject = `Fellow ${sharedCollege} builder -> ${startup.name}`;
+      subject = `Fellow ${sharedCollege} builder → ${startup.name}`;
       paragraphs.push(
-        `Hi ${founderFirst}, fellow ${sharedCollege} alum here — been following ${startup.name}'s work (${lowerFirst(stripTrailingPeriod(startup.tagline))}) and saw that you ${lowerFirst(hook)}.`
+        `Hi ${founderFirst}, fellow ${sharedCollege} alum here — I've been following ${startup.name} closely and saw that ${youDid(hook)}.`
       );
     } else if (sharedCompany) {
-      subject = `Ex-${sharedCompany} engineer -> ${startup.name}`;
+      subject = `Ex-${sharedCompany} engineer → ${startup.name}`;
       paragraphs.push(
-        `Hi ${founderFirst}, fellow ex-${sharedCompany} builder here — been tracking ${startup.name} closely and noticed you ${lowerFirst(hook)}.`
+        `Hi ${founderFirst}, fellow ex-${sharedCompany} builder here — I've been tracking ${startup.name} closely and noticed that ${youDid(hook)}.`
       );
     } else {
-      subject = `${shortCred} -> ${startup.name}`;
+      subject = `${shortCred} → ${startup.name}`;
       paragraphs.push(
-        `Hi ${founderFirst}, I'm a ${targetRole} (${shortCred}) who has been following ${startup.name} since you ${lowerFirst(hook)}.`
+        `Hi ${founderFirst}, I'm ${aOrAn(targetRole)} ${targetRole} (${shortCred}) and have been following ${startup.name} closely, especially ${sinceYouDid(hook)}.`
       );
     }
 
@@ -268,7 +353,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
         : `My core stack is ${stackText || "full-stack web & backend engineering"}.`;
 
     paragraphs.push(
-      `${proofLine} ${startup.hiringFocus[0] ? `Would love to contribute as a ${startup.hiringFocus[0]} on your team.` : `Would love to help ship core product at ${startup.name}.`}`
+      `${proofLine} ${startup.hiringFocus[0] ? `Would love to contribute ${contributionPhrase(startup.hiringFocus[0])}.` : `Would love to help ship core product at ${startup.name}.`}`
     );
 
     if (cleanCustomNote) paragraphs.push(cleanCustomNote);
@@ -277,33 +362,30 @@ function composeLocalEmail(input: GenerateEmailInput): {
       `Open to a quick 15-min chat next week? Happy to send over a short walkthrough of my work.\n\nBest,\n${userFirst}`
     );
   } else if (tone === "product-hook") {
-    const hookTopic = truncateWords(stripTrailingPeriod(hook), 6);
-    subject = `${startup.name}: ${hookTopic}`;
+    subject = `${startup.name}: ${subjectSnippet(hook, 7)}`;
 
     paragraphs.push(
-      `Hi ${founderFirst}, saw the update that ${startup.name} ${lowerFirst(hook)} — sharp move given how ${lowerFirst(stripTrailingPeriod(startup.tagline))} is evolving.`
+      `Hi ${founderFirst}, saw that ${youDid(hook)} — that's what made me want to reach out.`
     );
 
     const sharedAnchor = sharedCollege
-      ? `As a fellow ${sharedCollege} builder`
+      ? `Fellow ${sharedCollege} builder here.`
       : sharedCompany
-        ? `Coming from ${sharedCompany}`
-        : `I'm a ${targetRole} (${shortCred})`;
+        ? `Fellow ex-${sharedCompany} engineer here.`
+        : `I'm ${aOrAn(targetRole)} ${targetRole} (${shortCred}).`;
 
-    const proofClause = bestProject
-      ? `who recently shipped ${formatProjectPhrase(bestProject)}`
+    const proofSentence = bestProject
+      ? `I recently shipped ${formatProjectPhrase(bestProject)}${stackText ? `, and I work daily in ${stackText}` : ""}.`
       : stackText
-        ? `working deeply with ${stackText}`
-        : `focused on 0-to-1 product engineering`;
+        ? `I work deeply with ${stackText}.`
+        : `I focus on 0-to-1 product engineering.`;
 
-    paragraphs.push(
-      `${sharedAnchor} ${proofClause}, this problem space sits right where I do my best work.${stackText && bestProject ? ` I ship daily in ${stackText}.` : ""}`
-    );
+    paragraphs.push(`${sharedAnchor} ${proofSentence}`);
 
     if (cleanCustomNote) paragraphs.push(cleanCustomNote);
 
     paragraphs.push(
-      `If you're adding a ${targetRole} to push this roadmap faster, worth a quick 15-min call this week?\n\nBest,\n${userFirst}`
+      `If you're adding ${aOrAn(targetRole)} ${targetRole} to move faster on this, worth a quick 15-min call this week?\n\nBest,\n${userFirst}`
     );
   } else if (tone === "concise") {
     subject = `${shortCred} · ${startup.name}`;
@@ -315,11 +397,11 @@ function composeLocalEmail(input: GenerateEmailInput): {
         : `${shortCred} here`;
 
     paragraphs.push(
-      `Hi ${founderFirst}, ${lowerFirst(leadHook)} — saw ${startup.name} ${lowerFirst(hook)}.`
+      `Hi ${founderFirst}, ${lowerFirst(leadHook)} — saw that ${youDid(hook)}.`
     );
 
     const compactProof = bestProject
-      ? `Recently built ${formatProjectPhrase(bestProject)}${stackText ? ` (${stackText})` : ""}.`
+      ? `Recently built ${formatProjectPhrase(bestProject)}${stackText ? ` using ${stackText}` : ""}.`
       : `Core stack: ${stackText || "TypeScript & backend systems"}${userCompany ? ` (previously at ${userCompany})` : ""}.`;
 
     paragraphs.push(
@@ -327,34 +409,34 @@ function composeLocalEmail(input: GenerateEmailInput): {
     );
 
     paragraphs.push(
-      `Looking for a ${targetRole} role — open to a quick 10-min chat this week?\n\n— ${userFirst}`
+      `Looking for ${aOrAn(targetRole)} ${targetRole} role — open to a quick 10-min chat this week?\n\n— ${userFirst}`
     );
   } else {
     // Default: "builder" (direct founding-engineer builder note)
     const stackBadge = stackList.slice(0, 2).join(" / ");
     subject = stackBadge
-      ? `${targetRole} (${stackBadge}) -> ${startup.name}`
-      : `${targetRole} -> ${startup.name}`;
+      ? `${targetRole} (${stackBadge}) → ${startup.name}`
+      : `${targetRole} → ${startup.name}`;
 
     const openerConnection = sharedCollege
-      ? `Fellow ${sharedCollege} builder here —`
+      ? `fellow ${sharedCollege} builder here —`
       : sharedCompany
-        ? `Ex-${sharedCompany} engineer here —`
+        ? `ex-${sharedCompany} engineer here —`
         : "";
 
     paragraphs.push(
-      `Hi ${founderFirst}, ${openerConnection ? `${openerConnection} ` : ""}I've been following ${startup.name}'s work on ${lowerFirst(stripTrailingPeriod(startup.tagline))}, especially since you ${lowerFirst(hook)}.`
+      `Hi ${founderFirst}, ${openerConnection ? `${openerConnection} ` : ""}I've been following ${startup.name} closely, especially ${sinceYouDid(hook)}.`
     );
 
     const backgroundParts: string[] = [];
     if (userCompany && userEduShort && !sharedCompany && !sharedCollege) {
-      backgroundParts.push(`I'm a ${userEduShort} grad who previously built at ${userCompany}`);
+      backgroundParts.push(`I'm ${aOrAn(userEduShort)} ${userEduShort} grad who previously built at ${userCompany}`);
     } else if (userCompany && !sharedCompany) {
       backgroundParts.push(`I previously built production systems at ${userCompany}`);
     } else if (userEduShort && !sharedCollege) {
-      backgroundParts.push(`I'm a ${userEduShort} builder`);
+      backgroundParts.push(`I'm ${aOrAn(userEduShort)} ${userEduShort} builder`);
     } else {
-      backgroundParts.push(`I'm a ${targetRole}`);
+      backgroundParts.push(`I'm ${aOrAn(targetRole)} ${targetRole}`);
     }
 
     const projectClause = bestProject
@@ -371,17 +453,24 @@ function composeLocalEmail(input: GenerateEmailInput): {
     if (cleanCustomNote) paragraphs.push(cleanCustomNote);
 
     paragraphs.push(
-      `Would love to share a quick demo and hear what you're hiring for${startup.hiringFocus[0] ? ` around ${startup.hiringFocus[0]}` : ""}. Free for a 15-min call this week?\n\nBest,\n${userFirst}`
+      `Would love to share a quick demo and see if I could help${startup.hiringFocus[0] ? ` ${contributionPhrase(startup.hiringFocus[0])}` : ""}. Free for a 15-min call this week?\n\nBest,\n${userFirst}`
     );
   }
 
   const body = paragraphs
     .join("\n\n")
     .replace(/\.\./g, ".")
-    .replace(/\s+\n/g, "\n")
+    // Trim trailing spaces on each line but keep blank lines between paragraphs
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 
-  return { subject: subject.trim(), body, groundedFacts };
+  const cleanSubject = subject.trim();
+  return {
+    subject: cleanSubject.charAt(0).toUpperCase() + cleanSubject.slice(1),
+    body,
+    groundedFacts,
+  };
 }
 
 // ---------------------------------------------------------------------------

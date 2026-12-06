@@ -7,6 +7,7 @@ import {
 } from "../email-generator";
 import { scoreFounderMatch } from "../matcher";
 import { SAMPLE_PROFILES } from "../sample-profiles";
+import { shortSchoolName } from "../utils";
 import {
   EMAIL_TONES,
   EmailDraftSchema,
@@ -120,6 +121,43 @@ describe("generateGroundedEmail (zero-key local engine)", () => {
         expect(draft.wordCount).toBeLessThanOrEqual(140);
       }
     }
+  });
+
+  it("keeps hook sentences grammatical for -ing hooks, honorifics and acronyms", async () => {
+    const aarav = SAMPLE_PROFILES[0].profile; // IIT Delhi
+    const drVivek: Founder = {
+      ...VIVEK,
+      name: "Dr. Vivek Raghavan",
+      recentHook: "Spearheading Sarvam's open Indic voice model releases.",
+    };
+    const match = scoreFounderMatch(aarav, SARVAM, drVivek);
+
+    for (const tone of EMAIL_TONES) {
+      const draft = await generateGroundedEmail({
+        profile: aarav,
+        startup: SARVAM,
+        founder: drVivek,
+        match,
+        tone,
+      });
+
+      expect(draft.body).toMatch(/^Hi Vivek,/);
+      expect(draft.body).toContain("you're spearheading Sarvam's open Indic voice model releases");
+      // No "since you spearheading", "saw Sarvam AI spearheading", "a IIT", or lowercase subject
+      expect(draft.body).not.toMatch(/\byou (?!re\b)[a-z-]+ing\b/);
+      expect(draft.body).not.toMatch(/Sarvam AI spearheading/i);
+      expect(draft.body).not.toMatch(/\ba (?:IIT|NIT|IIIT|ex-)/);
+      expect(draft.subject[0]).toBe(draft.subject[0].toUpperCase());
+    }
+  });
+
+  it("shortens school names for prose", () => {
+    expect(shortSchoolName("IIT Delhi (B.Tech CS)")).toBe("IIT Delhi");
+    expect(
+      shortSchoolName("University of Petroleum and Energy Studies (UPES) Dehradun, India")
+    ).toBe("UPES");
+    expect(shortSchoolName("NIT Surathkal, India")).toBe("NIT Surathkal");
+    expect(shortSchoolName(undefined)).toBe("");
   });
 
   it("never hallucinates a shared alma mater in alumni tone when colleges differ", async () => {

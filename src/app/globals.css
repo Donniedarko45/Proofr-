@@ -377,6 +377,36 @@
   animation: modalScaleIn 180ms var(--ease-out) both;
 }
 
+/* Email studio: the you <-> founder connection line draws in, the sent stamp lands */
+@keyframes drawLine {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-draw-line {
+  transform-origin: left center;
+  animation: drawLine 480ms var(--ease-out) 80ms both;
+}
+
+.animate-stamp-in {
+  animation: stampIn 220ms var(--ease-out) both;
+}
+
 /* Toast enter / exit transitions */
 .toast-item {
   opacity: 1;
@@ -427,7 +457,9 @@
   .animate-fade-up,
   .animate-backdrop-in,
   .animate-drawer-in,
-  .animate-modal-in {
+  .animate-modal-in,
+  .animate-draw-line,
+  .animate-stamp-in {
     animation: none;
   }
 
