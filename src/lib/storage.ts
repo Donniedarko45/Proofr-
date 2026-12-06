@@ -45,6 +45,11 @@ export interface OptionalSmtpSettings {
 export interface OptionalSettings {
   llm: OptionalLlmSettings;
   smtp: OptionalSmtpSettings;
+  /** Signed-in only: secrets are stored encrypted on the server and never sent back. */
+  accountSecrets?: {
+    hasByokApiKey: boolean;
+    hasSmtpPass: boolean;
+  };
 }
 
 export const DEFAULT_OPTIONAL_SETTINGS: OptionalSettings = {

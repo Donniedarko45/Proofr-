@@ -7,6 +7,7 @@ import {
   normalizeDomain,
   verifyDomainAndEmail,
 } from "@/lib/email-verifier";
+import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
 
 export const runtime = "nodejs";
 
@@ -30,7 +31,7 @@ const VerifyEmailRequestSchema = z
     }
   );
 
-export async function POST(request: Request) {
+async function handle({ request }: ApiContext) {
   try {
     let body: unknown;
     try {
@@ -101,3 +102,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
+
+export const POST = apiRoute(
+  {
+    name: "verify-email",
+    rateLimit: [
+      { limit: 20, windowMs: MINUTE },
+      { limit: 400, windowMs: DAY },
+    ],
+  },
+  handle
+);

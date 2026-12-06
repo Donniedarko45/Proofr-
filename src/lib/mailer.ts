@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 import { z } from "zod";
+import { getServerEnv } from "@/server/env";
+import { BlockedTargetError, resolvePublicAddress } from "@/server/net-guard";
 
 // ---------------------------------------------------------------------------
 // Schemas & Types
@@ -231,6 +233,64 @@ function resolveEnvSmtpConfig(): SmtpConfig | null {
 }
 
 // ---------------------------------------------------------------------------
+// Own-inbox policy for real SMTP delivery
+// ---------------------------------------------------------------------------
+
+/** Ports a user's SMTP server may be reached on (submission ports only). */
+export const ALLOWED_SMTP_PORTS = new Set([465, 587, 2525]);
+
+function addressOf(value: string | undefined): string | null {
+  if (!value) return null;
+  const angle = value.match(/<([^>]+)>/);
+  const candidate = (angle ? angle[1] : value).trim().toLowerCase();
+  return z.email().safeParse(candidate).success ? candidate : null;
+}
+
+/**
+ * Addresses a real SMTP account may send test emails to: the account's own
+ * login and From address, plus any extra addresses the operator allows. Any
+ * other recipient is refused, so the server cannot be used as a mail relay.
+ */
+export function ownInboxAddresses(config: SmtpConfig, extra: string[] = []): Set<string> {
+  const set = new Set<string>();
+  for (const value of [config.user, config.from, ...extra]) {
+    const address = addressOf(value);
+    if (address) set.add(address);
+  }
+  return set;
+}
+
+function serverAllowedRecipients(): string[] {
+  const raw = getServerEnv().SMTP_ALLOWED_RECIPIENTS ?? "";
+  return raw
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+/** Open an SMTP transport pinned to a checked public address of the host. */
+async function createGuardedTransport(config: SmtpConfig) {
+  const allowPrivate = getServerEnv().allowPrivateNetworkTargets;
+  if (!allowPrivate && !ALLOWED_SMTP_PORTS.has(config.port)) {
+    throw new BlockedTargetError(
+      `SMTP port ${config.port} is not allowed. Use 465, 587 or 2525.`
+    );
+  }
+  const address = await resolvePublicAddress(config.host, allowPrivate);
+  return nodemailer.createTransport({
+    host: address,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.pass },
+    // Certificate and SNI are checked against the real hostname, not the pinned IP.
+    tls: { servername: config.host },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Public Safe Test-Send API (Mode A: Zero-Config Ethereal, Mode B: User SMTP)
 // ---------------------------------------------------------------------------
 
@@ -239,7 +299,11 @@ function resolveEnvSmtpConfig(): SmtpConfig | null {
  * with zero setup). Hard-blocks any attempt to email the target startup's domain or founder.
  */
 export async function sendSafeTestEmail(
-  rawInput: SendSafeTestEmailInput
+  rawInput: SendSafeTestEmailInput,
+  options: {
+    /** The signed-in user's verified address, also allowed as a recipient for their SMTP. */
+    accountEmail?: string;
+  } = {}
 ): Promise<SendSafeTestEmailResult> {
   // 1. Validate schema
   const parsed = SendSafeTestEmailInputSchema.safeParse(rawInput);
@@ -273,20 +337,39 @@ export async function sendSafeTestEmail(
   }
 
   const message = buildSafeTestMessage(input);
-  const smtpConfig = input.smtpConfig ?? resolveEnvSmtpConfig();
+  const recipient = input.to.trim().toLowerCase();
+
+  // Pick the SMTP account. A user's own account may only mail its own inbox.
+  // The server's account may only mail the operator's allowed addresses;
+  // anyone else gets an Ethereal preview instead (never delivered).
+  let smtpConfig: SmtpConfig | null = null;
+  if (input.smtpConfig) {
+    const allowed = ownInboxAddresses(
+      input.smtpConfig,
+      options.accountEmail ? [options.accountEmail] : []
+    );
+    if (!allowed.has(recipient)) {
+      const own = [...allowed][0];
+      return {
+        ok: false,
+        blocked: true,
+        error: own
+          ? `Safety guardrail blocked send: test emails through your SMTP account can only go to your own inbox (${own}).`
+          : "Safety guardrail blocked send: test emails through your SMTP account can only go to your own inbox. Set the SMTP username or From address to your email.",
+      };
+    }
+    smtpConfig = input.smtpConfig;
+  } else {
+    const envConfig = resolveEnvSmtpConfig();
+    if (envConfig && ownInboxAddresses(envConfig, serverAllowedRecipients()).has(recipient)) {
+      smtpConfig = envConfig;
+    }
+  }
 
   try {
     if (smtpConfig) {
-      // Mode B: Optional User SMTP
-      const transporter = nodemailer.createTransport({
-        host: smtpConfig.host,
-        port: smtpConfig.port,
-        secure: smtpConfig.secure,
-        auth: {
-          user: smtpConfig.user,
-          pass: smtpConfig.pass,
-        },
-      });
+      // Mode B: real SMTP, pinned to a checked public address
+      const transporter = await createGuardedTransport(smtpConfig);
 
       const info = await transporter.sendMail({
         from: smtpConfig.from || `Proofr Test Mode <${smtpConfig.user}>`,
@@ -341,6 +424,9 @@ export async function sendSafeTestEmail(
       sentAt: new Date().toISOString(),
     };
   } catch (error) {
+    if (error instanceof BlockedTargetError) {
+      return { ok: false, blocked: true, error: error.message };
+    }
     const errMessage =
       error instanceof Error
         ? error.message

@@ -1,0 +1,22 @@
+# Local Postgres for backend mode. Start with `npm run db:up`, then:
+#   DATABASE_URL=postgres://reach:reach@localhost:5433/reach
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reach
+      POSTGRES_PASSWORD: reach
+      POSTGRES_DB: reach
+    ports:
+      - "5433:5432"
+    volumes:
+      - reach-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reach -d reach"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  reach-db:

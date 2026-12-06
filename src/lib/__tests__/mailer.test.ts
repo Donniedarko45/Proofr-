@@ -6,6 +6,12 @@ import {
   validateSafeTestRecipient,
 } from "../mailer";
 
+// SMTP hosts are resolved and pinned before connecting; stub DNS for the fake host.
+vi.mock("@/server/net-guard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/server/net-guard")>()),
+  resolvePublicAddress: vi.fn(async () => "203.0.113.10"),
+}));
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -132,7 +138,7 @@ describe("sendSafeTestEmail", () => {
     vi.spyOn(nodemailer, "getTestMessageUrl").mockReturnValue(false);
 
     const res = await sendSafeTestEmail({
-      to: "kartik@example.com",
+      to: "mailer@example.org",
       subject: "Test via custom SMTP",
       body: "Hi Nishant, checking delivery.",
       founderName: "Nishant Modak",
@@ -155,6 +161,66 @@ describe("sendSafeTestEmail", () => {
       expect(res.previewUrl).toBeUndefined();
       expect(res.messageId).toBe("<smtp-msg-999@custom.smtp>");
     }
+  });
+
+  it("refuses to relay through a user's SMTP account to anyone but its own inbox", async () => {
+    const createTransportSpy = vi.spyOn(nodemailer, "createTransport");
+
+    const res = await sendSafeTestEmail({
+      to: "someone-else@example.com",
+      subject: "Relay attempt",
+      body: "Hi, this should never leave the server.",
+      founderName: "Nishant Modak",
+      startupName: "Last9",
+      startupDomain: "last9.io",
+      testMode: true,
+      smtpConfig: {
+        host: "smtp.example.org",
+        port: 587,
+        secure: false,
+        user: "mailer@example.org",
+        pass: "test-password",
+      },
+    });
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.blocked).toBe(true);
+      expect(res.error).toContain("mailer@example.org");
+    }
+    expect(createTransportSpy).not.toHaveBeenCalled();
+  });
+
+  it("pins the SMTP connection to the resolved address and checks TLS against the hostname", async () => {
+    const sendMailMock = vi.fn().mockResolvedValue({ messageId: "<pinned@smtp>" });
+    const createTransportSpy = vi
+      .spyOn(nodemailer, "createTransport")
+      .mockReturnValue({ sendMail: sendMailMock } as unknown as Transporter);
+    vi.spyOn(nodemailer, "getTestMessageUrl").mockReturnValue(false);
+
+    await sendSafeTestEmail({
+      to: "Mailer@Example.org",
+      subject: "Pinned",
+      body: "Checking the connection target.",
+      founderName: "Nishant Modak",
+      startupName: "Last9",
+      startupDomain: "last9.io",
+      testMode: true,
+      smtpConfig: {
+        host: "smtp.example.org",
+        port: 587,
+        secure: false,
+        user: "mailer@example.org",
+        pass: "test-password",
+      },
+    });
+
+    const options = createTransportSpy.mock.calls[0][0] as {
+      host: string;
+      tls: { servername: string };
+    };
+    expect(options.host).toBe("203.0.113.10");
+    expect(options.tls.servername).toBe("smtp.example.org");
   });
 
   it("never calls nodemailer when safety guardrail rejects the recipient", async () => {

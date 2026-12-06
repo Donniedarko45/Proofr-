@@ -27,7 +27,7 @@ const DatasetSchema = z.object({
   founders: z.array(FounderSchema),
 });
 
-interface CachedDataset {
+export interface CachedDataset {
   startups: Startup[];
   founders: Founder[];
   startupById: Map<string, Startup>;
@@ -52,20 +52,18 @@ function buildCounts(values: string[]): Record<string, number> {
   );
 }
 
-function loadDataset(): CachedDataset {
-  if (cachedDataset) return cachedDataset;
-
-  const parsed = DatasetSchema.parse(rawDataset);
+/** Index a startups + founders list (shared by the bundled JSON and the database). */
+export function buildDataset(input: { startups: Startup[]; founders: Founder[] }): CachedDataset {
   const startupById = new Map<string, Startup>();
   const founderById = new Map<string, Founder>();
   const foundersByStartupId = new Map<string, Founder[]>();
 
-  for (const startup of parsed.startups) {
+  for (const startup of input.startups) {
     startupById.set(startup.id, startup);
     foundersByStartupId.set(startup.id, []);
   }
 
-  for (const founder of parsed.founders) {
+  for (const founder of input.founders) {
     founderById.set(founder.id, founder);
     const list = foundersByStartupId.get(founder.startupId);
     if (list) {
@@ -76,24 +74,31 @@ function loadDataset(): CachedDataset {
   }
 
   const stats: DatasetStats = {
-    startupCount: parsed.startups.length,
-    founderCount: parsed.founders.length,
-    sectors: buildCounts(parsed.startups.map((s) => s.sector)),
-    stages: buildCounts(parsed.startups.map((s) => s.stage)),
-    cities: buildCounts(parsed.startups.map((s) => s.city)),
+    startupCount: input.startups.length,
+    founderCount: input.founders.length,
+    sectors: buildCounts(input.startups.map((s) => s.sector)),
+    stages: buildCounts(input.startups.map((s) => s.stage)),
+    cities: buildCounts(input.startups.map((s) => s.city)),
   };
 
-  cachedDataset = {
-    startups: parsed.startups,
-    founders: parsed.founders,
+  return {
+    startups: input.startups,
+    founders: input.founders,
     startupById,
     founderById,
     foundersByStartupId,
     stats,
   };
+}
 
+/** The bundled dataset (src/data/startups.json), validated once. */
+export function loadBundledDataset(): CachedDataset {
+  if (cachedDataset) return cachedDataset;
+  cachedDataset = buildDataset(DatasetSchema.parse(rawDataset));
   return cachedDataset;
 }
+
+const loadDataset = loadBundledDataset;
 
 export function getStartups(): Startup[] {
   return [...loadDataset().startups];
@@ -192,11 +197,13 @@ function founderMatchesText(
 /**
  * Filter startups and founders by optional sector, stage, city, and free-text query.
  */
-export function filterDirectory(filters?: DirectoryQueryFilters): {
+export function filterDirectory(
+  filters?: DirectoryQueryFilters,
+  dataset: CachedDataset = loadDataset()
+): {
   startups: Startup[];
   founders: Founder[];
 } {
-  const dataset = loadDataset();
   if (!filters) {
     return { startups: [...dataset.startups], founders: [...dataset.founders] };
   }

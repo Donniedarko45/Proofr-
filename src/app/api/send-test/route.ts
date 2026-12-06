@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
-import { getFounders, getStartups } from "@/lib/data-loader";
 import {
   normalizeDomain,
   sendSafeTestEmail,
   SendSafeTestEmailInputSchema,
 } from "@/lib/mailer";
+import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
+import { getDirectory } from "@/server/directory";
+import { resolveUserSmtpConfig } from "@/server/user-settings";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function handle({ request, user }: ApiContext) {
   try {
     const body = await request.json();
 
@@ -29,8 +31,9 @@ export async function POST(request: Request) {
 
     // Server-side cross-startup safety hardening: unconditionally block ANY recipient
     // on ANY curated startup domain or matching ANY curated founder email.
-    const curatedStartups = getStartups();
-    const curatedFounders = getFounders();
+    const directory = await getDirectory();
+    const curatedStartups = directory.startups;
+    const curatedFounders = directory.founders;
 
     const recipient = parsed.data.to.trim().toLowerCase();
     const recipientDomain = recipient.split("@")[1]?.toLowerCase() ?? "";
@@ -61,10 +64,18 @@ export async function POST(request: Request) {
       ])
     );
 
-    const result = await sendSafeTestEmail({
-      ...parsed.data,
-      knownFounderEmails: mergedKnownFounderEmails,
-    });
+    // Signed-in users send through the SMTP account stored (encrypted) on their
+    // profile, never through credentials in the request.
+    const smtpConfig = user ? await resolveUserSmtpConfig(user.id) : parsed.data.smtpConfig;
+
+    const result = await sendSafeTestEmail(
+      {
+        ...parsed.data,
+        smtpConfig,
+        knownFounderEmails: mergedKnownFounderEmails,
+      },
+      { accountEmail: user?.emailVerified ? user.email : undefined }
+    );
 
     if (!result.ok) {
       return NextResponse.json(result, {
@@ -82,3 +93,15 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = apiRoute(
+  {
+    name: "send-test",
+    auth: "optional",
+    rateLimit: [
+      { limit: 5, windowMs: 10 * MINUTE },
+      { limit: 30, windowMs: DAY },
+    ],
+  },
+  handle
+);

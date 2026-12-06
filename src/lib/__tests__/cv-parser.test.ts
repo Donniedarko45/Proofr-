@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as parseCvPost } from "@/app/api/parse-cv/route";
+import { safePostJson } from "@/server/safe-http";
 import {
   enhanceProfileWithLLM,
   extractProfileFromText,
@@ -7,6 +8,9 @@ import {
 } from "../cv-parser";
 import { getSampleProfileById, SAMPLE_PROFILES } from "../sample-profiles";
 import { UserProfileSchema } from "../types";
+
+// LLM calls go through the SSRF-guarded client; tests stub its HTTP layer.
+vi.mock("@/server/safe-http", () => ({ safePostJson: vi.fn() }));
 
 /**
  * Build a minimal valid single-page PDF 1.4 buffer in memory with exact xref offsets.
@@ -246,9 +250,7 @@ describe("enhanceProfileWithLLM", () => {
 
   it("falls back seamlessly to baseProfile when Ollama/BYOK errors or times out", async () => {
     const base = extractProfileFromText(RICH_INDIAN_RESUME);
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(
-      new Error("ECONNREFUSED")
-    );
+    vi.mocked(safePostJson).mockRejectedValueOnce(new Error("ECONNREFUSED"));
 
     const result = await enhanceProfileWithLLM(RICH_INDIAN_RESUME, base, {
       provider: "ollama",
@@ -260,20 +262,19 @@ describe("enhanceProfileWithLLM", () => {
 
   it("merges valid grounded JSON returned by optional Ollama endpoint", async () => {
     const base = extractProfileFromText(RICH_INDIAN_RESUME);
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          message: {
-            content: JSON.stringify({
-              headline: "Founding Full-Stack Engineer · IIT Bombay · Ex-Razorpay",
-              skills: ["GraphQL"],
-              extractedFacts: ["Cut Zepto inventory API latency by 42%"],
-            }),
-          },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    );
+    vi.mocked(safePostJson).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: {
+        message: {
+          content: JSON.stringify({
+            headline: "Founding Full-Stack Engineer · IIT Bombay · Ex-Razorpay",
+            skills: ["GraphQL"],
+            extractedFacts: ["Cut Zepto inventory API latency by 42%"],
+          }),
+        },
+      },
+    });
 
     const enhanced = await enhanceProfileWithLLM(RICH_INDIAN_RESUME, base, {
       provider: "ollama",

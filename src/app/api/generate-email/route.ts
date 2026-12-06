@@ -10,6 +10,8 @@ import {
   StartupSchema,
   UserProfileSchema,
 } from "@/lib/types";
+import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
+import { resolveUserLlmConfig } from "@/server/user-settings";
 
 export const runtime = "nodejs";
 
@@ -23,7 +25,7 @@ const GenerateEmailRequestSchema = z.object({
   llmConfig: LlmConfigSchema.optional(),
 });
 
-export async function POST(request: Request) {
+async function handle({ request, user }: ApiContext) {
   try {
     const body = await request.json();
     const parsed = GenerateEmailRequestSchema.safeParse(body);
@@ -40,8 +42,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const { profile, startup, founder, tone, customNote, llmConfig } =
-      parsed.data;
+    const { profile, startup, founder, tone, customNote } = parsed.data;
+    // Signed-in users' LLM settings (and decrypted key) come from their account,
+    // never from the request.
+    const llmConfig = user ? await resolveUserLlmConfig(user.id) : parsed.data.llmConfig;
     const match =
       parsed.data.match ?? scoreFounderMatch(profile, startup, founder);
 
@@ -68,3 +72,15 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = apiRoute(
+  {
+    name: "generate-email",
+    auth: "optional",
+    rateLimit: [
+      { limit: 20, windowMs: MINUTE },
+      { limit: 300, windowMs: DAY },
+    ],
+  },
+  handle
+);

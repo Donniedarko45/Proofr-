@@ -1,3 +1,4 @@
+import { callChatJson } from "@/server/llm-client";
 import { extractText } from "unpdf";
 import { z } from "zod";
 import {
@@ -1354,65 +1355,15 @@ export async function enhanceProfileWithLLM(
   )}\n\nReturn improved JSON strictly grounded in the resume text.`;
 
   try {
-    let content = "";
-
-    if (config.provider === "ollama") {
-      const base = (config.baseUrl || "http://localhost:11434").replace(
-        /\/+$/,
-        ""
-      );
-      const model = config.model || "llama3.2";
-      const response = await fetch(`${base}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          format: "json",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-
-      if (!response.ok) return baseProfile;
-      const data = (await response.json()) as {
-        message?: { content?: string };
-        response?: string;
-      };
-      content = data.message?.content ?? data.response ?? "";
-    } else if (config.provider === "byok") {
-      if (!config.apiKey || !config.baseUrl) {
-        return baseProfile;
-      }
-      const base = config.baseUrl.replace(/\/+$/, "");
-      const model = config.model || "gpt-4o-mini";
-      const response = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${config.apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.1,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-
-      if (!response.ok) return baseProfile;
-      const data = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      content = data.choices?.[0]?.message?.content ?? "";
-    }
+    const content =
+      (await callChatJson(
+        config,
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        { temperature: 0.1, defaultTimeoutMs: timeoutMs }
+      )) ?? "";
 
     if (!content) return baseProfile;
     const rawObj = extractJsonObject(content);

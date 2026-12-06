@@ -7,6 +7,8 @@ import {
   LlmConfigSchema,
 } from "@/lib/cv-parser";
 import { UserProfileSchema } from "@/lib/types";
+import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
+import { resolveUserLlmConfig } from "@/server/user-settings";
 
 export const runtime = "nodejs";
 
@@ -50,8 +52,17 @@ function parseOptionalJson<T>(
   }
 }
 
-export async function POST(request: Request) {
+async function handle({ request, user }: ApiContext) {
   try {
+    // Refuse oversized uploads before reading the body.
+    const declaredBytes = Number(request.headers.get("content-length") ?? "0");
+    if (declaredBytes > MAX_UPLOAD_BYTES + 256 * 1024) {
+      return NextResponse.json(
+        { ok: false, error: "Uploaded file exceeds the 5 MB size limit." },
+        { status: 413 }
+      );
+    }
+
     const contentType = request.headers.get("content-type") ?? "";
     let rawText = "";
     let overrides: z.infer<typeof PartialUserProfileSchema> | undefined;
@@ -178,6 +189,9 @@ export async function POST(request: Request) {
       );
     }
 
+    // Signed-in users' LLM settings come from their account, not the request.
+    if (user) llmConfig = await resolveUserLlmConfig(user.id);
+
     const baseProfile = extractProfileFromText(rawText, overrides);
     const llmAttempted = Boolean(
       llmConfig && llmConfig.provider !== "none"
@@ -204,3 +218,15 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export const POST = apiRoute(
+  {
+    name: "parse-cv",
+    auth: "optional",
+    rateLimit: [
+      { limit: 10, windowMs: MINUTE },
+      { limit: 100, windowMs: DAY },
+    ],
+  },
+  handle
+);

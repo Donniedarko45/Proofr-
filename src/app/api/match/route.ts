@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getDatasetStats, getFounders, getStartups } from "@/lib/data-loader";
 import { rankFounders } from "@/lib/matcher";
 import { UserProfileSchema } from "@/lib/types";
+import { type ApiContext, apiRoute, MINUTE } from "@/server/api";
+import { getDirectory } from "@/server/directory";
 
 export const runtime = "nodejs";
 
@@ -18,7 +19,7 @@ const MatchRequestSchema = z.object({
   filters: MatchFiltersSchema.optional(),
 });
 
-export async function POST(request: Request) {
+async function handle({ request }: ApiContext) {
   try {
     let body: unknown;
     try {
@@ -44,10 +45,9 @@ export async function POST(request: Request) {
     }
 
     const { profile, filters } = parsed.data;
-    const startups = getStartups();
-    const founders = getFounders();
-    const matches = rankFounders(profile, startups, founders, filters);
-    const stats = getDatasetStats();
+    const directory = await getDirectory();
+    const matches = rankFounders(profile, directory.startups, directory.founders, filters);
+    const { stats } = directory;
 
     return NextResponse.json({
       ok: true,
@@ -61,3 +61,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
+
+export const POST = apiRoute(
+  { name: "match", rateLimit: [{ limit: 60, windowMs: MINUTE }] },
+  handle
+);

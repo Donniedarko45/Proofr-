@@ -24,7 +24,10 @@ interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   settings: OptionalSettings;
-  onSaveSettings: (next: OptionalSettings) => void;
+  onSaveSettings: (
+    next: OptionalSettings,
+    options?: { clearByokApiKey?: boolean; clearSmtpPass?: boolean }
+  ) => void;
   onResetWorkspace: () => void;
 }
 
@@ -41,6 +44,10 @@ export function SettingsModal({
   );
   const [savedToast, setSavedToast] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [clearByokApiKey, setClearByokApiKey] = useState(false);
+  const [clearSmtpPass, setClearSmtpPass] = useState(false);
+  // Signed in: secrets live encrypted in the account and are never shown again.
+  const account = settings.accountSecrets;
 
   const dialogRef = useModalDialog({ open, onClose });
   const baseId = useId();
@@ -64,12 +71,14 @@ export function SettingsModal({
   useEffect(() => {
     setDraft(settings);
     setConfirmReset(false);
+    setClearByokApiKey(false);
+    setClearSmtpPass(false);
   }, [settings, open]);
 
   if (!open) return null;
 
   const handleSave = () => {
-    onSaveSettings(draft);
+    onSaveSettings(draft, { clearByokApiKey, clearSmtpPass });
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 1800);
   };
@@ -103,7 +112,9 @@ export function SettingsModal({
               Engine &amp; Delivery Settings
             </h2>
             <p className="mt-1 text-xs text-secondary-fg">
-              Zero paid API keys required — optional local or BYOK upgrades stay strictly in your browser.
+              {account
+                ? "Saved to your account. Keys and passwords are encrypted and never shown again."
+                : "Zero paid API keys required — optional local or BYOK upgrades stay strictly in your browser."}
             </p>
           </div>
           <Button
@@ -386,7 +397,9 @@ export function SettingsModal({
                     htmlFor={ids.byokKey}
                     className="mb-1.5 block text-xs font-medium text-secondary-fg"
                   >
-                    API Key (stored only in your browser localStorage)
+                    {account
+                      ? "API Key (encrypted in your account)"
+                      : "API Key (stored only in your browser localStorage)"}
                   </label>
                   <input
                     id={ids.byokKey}
@@ -399,9 +412,23 @@ export function SettingsModal({
                         llm: { ...prev.llm, byokApiKey: e.target.value },
                       }))
                     }
-                    placeholder="gsk_... or AIza..."
+                    placeholder={
+                      account?.hasByokApiKey && !clearByokApiKey
+                        ? "Saved — type a new key to replace it"
+                        : "gsk_... or AIza..."
+                    }
                     className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                   />
+                  {account?.hasByokApiKey && (
+                    <label className="mt-2 flex items-center gap-2 text-xs text-secondary-fg">
+                      <input
+                        type="checkbox"
+                        checked={clearByokApiKey}
+                        onChange={(e) => setClearByokApiKey(e.target.checked)}
+                      />
+                      Remove the saved key
+                    </label>
+                  )}
                 </div>
               </div>
             )}
@@ -546,15 +573,29 @@ export function SettingsModal({
                           smtp: { ...prev.smtp, pass: e.target.value },
                         }))
                       }
-                      placeholder="16-char Gmail App Password"
+                      placeholder={
+                      account?.hasSmtpPass && !clearSmtpPass
+                        ? "Saved — type to replace it"
+                        : "16-char Gmail App Password"
+                    }
                       className="reach-input h-10 w-full rounded-lg px-3 font-mono text-base sm:h-9 sm:text-sm"
                     />
                   </div>
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                  Safe Test-Send guardrails remain hardcoded even with custom SMTP — target startup domains and founder emails are always blocked.
+                  Test emails through your SMTP account only go to that account&apos;s own address, and founder domains are always blocked.
                 </p>
+                {account?.hasSmtpPass && (
+                  <label className="flex items-center gap-2 text-xs text-secondary-fg">
+                    <input
+                      type="checkbox"
+                      checked={clearSmtpPass}
+                      onChange={(e) => setClearSmtpPass(e.target.checked)}
+                    />
+                    Remove the saved app password
+                  </label>
+                )}
               </div>
             )}
           </TrayCard>
@@ -565,10 +606,18 @@ export function SettingsModal({
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
-            <span className="leading-relaxed">
-              All optional keys and SMTP credentials stay exclusively in your browser{" "}
-              <code className="font-mono text-foreground">localStorage</code> and are sent only per-request over local API routes. Nothing is persisted server-side.
-            </span>
+            {account ? (
+              <span className="leading-relaxed">
+                Your API key and SMTP password are encrypted (AES-256-GCM) before they are saved,
+                are only decrypted on the server for your own requests, and are never sent back to
+                the browser. Deleting your account removes them.
+              </span>
+            ) : (
+              <span className="leading-relaxed">
+                All optional keys and SMTP credentials stay exclusively in your browser{" "}
+                <code className="font-mono text-foreground">localStorage</code> and are sent only per-request over local API routes. Nothing is persisted server-side.
+              </span>
+            )}
           </div>
         </div>
 

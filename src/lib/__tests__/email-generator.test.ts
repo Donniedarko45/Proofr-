@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as generateEmailPost } from "@/app/api/generate-email/route";
+import { safePostJson } from "@/server/safe-http";
 import {
   evaluateEmailQuality,
   generateGroundedEmail,
@@ -14,6 +15,9 @@ import {
   type Founder,
   type Startup,
 } from "../types";
+
+// LLM calls go through the SSRF-guarded client; tests stub its HTTP layer.
+vi.mock("@/server/safe-http", () => ({ safePostJson: vi.fn() }));
 
 const SARVAM: Startup = {
   id: "sarvam-ai",
@@ -206,19 +210,18 @@ describe("generateGroundedEmail (zero-key local engine)", () => {
     const match = scoreFounderMatch(aarav, SARVAM, VIVEK);
 
     // 1. Clean Ollama draft accepted
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
+    vi.mocked(safePostJson).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: {
           message: {
             content: JSON.stringify({
               subject: "IIT Delhi · VaaniStream -> Sarvam AI",
               body: "Hi Vivek,\n\nFellow IIT Delhi builder here — followed your recent talk on Indian-language voice models and Sarvam Agents. I recently built VaaniStream, a sub-300ms Hindi/English WebRTC voice agent in Next.js, Python, and Whisper, after interning at Microsoft Research. Would love to contribute as a Founding Full-Stack Engineer on Sarvam's voice product stack. Open to a quick 15-min chat this week?\n\nBest,\nAarav",
             }),
           },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    );
+      },
+    });
 
     const ollamaDraft = await generateGroundedEmail({
       profile: aarav,
@@ -232,19 +235,18 @@ describe("generateGroundedEmail (zero-key local engine)", () => {
     expect(ollamaDraft.subject).toBe("IIT Delhi · VaaniStream -> Sarvam AI");
 
     // 2. Buzzword-filled or placeholder LLM draft rejected -> falls back to local-engine
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
+    vi.mocked(safePostJson).mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: {
           message: {
             content: JSON.stringify({
               subject: "Synergy at Sarvam",
               body: "Dear Sir, I hope this email finds you well! I am a passionate rockstar looking to hit the ground running at [Company Name].",
             }),
           },
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } }
-      )
-    );
+      },
+    });
 
     const fallbackDraft = await generateGroundedEmail({
       profile: aarav,

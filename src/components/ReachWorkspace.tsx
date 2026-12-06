@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
+import { AuthDialog } from "@/components/AuthDialog";
 import { BackgroundView } from "@/components/BackgroundView";
 import { EmailLabView } from "@/components/EmailLabView";
 import { EmailStudioModal } from "@/components/EmailStudioModal";
@@ -15,6 +17,8 @@ import {
   type ToastItem,
   ToastStack,
 } from "@/components/Toast";
+import { type SettingsSaveOptions, useAccountWorkspace } from "@/components/useAccountWorkspace";
+import type { WorkspaceSnapshot } from "@/lib/account-types";
 import type { DatasetStats } from "@/lib/data-loader";
 import { rankFounders } from "@/lib/matcher";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
@@ -103,6 +107,8 @@ interface ReachWorkspaceProps {
   founders: Founder[];
   stats: DatasetStats;
   verificationBenchmark: VerificationBenchmarkReport;
+  /** The server has a database, so visitors can sign in and save to an account. */
+  accountsEnabled?: boolean;
 }
 
 const DEFAULT_PROFILE = SAMPLE_PROFILES[0].profile;
@@ -118,6 +124,7 @@ export function ReachWorkspace({
   founders,
   stats,
   verificationBenchmark,
+  accountsEnabled = false,
 }: ReachWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<ActiveTab>("background");
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -130,6 +137,7 @@ export function ReachWorkspace({
   );
   const [theme, setTheme] = useState<ThemeMode>("light");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
 
   const [drawerFounderId, setDrawerFounderId] = useState<string | null>(null);
   const [studioFounderId, setStudioFounderId] = useState<string | null>(null);
@@ -237,22 +245,81 @@ export function ReachWorkspace({
     setHydrated(true);
   }, []);
 
+  // ---- Account mode: signed-in users save to the server instead of this browser
+  const workspaceState = useMemo(
+    () => ({ profile, drafts: draftsByFounderId, outreach: outreachRecords }),
+    [profile, draftsByFounderId, outreachRecords]
+  );
+
+  const handleSnapshot = useCallback(
+    (snapshot: WorkspaceSnapshot, nextSettings: OptionalSettings) => {
+      if (snapshot.profile) setProfile(snapshot.profile);
+      setDraftsByFounderId(snapshot.drafts);
+      setOutreachRecords(snapshot.outreach);
+      setSettings(nextSettings);
+    },
+    []
+  );
+
+  const handleSignedOut = useCallback(() => {
+    setProfile(DEFAULT_PROFILE);
+    setOutreachRecords([]);
+    setDraftsByFounderId({});
+    setSettings(DEFAULT_OPTIONAL_SETTINGS);
+    setDrawerFounderId(null);
+    setStudioFounderId(null);
+  }, []);
+
+  const account = useAccountWorkspace({
+    enabled: accountsEnabled,
+    hydrated,
+    state: workspaceState,
+    defaultProfile: DEFAULT_PROFILE,
+    onSnapshot: handleSnapshot,
+    onSignedOut: handleSignedOut,
+    notify: showToast,
+  });
+
+  // Guests keep their workspace in this browser; signed-in users never write it here.
+  const persistLocally =
+    hydrated && account.status !== "ready" && account.status !== "entering";
+
   useEffect(() => {
-    if (!hydrated) return;
+    if (!persistLocally) return;
     saveUserProfile(profile);
-  }, [profile, hydrated]);
+  }, [profile, persistLocally]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!persistLocally) return;
     saveOutreachRecords(outreachRecords);
-  }, [outreachRecords, hydrated]);
+  }, [outreachRecords, persistLocally]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!persistLocally) return;
     saveDraftsByFounderId(draftsByFounderId);
-  }, [draftsByFounderId, hydrated]);
+  }, [draftsByFounderId, persistLocally]);
 
-  const handleSaveSettings = (next: OptionalSettings) => {
+  const handleSaveSettings = async (
+    next: OptionalSettings,
+    options?: SettingsSaveOptions
+  ) => {
+    if (account.signedIn) {
+      try {
+        setSettings(await account.saveSettings(next, options));
+        showToast({
+          variant: "success",
+          title: "Settings saved",
+          description: "Saved to your account. Keys are stored encrypted.",
+        });
+      } catch (error) {
+        showToast({
+          variant: "error",
+          title: "Settings not saved",
+          description: error instanceof Error ? error.message : "Please try again.",
+        });
+      }
+      return;
+    }
     setSettings(next);
     saveOptionalSettings(next);
     showToast({
@@ -269,11 +336,14 @@ export function ReachWorkspace({
   };
 
   const handleResetWorkspace = () => {
-    resetAllWorkspaceStorage();
+    if (!account.signedIn) {
+      resetAllWorkspaceStorage();
+      setSettings(DEFAULT_OPTIONAL_SETTINGS);
+    }
+    // Signed in, the cleared drafts and outreach sync to the account; settings stay.
     setProfile(DEFAULT_PROFILE);
     setOutreachRecords([]);
     setDraftsByFounderId({});
-    setSettings(DEFAULT_OPTIONAL_SETTINGS);
     setDrawerFounderId(null);
     setStudioFounderId(null);
     setActiveTab("background");
@@ -501,7 +571,7 @@ export function ReachWorkspace({
   };
 
   const anyOverlayOpen = Boolean(
-    drawerFounderId || studioFounderId || settingsOpen
+    drawerFounderId || studioFounderId || settingsOpen || authOpen
   );
 
   return (
@@ -524,6 +594,16 @@ export function ReachWorkspace({
         onToggleTheme={handleToggleTheme}
         settings={settings}
         onOpenSettings={() => setSettingsOpen(true)}
+        accountSlot={
+          <AccountMenu
+            status={account.status}
+            user={account.user}
+            syncState={account.syncState}
+            onSignIn={() => setAuthOpen(true)}
+            onSignOut={account.signOut}
+            onDeleteAccount={account.deleteAccount}
+          />
+        }
       />
 
       <main
@@ -608,6 +688,14 @@ export function ReachWorkspace({
         onSaveSettings={handleSaveSettings}
         onResetWorkspace={handleResetWorkspace}
       />
+
+      {accountsEnabled && (
+        <AuthDialog
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          onSignedIn={() => void account.refreshSession()}
+        />
+      )}
 
       <ToastStack
         toasts={toasts}

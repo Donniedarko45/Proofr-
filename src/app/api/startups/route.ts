@@ -1,33 +1,25 @@
 import { NextResponse } from "next/server";
-import { filterDirectory, getDatasetStats } from "@/lib/data-loader";
+import { filterDirectory } from "@/lib/data-loader";
+import { apiRoute, MINUTE } from "@/server/api";
+import { getDirectory } from "@/server/directory";
 
 export const runtime = "nodejs";
 
-export async function GET(request: Request) {
-  try {
+export const GET = apiRoute(
+  { name: "startups", rateLimit: [{ limit: 120, windowMs: MINUTE }] },
+  async ({ request }) => {
     const { searchParams } = new URL(request.url);
-    const sector = searchParams.get("sector") ?? undefined;
-    const stage = searchParams.get("stage") ?? undefined;
-    const city = searchParams.get("city") ?? undefined;
-    const q = searchParams.get("q") ?? undefined;
+    const param = (key: string) => searchParams.get(key)?.slice(0, 100) ?? undefined;
 
-    const { startups, founders } = filterDirectory({
-      sector,
-      stage,
-      city,
-      q,
-    });
-    const stats = getDatasetStats();
+    const directory = await getDirectory();
+    const { startups, founders } = filterDirectory(
+      { sector: param("sector"), stage: param("stage"), city: param("city"), q: param("q") },
+      directory
+    );
 
-    return NextResponse.json({
-      ok: true,
-      startups,
-      founders,
-      stats,
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to load startups directory.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      { ok: true, startups, founders, stats: directory.stats },
+      { headers: { "cache-control": "public, max-age=60, stale-while-revalidate=300" } }
+    );
   }
-}
+);

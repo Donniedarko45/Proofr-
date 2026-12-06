@@ -2,24 +2,23 @@ import {
   ReachWorkspace,
   type VerificationBenchmarkReport,
 } from "@/components/ReachWorkspace";
-import {
-  getDatasetStats,
-  getFounders,
-  getStartups,
-} from "@/lib/data-loader";
+import { getDirectory } from "@/server/directory";
+import { isBackendEnabled } from "@/server/env";
 import verificationSample from "../../docs/verification-sample.json";
 
-export default function HomePage() {
-  const startups = getStartups();
-  const founders = getFounders();
-  const stats = getDatasetStats();
+// Re-read the founder directory every 5 minutes (it lives in Postgres in backend mode).
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const directory = await getDirectory();
 
   return (
     <ReachWorkspace
-      startups={startups}
-      founders={founders}
-      stats={stats}
+      startups={directory.startups}
+      founders={directory.founders}
+      stats={directory.stats}
       verificationBenchmark={verificationSample as VerificationBenchmarkReport}
+      accountsEnabled={isBackendEnabled()}
     />
   );
 }

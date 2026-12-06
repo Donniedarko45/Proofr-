@@ -1,3 +1,4 @@
+import { callChatJson } from "@/server/llm-client";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { type LlmConfig, LlmConfigSchema } from "./cv-parser";
@@ -566,58 +567,15 @@ async function tryLlmEmailUpgrade(
   };
 
   try {
-    let content = "";
-
-    if (config.provider === "ollama") {
-      const base = (config.baseUrl || "http://localhost:11434").replace(/\/+$/, "");
-      const model = config.model || "llama3.2";
-      const res = await fetch(`${base}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          format: "json",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: JSON.stringify(contextPayload) },
-          ],
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        message?: { content?: string };
-        response?: string;
-      };
-      content = data.message?.content ?? data.response ?? "";
-    } else if (config.provider === "byok") {
-      if (!config.apiKey || !config.baseUrl) return null;
-      const base = config.baseUrl.replace(/\/+$/, "");
-      const model = config.model || "gpt-4o-mini";
-      const res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${config.apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.4,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: JSON.stringify(contextPayload) },
-          ],
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!res.ok) return null;
-      const data = (await res.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
-      };
-      content = data.choices?.[0]?.message?.content ?? "";
-    }
+    const content =
+      (await callChatJson(
+        config,
+        [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: JSON.stringify(contextPayload) },
+        ],
+        { temperature: 0.4, defaultTimeoutMs: timeoutMs }
+      )) ?? "";
 
     if (!content) return null;
     const rawObj = parseJsonPayload(content);

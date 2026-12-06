@@ -9,6 +9,7 @@ import {
   Sun,
   Users,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import type { OptionalSettings, ThemeMode } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,8 @@ interface NavbarProps {
   onToggleTheme: () => void;
   settings: OptionalSettings;
   onOpenSettings: () => void;
+  /** Sign-in button or account menu (only when accounts are enabled). */
+  accountSlot?: ReactNode;
 }
 
 const NAV_ITEMS: Array<{
@@ -46,11 +49,13 @@ export function Navbar({
   onToggleTheme,
   settings,
   onOpenSettings,
+  accountSlot,
 }: NavbarProps) {
   const modeLabel =
     settings.llm.provider === "ollama"
       ? "Local Ollama"
-      : settings.llm.provider === "byok" && settings.llm.byokApiKey
+      : settings.llm.provider === "byok" &&
+          (settings.llm.byokApiKey || settings.accountSecrets?.hasByokApiKey)
         ? "BYOK"
         : "Zero-Key";
 
@@ -165,6 +170,7 @@ export function Navbar({
 
           {/* Right Utility Controls */}
           <div className="flex items-center gap-2">
+            {accountSlot}
             <button
               type="button"
               onClick={onOpenSettings}
