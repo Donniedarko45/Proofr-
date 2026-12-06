@@ -14,6 +14,7 @@ import {
   Briefcase,
   Check,
   ChevronDown,
+  ChevronLeft,
   Circle,
   Code2,
   Copy,
@@ -29,6 +30,7 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Trash2,
   X,
 } from "lucide-react";
 import type { ToastInput } from "@/components/Toast";
@@ -36,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SignalMeter } from "@/components/ui/signal-meter";
 import { useModalDialog } from "@/components/ui/use-modal-dialog";
+import { pickInitialTone } from "@/lib/draft-queue";
 import { evaluateEmailQuality } from "@/lib/email-quality";
 import {
   type OptionalSettings,
@@ -67,7 +70,26 @@ interface EmailStudioModalProps {
     mode: "ethereal" | "smtp";
   }) => void;
   onNotify?: (toast: ToastInput) => void;
+  /** Present while reviewing a batch of drafts one by one. */
+  queue?: ReviewQueueControls;
 }
+
+export interface ReviewQueueControls {
+  /** Founder ids in review order. */
+  ids: string[];
+  index: number;
+  approvedIds: string[];
+  /** Save this draft into Outreach and move to the next one. */
+  onApprove: (draft: EmailDraft) => void;
+  /** Keep the draft (with any edits) for later and move on. */
+  onSkip: (draft: EmailDraft) => void;
+  onPrevious: (draft: EmailDraft) => void;
+  /** Delete this draft and move on. */
+  onDiscard: () => void;
+}
+
+const MOD_KEY_LABEL =
+  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 
 const TONE_OPTIONS: Array<{ value: EmailTone; label: string }> = [
   { value: "builder", label: "Builder" },
@@ -386,6 +408,7 @@ export function EmailStudioModal({
   onSaveDraft,
   onTestSent,
   onNotify,
+  queue,
 }: EmailStudioModalProps) {
   const [tone, setTone] = useState<EmailTone>(existingDraft?.tone ?? "builder");
   const [customNote, setCustomNote] = useState("");
@@ -432,9 +455,11 @@ export function EmailStudioModal({
   const revealFrameRef = useRef<number | null>(null);
   const revealTargetRef = useRef("");
 
+  // Escape, the backdrop and the close button all go through the latest handleClose.
+  const closeRef = useRef(onClose);
   const dialogRef = useModalDialog({
     open: Boolean(ranked),
-    onClose,
+    onClose: () => closeRef.current(),
   });
 
   // Focus dialog surface on open so Copy does not receive an unsolicited focus ring;
@@ -578,13 +603,7 @@ export function EmailStudioModal({
       setDraftId(existingDraft.id);
       setCreatedAt(existingDraft.createdAt);
     } else {
-      const initialTone: EmailTone = ranked.match.sharedFacts.some(
-        (f) =>
-          f.toLowerCase().startsWith("shared alma mater:") ||
-          f.toLowerCase().startsWith("both worked at")
-      )
-        ? "alumni"
-        : "builder";
+      const initialTone = pickInitialTone(ranked.match);
       setTone(initialTone);
       setCustomNote("");
       void generateDraft(initialTone, "");
@@ -651,17 +670,13 @@ export function EmailStudioModal({
       .sort((a, b) => HIGHLIGHT_ORDER.indexOf(a.kind) - HIGHLIGHT_ORDER.indexOf(b.kind));
   }, [highlights]);
 
-  if (!ranked) return null;
-
-  const { founder, startup, match } = ranked;
-  const founderFirstName = getFirstName(founder.name) || founder.name;
-
-  const buildCurrentDraft = (): EmailDraft => {
+  const buildCurrentDraft = (): EmailDraft | null => {
+    if (!ranked) return null;
     const now = new Date().toISOString();
     return {
-      id: draftId || `draft-${founder.id}-${Date.now()}`,
-      founderId: founder.id,
-      startupId: startup.id,
+      id: draftId || `draft-${ranked.founder.id}-${Date.now()}`,
+      founderId: ranked.founder.id,
+      startupId: ranked.startup.id,
       subject: subject.trim() || `Hello from ${profile.name}`,
       body: body.trim() || "Draft body",
       tone,
@@ -674,8 +689,35 @@ export function EmailStudioModal({
     };
   };
 
+  const draftReady = Boolean(body.trim()) && !isGenerating && !isRevealing;
+
+  const handleClose = () => {
+    // While reviewing a batch, closing keeps any edits to the current draft.
+    if (queue && draftReady) {
+      const draft = buildCurrentDraft();
+      if (draft) onSaveDraft(draft, false);
+    }
+    onClose();
+  };
+
+  useEffect(() => {
+    closeRef.current = handleClose;
+  });
+
+  const runQueueAction = (action: (draft: EmailDraft) => void) => {
+    if (!draftReady) return;
+    const draft = buildCurrentDraft();
+    if (draft) action(draft);
+  };
+
+  if (!ranked) return null;
+
+  const { founder, startup, match } = ranked;
+  const founderFirstName = getFirstName(founder.name) || founder.name;
+
   const handleSave = () => {
     const draft = buildCurrentDraft();
+    if (!draft) return;
     onSaveDraft(draft, true);
     setSavedNotice(true);
     if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
@@ -730,9 +772,11 @@ export function EmailStudioModal({
       return;
     }
 
+    const currentDraft = buildCurrentDraft();
+    if (!currentDraft) return;
+
     setIsSending(true);
     try {
-      const currentDraft = buildCurrentDraft();
       const response = await fetch("/api/send-test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -821,6 +865,11 @@ export function EmailStudioModal({
     "px-5 py-6 text-base leading-[1.75] whitespace-pre-wrap [overflow-wrap:break-word] sm:px-8 sm:text-[15px]";
 
   const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (queue && e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      runQueueAction(queue.onApprove);
+      return;
+    }
     const container = dialogRef.current;
     if (
       container &&
@@ -851,7 +900,7 @@ export function EmailStudioModal({
     >
       <div
         className="animate-backdrop-in fixed inset-0 bg-black/45 backdrop-blur-[2px]"
-        onClick={onClose}
+        onClick={handleClose}
         aria-hidden="true"
       />
 
@@ -897,16 +946,23 @@ export function EmailStudioModal({
               <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
             </Button>
 
-            <Button variant="secondary" size="sm" onClick={handleSave}>
-              {savedNotice ? (
-                <Check className="size-3.5 text-success-ink" aria-hidden="true" />
-              ) : (
-                <Save className="size-3.5" aria-hidden="true" />
-              )}
-              <span>{savedNotice ? "Saved" : "Save draft"}</span>
-            </Button>
+            {!queue && (
+              <Button variant="secondary" size="sm" onClick={handleSave}>
+                {savedNotice ? (
+                  <Check className="size-3.5 text-success-ink" aria-hidden="true" />
+                ) : (
+                  <Save className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{savedNotice ? "Saved" : "Save draft"}</span>
+              </Button>
+            )}
 
-            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close email studio">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleClose}
+              aria-label={queue ? "Close review (keeps your edits)" : "Close email studio"}
+            >
               <X className="size-4" aria-hidden="true" />
             </Button>
           </div>
@@ -1227,7 +1283,7 @@ export function EmailStudioModal({
                     className="reach-input h-10 min-w-0 flex-1 rounded-lg bg-card px-3 font-mono text-base sm:h-9 sm:text-[13px]"
                   />
                   <Button
-                    variant="primary"
+                    variant={queue ? "secondary" : "primary"}
                     size="md"
                     className="w-full sm:w-auto"
                     onClick={() => void handleSendTest()}
@@ -1503,6 +1559,92 @@ export function EmailStudioModal({
             </div>
           </aside>
         </div>
+
+        {/* Review queue: approve into Outreach, skip for later, or discard */}
+        {queue && (
+          <div className="flex shrink-0 items-center gap-2 border-t border-border bg-card px-3 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:gap-3 sm:px-5 sm:pb-2.5">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={queue.onDiscard}
+              disabled={isBusy}
+              className="text-danger-ink"
+              aria-label={`Discard the draft to ${founder.name}`}
+            >
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Discard</span>
+            </Button>
+
+            <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+              <p className="text-xs text-secondary-fg" role="status">
+                <span className="tabular-data font-medium text-foreground">
+                  {queue.index + 1} of {queue.ids.length}
+                </span>
+                <span className="hidden sm:inline">
+                  {" "}
+                  · {queue.approvedIds.length} approved
+                </span>
+                {queue.approvedIds.includes(founder.id) && (
+                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-success-ink">
+                    <Check className="size-3" aria-hidden="true" />
+                    Approved
+                  </span>
+                )}
+              </p>
+              <ol aria-hidden="true" className="hidden max-w-full items-center gap-1 sm:flex">
+                {queue.ids.map((id, i) => (
+                  <li
+                    key={id}
+                    className={cn(
+                      "h-1 w-3 rounded-full transition-colors duration-200 lg:w-4",
+                      i === queue.index
+                        ? "bg-brand"
+                        : queue.approvedIds.includes(id)
+                          ? "bg-success"
+                          : "bg-border-strong"
+                    )}
+                  />
+                ))}
+              </ol>
+            </div>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => runQueueAction(queue.onPrevious)}
+              disabled={queue.index === 0 || !draftReady}
+              aria-label="Previous draft"
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => runQueueAction(queue.onSkip)}
+              disabled={!draftReady}
+            >
+              Skip
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => runQueueAction(queue.onApprove)}
+              disabled={!draftReady}
+              title={`Approve and add to Outreach (${MOD_KEY_LABEL} + Enter)`}
+            >
+              <Check className="size-3.5" aria-hidden="true" />
+              <span>
+                Approve
+                <span className="hidden sm:inline">
+                  {queue.index < queue.ids.length - 1 ? " & next" : " & finish"}
+                </span>
+              </span>
+              <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-mono text-[10px] leading-4 opacity-80 md:inline">
+                {MOD_KEY_LABEL}↵
+              </kbd>
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -6,17 +6,22 @@ import {
   Building2,
   ChevronDown,
   FilterX,
+  Inbox,
+  ListChecks,
   Mail,
   MapPin,
   Search,
   SlidersHorizontal,
+  Sparkles,
   X,
 } from "lucide-react";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FloatingBar } from "@/components/ui/floating-bar";
 import { SignalMeter } from "@/components/ui/signal-meter";
 import { Tray, TrayCard } from "@/components/ui/tray";
 import type { DatasetStats } from "@/lib/data-loader";
+import { MAX_BATCH_SIZE, QUICK_SELECT_COUNT } from "@/lib/draft-queue";
 import { rankFounders } from "@/lib/matcher";
 import {
   type Founder,
@@ -44,6 +49,13 @@ interface PeopleViewProps {
   onDraftEmail: (ranked: RankedFounder) => void;
   onEditBackground: () => void;
   keyboardDisabled?: boolean;
+  /** Drafts written but not yet approved into Outreach. */
+  pendingReviewCount: number;
+  onReviewPending: () => void;
+  /** Draft (or reuse drafts for) these founders, then open the review queue. */
+  onDraftSelected: (founderIds: string[]) => void;
+  /** A batch is already drafting, so selection actions wait. */
+  batchRunning?: boolean;
 }
 
 const STAGE_PRIORITY: Record<StartupStage, number> = {
@@ -188,6 +200,10 @@ export function PeopleView({
   onDraftEmail,
   onEditBackground,
   keyboardDisabled = false,
+  pendingReviewCount,
+  onReviewPending,
+  onDraftSelected,
+  batchRunning = false,
 }: PeopleViewProps) {
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
@@ -196,9 +212,11 @@ export function PeopleView({
   const [city, setCity] = useState("all");
   const [sortBy, setSortBy] = useState<SortMode>("best-match");
   const [activeRowIndex, setActiveRowIndex] = useState<number>(-1);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const filteredAndSorted = useMemo(() => {
     const list = rankFounders(profile, startups, founders, {
@@ -234,11 +252,73 @@ export function PeopleView({
     }
   }, [activeRowIndex, filteredAndSorted.length]);
 
+  // ---- Selection for batch drafting ---------------------------------------
+  const selectionFull = selectedIds.size >= MAX_BATCH_SIZE;
+  const visibleSelectedCount = filteredAndSorted.filter((r) =>
+    selectedIds.has(r.founder.id)
+  ).length;
+  const allVisibleSelected =
+    visibleSelectedCount > 0 &&
+    visibleSelectedCount === Math.min(filteredAndSorted.length, MAX_BATCH_SIZE);
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = visibleSelectedCount > 0 && !allVisibleSelected;
+    }
+  }, [visibleSelectedCount, allVisibleSelected]);
+
+  const toggleSelected = (founderId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(founderId)) next.delete(founderId);
+      else if (next.size < MAX_BATCH_SIZE) next.add(founderId);
+      return next;
+    });
+  };
+
+  const toggleSelectVisible = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (visibleSelectedCount > 0) {
+        for (const r of filteredAndSorted) next.delete(r.founder.id);
+        return next;
+      }
+      for (const r of filteredAndSorted) {
+        if (next.size >= MAX_BATCH_SIZE) break;
+        next.add(r.founder.id);
+      }
+      return next;
+    });
+  };
+
+  const selectTop = () => {
+    setSelectedIds(
+      new Set(filteredAndSorted.slice(0, QUICK_SELECT_COUNT).map((r) => r.founder.id))
+    );
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const selectedDraftedCount = [...selectedIds].filter((id) => draftedFounderIds.has(id)).length;
+  const selectedNewCount = selectedIds.size - selectedDraftedCount;
+  // Matches the workspace: founders already in Outreach skip review unless they are all that's selected.
+  const selectedUntrackedCount = [...selectedIds].filter((id) => !outreachByFounderId.has(id)).length;
+  const reviewCount = selectedUntrackedCount > 0 ? selectedUntrackedCount : selectedIds.size;
+
+  const startDrafting = () => {
+    if (selectedIds.size === 0 || batchRunning) return;
+    onDraftSelected([...selectedIds]);
+    clearSelection();
+  };
+
   // Instant (0ms) keyboard navigation + `/` & `⌘K` search shortcuts
   useEffect(() => {
     if (keyboardDisabled) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      // A dialog that just closed may have handled this key already (⌘/Ctrl+Enter
+      // approves in the review queue); its listener can attach mid-event.
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       const isTextInput =
@@ -261,6 +341,9 @@ export function PeopleView({
       }
 
       if (e.key === "Escape") {
+        if (!isTextInput && selectedIds.size > 0) {
+          setSelectedIds(new Set());
+        }
         if (activeRowIndex !== -1) {
           setActiveRowIndex(-1);
         }
@@ -293,6 +376,9 @@ export function PeopleView({
 
       if (
         e.key === "Enter" &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
         activeRowIndex >= 0 &&
         activeRowIndex < filteredAndSorted.length &&
         tag !== "button" &&
@@ -306,7 +392,7 @@ export function PeopleView({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [keyboardDisabled, activeRowIndex, filteredAndSorted, onSelectFounder]);
+  }, [keyboardDisabled, activeRowIndex, filteredAndSorted, onSelectFounder, selectedIds.size]);
 
   const hasActiveFilters =
     Boolean(search.trim()) ||
@@ -341,7 +427,7 @@ export function PeopleView({
         : "company A–Z";
 
   return (
-    <div className="animate-fade-up space-y-5">
+    <div className={cn("animate-fade-up space-y-5", (selectedIds.size > 0 || batchRunning) && "pb-20")}>
       {/* Screen-reader live region announcing filter counts */}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {filteredAndSorted.length} founders shown
@@ -382,11 +468,34 @@ export function PeopleView({
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        {pendingReviewCount > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onReviewPending}
+            className="min-h-[44px] sm:min-h-[38px]"
+          >
+            <Inbox className="size-3.5" aria-hidden="true" />
+            Review {pendingReviewCount} draft{pendingReviewCount === 1 ? "" : "s"}
+          </Button>
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={selectTop}
+          disabled={filteredAndSorted.length === 0 || batchRunning}
+          className="min-h-[44px] sm:min-h-[38px]"
+        >
+          <ListChecks className="size-3.5" aria-hidden="true" />
+          Select top {Math.min(QUICK_SELECT_COUNT, filteredAndSorted.length) || QUICK_SELECT_COUNT}
+        </Button>
+
         {/* Active Profile Switcher Chip */}
         <button
           type="button"
           onClick={onEditBackground}
-          className="pressable hover-border inline-flex min-h-[44px] max-w-full shrink-0 cursor-pointer items-center gap-2.5 self-start overflow-hidden rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-[var(--shadow-card)] sm:min-h-[38px] sm:self-auto"
+          className="pressable hover-border inline-flex min-h-[44px] max-w-full shrink-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-card px-3 py-2 text-xs shadow-[var(--shadow-card)] sm:min-h-[38px]"
         >
           <span
             className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink"
@@ -404,6 +513,7 @@ export function PeopleView({
             Edit profile
           </span>
         </button>
+        </div>
       </div>
 
       {/* Warm Tray -> Card Filter Bar */}
@@ -423,7 +533,7 @@ export function PeopleView({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search founder, startup, college, company, or skill…"
-                className="reach-input h-10 w-full rounded-lg pl-9 pr-10 text-base sm:h-9 sm:text-sm"
+                className="reach-input h-10 w-full rounded-lg pl-9 pr-10 text-base sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
               />
               {search ? (
                 <button
@@ -567,7 +677,22 @@ export function PeopleView({
               </caption>
               <thead className="sticky top-14 z-10">
                 <tr className="border-b border-border bg-subtle/95 text-xs font-medium tracking-[-0.008em] text-muted-foreground backdrop-blur-sm">
-                  <th scope="col" className="w-[60px] rounded-tl-2xl py-3 pl-4 pr-2">
+                  <th scope="col" className="w-[44px] rounded-tl-2xl py-3 pl-4 pr-0">
+                    <input
+                      ref={selectAllRef}
+                      type="checkbox"
+                      aria-label={
+                        visibleSelectedCount > 0
+                          ? "Clear selection of shown founders"
+                          : `Select shown founders (up to ${MAX_BATCH_SIZE})`
+                      }
+                      checked={allVisibleSelected}
+                      onChange={toggleSelectVisible}
+                      disabled={batchRunning}
+                      className="size-4 cursor-pointer accent-brand align-middle disabled:cursor-not-allowed"
+                    />
+                  </th>
+                  <th scope="col" className="w-[52px] py-3 pl-2 pr-2">
                     Rank
                   </th>
                   <th scope="col" className="w-[22%] px-3 py-3">
@@ -609,6 +734,7 @@ export function PeopleView({
                       ? OUTREACH_STATUS_META.drafted
                       : null;
                   const isKeyboardActive = idx === activeRowIndex;
+                  const isSelected = selectedIds.has(founder.id);
 
                   return (
                     <tr
@@ -625,11 +751,29 @@ export function PeopleView({
                         "group cursor-pointer",
                         isKeyboardActive
                           ? "bg-brand-soft/60 shadow-[inset_3px_0_0_var(--brand)]"
-                          : "hover-surface"
+                          : isSelected
+                            ? "bg-brand-soft/35"
+                            : "hover-surface"
                       )}
                     >
+                      {/* Select for batch drafting */}
+                      <td
+                        className="py-3 pl-4 pr-0"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${founder.name}`}
+                          checked={isSelected}
+                          onChange={() => toggleSelected(founder.id)}
+                          disabled={batchRunning || (!isSelected && selectionFull)}
+                          title={!isSelected && selectionFull ? `Up to ${MAX_BATCH_SIZE} per batch` : undefined}
+                          className="size-4 cursor-pointer accent-brand align-middle disabled:cursor-not-allowed"
+                        />
+                      </td>
+
                       {/* Rank */}
-                      <td className="tabular-data py-3 pl-4 pr-2 font-mono text-xs font-medium text-muted-foreground">
+                      <td className="tabular-data py-3 pl-2 pr-2 font-mono text-xs font-medium text-muted-foreground">
                         {String(idx + 1).padStart(2, "0")}
                       </td>
 
@@ -771,7 +915,7 @@ export function PeopleView({
                 </span>{" "}
                 founders · sorted by {sortLabel}
               </span>
-              <span>Click any row to open Signal Dossier</span>
+              <span>Tick founders to draft several at once · click a row to open its dossier</span>
             </div>
           </div>
 
@@ -787,15 +931,29 @@ export function PeopleView({
                 : hasDraft
                   ? OUTREACH_STATUS_META.drafted
                   : null;
+              const isSelected = selectedIds.has(founder.id);
 
               return (
                 <article
                   key={founder.id}
-                  className="hover-border relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-card)]"
+                  className={cn(
+                    "hover-border relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border bg-card p-4 shadow-[var(--shadow-card)]",
+                    isSelected ? "border-brand/45 bg-brand-soft/25" : "border-border"
+                  )}
                 >
                   <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2.5">
+                        <label className="relative z-10 -m-2 flex size-10 shrink-0 cursor-pointer items-center justify-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${founder.name}`}
+                            checked={isSelected}
+                            onChange={() => toggleSelected(founder.id)}
+                            disabled={batchRunning || (!isSelected && selectionFull)}
+                            className="size-4 cursor-pointer accent-brand disabled:cursor-not-allowed"
+                          />
+                        </label>
                         <span className="tabular-data font-mono text-xs font-medium text-muted-foreground">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
@@ -899,6 +1057,32 @@ export function PeopleView({
             })}
           </div>
         </>
+      )}
+
+      {selectedIds.size > 0 && !batchRunning && (
+        <FloatingBar role="region" aria-label="Selected founders">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">
+              <span className="tabular-data">{selectedIds.size}</span> selected
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {selectionFull
+                ? `${MAX_BATCH_SIZE} is the most per batch`
+                : selectedDraftedCount > 0
+                  ? `${selectedDraftedCount} already drafted, kept as they are`
+                  : "You review every email before it goes anywhere"}
+            </p>
+          </div>
+          <Button variant="ghost" size="sm" onClick={clearSelection}>
+            Clear
+          </Button>
+          <Button variant="primary" size="sm" onClick={startDrafting}>
+            <Sparkles className="size-3.5" aria-hidden="true" />
+            {selectedNewCount > 0
+              ? `Draft ${selectedNewCount} email${selectedNewCount === 1 ? "" : "s"}`
+              : `Review ${reviewCount} draft${reviewCount === 1 ? "" : "s"}`}
+          </Button>
+        </FloatingBar>
       )}
     </div>
   );

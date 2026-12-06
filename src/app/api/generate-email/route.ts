@@ -78,8 +78,9 @@ export const POST = apiRoute(
     name: "generate-email",
     auth: "optional",
     rateLimit: [
-      { limit: 20, windowMs: MINUTE },
-      { limit: 300, windowMs: DAY },
+      // Batch drafting sends up to 25 requests in a burst.
+      { limit: 60, windowMs: MINUTE },
+      { limit: 600, windowMs: DAY },
     ],
   },
   handle

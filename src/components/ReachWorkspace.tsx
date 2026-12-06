@@ -1,11 +1,12 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { AuthDialog } from "@/components/AuthDialog";
 import { BackgroundView } from "@/components/BackgroundView";
 import { EmailLabView } from "@/components/EmailLabView";
-import { EmailStudioModal } from "@/components/EmailStudioModal";
+import { EmailStudioModal, type ReviewQueueControls } from "@/components/EmailStudioModal";
 import { FounderProfileDrawer } from "@/components/FounderProfileDrawer";
 import { type ActiveTab, Navbar } from "@/components/Navbar";
 import { OutreachView } from "@/components/OutreachView";
@@ -17,9 +18,13 @@ import {
   type ToastItem,
   ToastStack,
 } from "@/components/Toast";
+import { Button } from "@/components/ui/button";
+import { FloatingBar } from "@/components/ui/floating-bar";
 import { type SettingsSaveOptions, useAccountWorkspace } from "@/components/useAccountWorkspace";
+import { useDraftBatch } from "@/components/useDraftBatch";
 import type { WorkspaceSnapshot } from "@/lib/account-types";
 import type { DatasetStats } from "@/lib/data-loader";
+import { inRankOrder, pendingReviewIds } from "@/lib/draft-queue";
 import { rankFounders } from "@/lib/matcher";
 import { SAMPLE_PROFILES } from "@/lib/sample-profiles";
 import {
@@ -113,6 +118,16 @@ interface ReachWorkspaceProps {
 
 const DEFAULT_PROFILE = SAMPLE_PROFILES[0].profile;
 
+interface ReviewQueueState {
+  ids: string[];
+  index: number;
+  approvedIds: string[];
+}
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
 function defaultFollowUpIso(daysFromNow = 7): string {
   const date = new Date();
   date.setDate(date.getDate() + daysFromNow);
@@ -141,7 +156,9 @@ export function ReachWorkspace({
 
   const [drawerFounderId, setDrawerFounderId] = useState<string | null>(null);
   const [studioFounderId, setStudioFounderId] = useState<string | null>(null);
+  const [reviewQueue, setReviewQueue] = useState<ReviewQueueState | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const batch = useDraftBatch();
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
@@ -198,8 +215,9 @@ export function ReachWorkspace({
     (input: ToastInput) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const variant = input.variant ?? "info";
+      // Errors and toasts with an action stay longer, so there is time to act.
       const durationMs =
-        input.durationMs ?? (variant === "error" ? 7500 : 5200);
+        input.durationMs ?? (variant === "error" ? 7500 : input.action ? 8000 : 5200);
       const item: ToastItem = {
         id,
         title: input.title,
@@ -268,7 +286,9 @@ export function ReachWorkspace({
     setSettings(DEFAULT_OPTIONAL_SETTINGS);
     setDrawerFounderId(null);
     setStudioFounderId(null);
-  }, []);
+    setReviewQueue(null);
+    batch.cancel();
+  }, [batch.cancel]);
 
   const account = useAccountWorkspace({
     enabled: accountsEnabled,
@@ -346,6 +366,8 @@ export function ReachWorkspace({
     setDraftsByFounderId({});
     setDrawerFounderId(null);
     setStudioFounderId(null);
+    setReviewQueue(null);
+    batch.cancel();
     setActiveTab("background");
     showToast({
       variant: "info",
@@ -393,7 +415,7 @@ export function ReachWorkspace({
     : null;
 
   const handleSaveDraft = useCallback(
-    (draft: EmailDraft, trackAsDraft = true) => {
+    (draft: EmailDraft, trackAsDraft = true, options: { notify?: boolean } = {}) => {
       setDraftsByFounderId((prev) => ({
         ...prev,
         [draft.founderId]: draft,
@@ -439,6 +461,7 @@ export function ReachWorkspace({
         return [newRecord, ...prev];
       });
 
+      if (options.notify === false) return;
       const founderName = founderNameById.get(draft.founderId) ?? "founder";
       showToast({
         variant: "success",
@@ -567,12 +590,156 @@ export function ReachWorkspace({
 
   const openStudio = (founderId: string) => {
     setDrawerFounderId(null);
+    setReviewQueue(null);
     setStudioFounderId(founderId);
   };
+
+  const closeStudio = () => {
+    setStudioFounderId(null);
+    setReviewQueue(null);
+  };
+
+  // ---- Batch drafting and the review queue ---------------------------------
+  const pendingReview = useMemo(
+    () => pendingReviewIds(rankedFounders, draftsByFounderId, outreachByFounderId),
+    [rankedFounders, draftsByFounderId, outreachByFounderId]
+  );
+
+  const openReviewQueue = useCallback((ids: string[]) => {
+    if (ids.length === 0) return;
+    setDrawerFounderId(null);
+    setReviewQueue({ ids, index: 0, approvedIds: [] });
+    setStudioFounderId(ids[0]);
+  }, []);
+
+  const finishReview = (queue: ReviewQueueState) => {
+    setReviewQueue(null);
+    setStudioFounderId(null);
+    const approved = queue.approvedIds.length;
+    const left = queue.ids.length - approved;
+    showToast({
+      variant: approved > 0 ? "success" : "info",
+      title: approved > 0 ? `${plural(approved, "email")} approved` : "Review finished",
+      description:
+        left > 0
+          ? `${approved > 0 ? "Added to Outreach. " : ""}${plural(left, "draft")} left to review from People.`
+          : "Every draft is now tracked in Outreach.",
+      action:
+        approved > 0
+          ? { label: "Open Outreach", onClick: () => setActiveTab("outreach") }
+          : undefined,
+    });
+  };
+
+  const moveReview = (queue: ReviewQueueState, nextIndex: number) => {
+    if (nextIndex >= queue.ids.length) {
+      finishReview(queue);
+      return;
+    }
+    setReviewQueue({ ...queue, index: nextIndex });
+    setStudioFounderId(queue.ids[nextIndex]);
+  };
+
+  const queueControls: ReviewQueueControls | undefined = reviewQueue
+    ? {
+        ids: reviewQueue.ids,
+        index: reviewQueue.index,
+        approvedIds: reviewQueue.approvedIds,
+        onApprove: (draft) => {
+          handleSaveDraft(draft, true, { notify: false });
+          const approvedIds = reviewQueue.approvedIds.includes(draft.founderId)
+            ? reviewQueue.approvedIds
+            : [...reviewQueue.approvedIds, draft.founderId];
+          moveReview({ ...reviewQueue, approvedIds }, reviewQueue.index + 1);
+        },
+        onSkip: (draft) => {
+          handleSaveDraft(draft, false);
+          moveReview(reviewQueue, reviewQueue.index + 1);
+        },
+        onPrevious: (draft) => {
+          handleSaveDraft(draft, false);
+          moveReview(reviewQueue, Math.max(0, reviewQueue.index - 1));
+        },
+        onDiscard: () => {
+          const founderId = reviewQueue.ids[reviewQueue.index];
+          setDraftsByFounderId((prev) => {
+            const next = { ...prev };
+            delete next[founderId];
+            return next;
+          });
+          const next: ReviewQueueState = {
+            ids: reviewQueue.ids.filter((id) => id !== founderId),
+            index: reviewQueue.index,
+            approvedIds: reviewQueue.approvedIds.filter((id) => id !== founderId),
+          };
+          moveReview(next, reviewQueue.index);
+        },
+      }
+    : undefined;
 
   const anyOverlayOpen = Boolean(
     drawerFounderId || studioFounderId || settingsOpen || authOpen
   );
+  const overlayOpenRef = useRef(anyOverlayOpen);
+  useEffect(() => {
+    overlayOpenRef.current = anyOverlayOpen;
+  }, [anyOverlayOpen]);
+
+  const handleDraftSelected = async (founderIds: string[]) => {
+    const ordered = inRankOrder(founderIds, rankedFounders);
+    const toDraft = ordered
+      .filter((id) => !draftsByFounderId[id])
+      .map((id) => rankedByFounderId.get(id))
+      .filter((item): item is RankedFounder => Boolean(item));
+    // Founders already approved into Outreach don't need another review, unless
+    // they are all that was selected.
+    const notTracked = ordered.filter((id) => !outreachByFounderId.has(id));
+    const reviewIds = notTracked.length > 0 ? notTracked : ordered;
+
+    if (toDraft.length === 0) {
+      openReviewQueue(reviewIds);
+      return;
+    }
+
+    const result = await batch.run({
+      items: toDraft,
+      profile,
+      settings,
+      onDraft: (draft) =>
+        setDraftsByFounderId((prev) => ({ ...prev, [draft.founderId]: draft })),
+    });
+
+    if (result.cancelled) {
+      if (result.drafted.length > 0) {
+        showToast({
+          variant: "info",
+          title: "Drafting stopped",
+          description: `${result.drafted.length} of ${toDraft.length} drafted. They wait under Review drafts in People.`,
+        });
+      }
+      return;
+    }
+
+    const failed = new Set(result.failed);
+    const queueIds = reviewIds.filter((id) => !failed.has(id));
+    if (failed.size > 0) {
+      showToast({
+        variant: "error",
+        title: `${plural(failed.size, "draft")} failed`,
+        description: "Open those founders from People to try again.",
+      });
+    }
+    if (queueIds.length === 0) return;
+    if (overlayOpenRef.current) {
+      showToast({
+        variant: "success",
+        title: `${plural(queueIds.length, "draft")} ready to review`,
+        action: { label: "Review now", onClick: () => openReviewQueue(queueIds) },
+      });
+      return;
+    }
+    openReviewQueue(queueIds);
+  };
 
   return (
     <div data-signal-canvas className="min-h-screen bg-canvas text-foreground">
@@ -638,6 +805,10 @@ export function ReachWorkspace({
             onDraftEmail={(item) => openStudio(item.founder.id)}
             onEditBackground={() => setActiveTab("background")}
             keyboardDisabled={anyOverlayOpen}
+            pendingReviewCount={pendingReview.length}
+            onReviewPending={() => openReviewQueue(pendingReview)}
+            onDraftSelected={(ids) => void handleDraftSelected(ids)}
+            batchRunning={batch.running}
           />
         )}
 
@@ -675,11 +846,37 @@ export function ReachWorkspace({
         }
         knownFounderEmails={knownFounderEmails}
         settings={settings}
-        onClose={() => setStudioFounderId(null)}
+        onClose={closeStudio}
         onSaveDraft={handleSaveDraft}
         onTestSent={handleTestSent}
         onNotify={showToast}
+        queue={queueControls}
       />
+
+      {batch.progress && (
+        <FloatingBar role="status" aria-live="polite" aria-label="Drafting emails">
+          <Loader2 className="size-4 shrink-0 animate-spin text-brand" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-foreground">
+              Drafting emails{" "}
+              <span className="tabular-data text-secondary-fg">
+                {batch.progress.done} of {batch.progress.total}
+              </span>
+            </p>
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full w-full origin-left rounded-full bg-brand transition-transform duration-300 ease-out"
+                style={{
+                  transform: `scaleX(${batch.progress.done / Math.max(1, batch.progress.total)})`,
+                }}
+              />
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={batch.cancel}>
+            Stop
+          </Button>
+        </FloatingBar>
+      )}
 
       <SettingsModal
         open={settingsOpen}
