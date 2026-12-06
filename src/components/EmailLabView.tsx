@@ -1033,7 +1033,7 @@ export function EmailLabView({
                 <th scope="col" className="w-[72px] px-2 py-2.5 text-right font-medium">
                   Latency
                 </th>
-                <th scope="col" className="w-[84px] py-2.5 pl-2 pr-3 text-right font-medium">
+                <th scope="col" className="w-[108px] py-2.5 pl-2 pr-4 text-right font-medium">
                   <span className="sr-only">Action</span>
                 </th>
               </tr>
@@ -1071,7 +1071,7 @@ export function EmailLabView({
                   <td className="tabular-data px-2 py-2.5 text-right font-mono text-muted-foreground">
                     {d.latencyMs}ms
                   </td>
-                  <td className="py-2 pl-2 pr-3 text-right">
+                  <td className="py-2 pl-2 pr-4 text-right">
                     <Button
                       variant="secondary"
                       size="sm"
