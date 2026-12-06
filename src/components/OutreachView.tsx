@@ -9,7 +9,6 @@ import {
   ChevronUp,
   Download,
   ExternalLink,
-  History,
   Kanban,
   Mail,
   MessageSquareCheck,
@@ -479,23 +478,23 @@ export function OutreachView({
             const colRecords = records.filter((r) => r.status === status);
             const meta = STATUS_META[status];
             return (
-              <Tray key={status} className="flex flex-col p-2">
-                <TrayHeader className="px-2.5 py-2">
-                  <div className="flex items-center gap-2">
+              <Tray key={status} className="flex min-w-0 flex-col p-2">
+                <TrayHeader className="min-w-0 px-2.5 py-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span
-                      className={cn("size-2 rounded-full", meta.dotClass)}
+                      className={cn("size-2 shrink-0 rounded-full", meta.dotClass)}
                       aria-hidden="true"
                     />
-                    <span className="text-[13px] font-semibold text-foreground">
+                    <span className="truncate text-[13px] font-semibold text-foreground">
                       {meta.label}
                     </span>
                   </div>
-                  <span className="tabular-data rounded-full bg-card px-2 py-0.5 font-mono text-xs font-medium text-secondary-fg shadow-[var(--shadow-card)]">
+                  <span className="tabular-data shrink-0 rounded-full bg-card px-2 py-0.5 font-mono text-xs font-medium text-secondary-fg shadow-[var(--shadow-card)]">
                     {colRecords.length}
                   </span>
                 </TrayHeader>
 
-                <div className="flex-1 space-y-2 pt-1">
+                <div className="min-w-0 flex-1 space-y-2 pt-1">
                   {colRecords.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border/80 bg-card/45 px-3 py-6 text-center text-xs text-muted-foreground">
                       No contacts
@@ -509,34 +508,40 @@ export function OutreachView({
                       const historyOpen = expandedHistoryId === rec.id;
                       const editPanelId = `outreach-edit-${rec.id}`;
                       const historyPanelId = `outreach-history-${rec.id}`;
+                      const founderName = founder?.name ?? rec.founderId;
+                      const startupName = startup?.name ?? rec.startupId;
 
                       return (
-                        <TrayCard key={rec.id} className="space-y-2.5 p-3">
-                          {/* Line 1: Founder & Startup + Due badge + Edit toggle */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex min-w-0 items-center gap-2">
+                        <article
+                          key={rec.id}
+                          className="min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border bg-card p-3 shadow-[var(--shadow-card)]"
+                        >
+                          {/* Line 1: Founder & Startup + Edit toggle */}
+                          <div className="flex min-w-0 items-start justify-between gap-1.5">
+                            <div className="flex min-w-0 flex-1 items-center gap-2">
                               <span
-                                className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-semibold text-foreground"
+                                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-semibold text-foreground"
                                 aria-hidden="true"
                               >
-                                {getInitials(founder?.name ?? rec.founderId)}
+                                {getInitials(founderName)}
                               </span>
-                              <div className="min-w-0">
-                                <div className="truncate text-[13px] font-semibold leading-tight text-foreground">
-                                  {founder?.name ?? rec.founderId}
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  title={founderName}
+                                  className="truncate text-[13px] font-semibold leading-tight text-foreground"
+                                >
+                                  {founderName}
                                 </div>
-                                <div className="truncate text-xs leading-tight text-secondary-fg">
-                                  {startup?.name ?? rec.startupId}
+                                <div
+                                  title={startupName}
+                                  className="truncate text-xs leading-tight text-secondary-fg"
+                                >
+                                  {startupName}
                                 </div>
                               </div>
                             </div>
 
                             <div className="flex shrink-0 items-center gap-1">
-                              {due && (
-                                <Badge variant="warning" shape="tag">
-                                  Due
-                                </Badge>
-                              )}
                               <button
                                 type="button"
                                 aria-expanded={isEditing}
@@ -546,11 +551,11 @@ export function OutreachView({
                                 }
                                 aria-label={
                                   isEditing
-                                    ? `Finish editing ${founder?.name ?? rec.founderId}`
-                                    : `Edit ${founder?.name ?? rec.founderId}`
+                                    ? `Finish editing ${founderName}`
+                                    : `Edit ${founderName}`
                                 }
                                 className={cn(
-                                  "pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium",
+                                  "pressable inline-flex min-h-[28px] shrink-0 cursor-pointer items-center gap-1 rounded-lg px-1.5 text-xs font-medium",
                                   isEditing
                                     ? "bg-brand-soft text-brand-ink"
                                     : "hover-muted text-muted-foreground hover:text-foreground"
@@ -558,12 +563,18 @@ export function OutreachView({
                               >
                                 {isEditing ? (
                                   <>
-                                    <Check className="size-3.5" aria-hidden="true" />
+                                    <Check
+                                      className="size-3.5 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     <span>Done</span>
                                   </>
                                 ) : (
                                   <>
-                                    <Pencil className="size-3" aria-hidden="true" />
+                                    <Pencil
+                                      className="size-3 shrink-0"
+                                      aria-hidden="true"
+                                    />
                                     <span>Edit</span>
                                   </>
                                 )}
@@ -572,27 +583,34 @@ export function OutreachView({
                           </div>
 
                           {/* Line 2: Scannable Subject Line */}
-                          <p className="line-clamp-2 text-xs font-medium leading-snug text-secondary-fg">
+                          <p className="line-clamp-2 min-w-0 break-words text-xs font-medium leading-snug text-secondary-fg [overflow-wrap:anywhere]">
                             {rec.subject}
                           </p>
 
                           {/* Line 3: Compact Follow-up chip + Reply/Notes preview */}
                           {!isEditing &&
                             (rec.followUpDate || rec.replySummary || rec.notes) && (
-                              <div className="space-y-1.5">
+                              <div className="min-w-0 space-y-1.5">
                                 {(rec.followUpDate || rec.replySummary) && (
-                                  <div className="flex flex-wrap items-center gap-1.5">
+                                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                     {rec.followUpDate && (
                                       <Badge
                                         variant={due ? "warning" : "neutral"}
                                         shape="tag"
-                                        className="font-mono"
+                                        className="max-w-full font-mono"
                                       >
                                         <CalendarClock
-                                          className="size-3"
+                                          className="size-3 shrink-0"
                                           aria-hidden="true"
                                         />
-                                        {rec.followUpDate}
+                                        <span className="truncate">
+                                          {rec.followUpDate}
+                                        </span>
+                                      </Badge>
+                                    )}
+                                    {due && (
+                                      <Badge variant="warning" shape="tag">
+                                        Due
                                       </Badge>
                                     )}
                                     {rec.replySummary && (
@@ -607,7 +625,7 @@ export function OutreachView({
                                   </div>
                                 )}
                                 {rec.notes && (
-                                  <p className="truncate text-xs text-muted-foreground">
+                                  <p className="min-w-0 truncate text-xs text-muted-foreground">
                                     {rec.notes}
                                   </p>
                                 )}
@@ -618,12 +636,12 @@ export function OutreachView({
                           {isEditing && (
                             <div
                               id={editPanelId}
-                              className="space-y-2.5 border-t border-border pt-2.5"
+                              className="min-w-0 space-y-2.5 border-t border-border pt-2.5"
                             >
-                              <div className="flex items-center gap-1.5">
-                                <div className="relative flex-1">
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <div className="relative min-w-0 flex-1">
                                   <select
-                                    aria-label={`Change status for ${founder?.name ?? rec.founderId}`}
+                                    aria-label={`Change status for ${founderName}`}
                                     value={rec.status}
                                     onChange={(e) =>
                                       handleStatusChange(
@@ -660,7 +678,7 @@ export function OutreachView({
                                       className="pressable inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-success-soft px-2.5 text-xs font-semibold text-success-ink hover:opacity-85 sm:h-8"
                                     >
                                       <MessageSquareCheck
-                                        className="size-3.5"
+                                        className="size-3.5 shrink-0"
                                         aria-hidden="true"
                                       />
                                       Replied
@@ -668,16 +686,16 @@ export function OutreachView({
                                   )}
                               </div>
 
-                              <div className="space-y-1.5">
-                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <div className="min-w-0 space-y-1.5">
+                                <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-xs text-muted-foreground">
                                   <span className="inline-flex items-center gap-1">
                                     <CalendarClock
-                                      className="size-3.5"
+                                      className="size-3.5 shrink-0"
                                       aria-hidden="true"
                                     />
                                     Follow-up
                                   </span>
-                                  <div className="flex items-center gap-1">
+                                  <div className="flex shrink-0 items-center gap-1">
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -700,7 +718,7 @@ export function OutreachView({
                                 </div>
                                 <input
                                   type="date"
-                                  aria-label={`Follow-up date for ${founder?.name ?? rec.founderId}`}
+                                  aria-label={`Follow-up date for ${founderName}`}
                                   value={rec.followUpDate ?? ""}
                                   onChange={(e) =>
                                     handleFollowUpChange(rec.id, e.target.value)
@@ -709,10 +727,10 @@ export function OutreachView({
                                 />
                               </div>
 
-                              <div className="space-y-1.5">
+                              <div className="min-w-0 space-y-1.5">
                                 <textarea
                                   rows={2}
-                                  aria-label={`Notes for ${founder?.name ?? rec.founderId}`}
+                                  aria-label={`Notes for ${founderName}`}
                                   value={rec.notes}
                                   onChange={(e) =>
                                     handleNotesChange(rec.id, e.target.value)
@@ -725,7 +743,7 @@ export function OutreachView({
                                   rec.replySummary) && (
                                   <input
                                     type="text"
-                                    aria-label={`Reply summary for ${founder?.name ?? rec.founderId}`}
+                                    aria-label={`Reply summary for ${founderName}`}
                                     value={rec.replySummary ?? ""}
                                     onChange={(e) =>
                                       handleReplySummaryChange(
@@ -741,82 +759,108 @@ export function OutreachView({
                             </div>
                           )}
 
-                          {/* Footer Actions: Preview URL, History, Open Studio */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2 text-xs">
-                            <div className="flex items-center gap-2">
-                              {rec.previewUrl && (
-                                <a
-                                  href={rec.previewUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 font-medium text-success-ink hover:underline"
-                                >
-                                  Preview{" "}
-                                  <ExternalLink
-                                    className="size-3"
-                                    aria-hidden="true"
-                                  />
-                                </a>
-                              )}
-                              <button
-                                type="button"
-                                aria-expanded={historyOpen}
-                                aria-controls={historyPanelId}
-                                onClick={() =>
-                                  setExpandedHistoryId(
-                                    historyOpen ? null : rec.id
-                                  )
-                                }
-                                className="inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-md px-1 text-muted-foreground hover:text-foreground"
-                              >
-                                <History className="size-3.5" aria-hidden="true" />
-                                <span className="tabular-data font-mono">
-                                  {rec.history.length}
-                                </span>
-                                {historyOpen ? (
-                                  <ChevronUp className="size-3.5" aria-hidden="true" />
-                                ) : (
-                                  <ChevronDown className="size-3.5" aria-hidden="true" />
-                                )}
-                              </button>
-                            </div>
-
+                          {/* Footer Meta Row: History toggle + Preview link */}
+                          <div className="flex min-w-0 items-center justify-between gap-1.5 border-t border-border pt-2 text-xs">
                             <button
                               type="button"
+                              aria-expanded={historyOpen}
+                              aria-controls={historyPanelId}
                               onClick={() =>
-                                onOpenStudioForFounder(rec.founderId)
+                                setExpandedHistoryId(
+                                  historyOpen ? null : rec.id
+                                )
                               }
-                              className="pressable cursor-pointer font-semibold text-brand-ink hover:underline"
+                              className={cn(
+                                "pressable inline-flex min-h-[28px] min-w-0 cursor-pointer items-center gap-1 rounded-md px-1 font-medium transition-colors",
+                                historyOpen
+                                  ? "bg-subtle text-foreground"
+                                  : "text-muted-foreground hover:bg-subtle hover:text-foreground"
+                              )}
                             >
-                              Open studio →
+                              <span className="truncate">History</span>
+                              <span className="tabular-data shrink-0 font-mono text-muted-foreground">
+                                ({rec.history.length})
+                              </span>
+                              {historyOpen ? (
+                                <ChevronUp
+                                  className="size-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ChevronDown
+                                  className="size-3.5 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
                             </button>
+
+                            {rec.previewUrl && (
+                              <a
+                                href={rec.previewUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-md px-0.5 font-medium text-success-ink hover:underline"
+                              >
+                                Preview
+                                <ExternalLink
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              </a>
+                            )}
                           </div>
 
                           {/* Timestamped Status History */}
                           {historyOpen && (
                             <div
                               id={historyPanelId}
-                              className="space-y-1.5 rounded-xl border border-border bg-subtle p-2.5 text-xs"
+                              className="min-w-0 overflow-hidden rounded-xl border border-border bg-subtle text-xs"
                             >
-                              {rec.history.map((h, i) => (
-                                <div
-                                  key={`${h.timestamp}-${i}`}
-                                  className="flex items-start justify-between gap-2"
-                                >
-                                  <span className="text-secondary-fg">
-                                    <strong className="font-semibold text-foreground">
-                                      {STATUS_META[h.status].label}:
-                                    </strong>{" "}
-                                    {h.note}
-                                  </span>
-                                  <span className="tabular-data shrink-0 font-mono text-xs text-muted-foreground">
-                                    {formatShortDate(h.timestamp)}
-                                  </span>
-                                </div>
-                              ))}
+                              <ol className="divide-y divide-border">
+                                {rec.history.length === 0 ? (
+                                  <li className="px-2.5 py-2 text-muted-foreground">
+                                    No status updates yet.
+                                  </li>
+                                ) : (
+                                  rec.history.map((h, i) => (
+                                    <li
+                                      key={`${h.timestamp}-${i}`}
+                                      className="min-w-0 px-2.5 py-2"
+                                    >
+                                      <div className="flex min-w-0 items-baseline justify-between gap-2">
+                                        <span className="min-w-0 truncate font-semibold text-foreground">
+                                          {STATUS_META[h.status].label}
+                                        </span>
+                                        <time
+                                          dateTime={h.timestamp}
+                                          className="tabular-data shrink-0 font-mono text-xs text-muted-foreground"
+                                        >
+                                          {formatShortDate(h.timestamp)}
+                                        </time>
+                                      </div>
+                                      {h.note && (
+                                        <p className="mt-0.5 min-w-0 break-words leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+                                          {h.note}
+                                        </p>
+                                      )}
+                                    </li>
+                                  ))
+                                )}
+                              </ol>
                             </div>
                           )}
-                        </TrayCard>
+
+                          {/* Primary Card Action */}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenStudioForFounder(rec.founderId)
+                            }
+                            className="pressable flex min-h-[32px] w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-subtle px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:border-brand/40 hover:bg-brand-soft"
+                          >
+                            <span className="truncate">Open studio →</span>
+                          </button>
+                        </article>
                       );
                     })
                   )}
