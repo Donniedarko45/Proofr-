@@ -851,6 +851,26 @@ function cleanCompanyCandidate(raw: string): string | null {
   return cleaned;
 }
 
+const BULLET_REGEX = /^[-•*]\s+/;
+
+/** PDF text wraps long bullets onto a new line ("…delivery and" / "sub-second latency."). */
+function isWrappedContinuation(line: string): boolean {
+  if (/^[a-z(]/.test(line)) return true;
+  return /[.;,]$/.test(line) && line.split(/\s+/).length <= 4 && !/[—–:|]/.test(line);
+}
+
+/** "AegisStore – Self-Healing Storage | TypeScript, Redis GitHub" -> "AegisStore – Self-Healing Storage" */
+function stripProjectLabels(line: string): string {
+  let out = line;
+  // Trailing link labels left behind by PDF hyperlinks
+  for (let i = 0; i < 3; i++) {
+    out = out.replace(/\s*[|·•]?\s*\b(?:github|live|demo|link|website|code|repo)\s*$/i, "").trim();
+  }
+  // Drop the "| tech, stack" tail when there is a real description before it
+  const [head] = out.split(/\s+\|\s+/);
+  return head.trim().length >= 3 ? head.trim() : out;
+}
+
 function extractProjects(text: string, projectsSection: string): string[] {
   const projects: string[] = [];
 
@@ -860,26 +880,38 @@ function extractProjects(text: string, projectsSection: string): string[] {
       .map((l) => l.trim())
       .filter(Boolean);
 
+    // Bullets and the wrapped lines that continue them belong to the project above
+    const skipProjectBody = (from: number) => {
+      let j = from;
+      while (j < lines.length && (BULLET_REGEX.test(lines[j]) || isWrappedContinuation(lines[j]))) j++;
+      return j;
+    };
+
     let i = 0;
     while (i < lines.length && projects.length < 6) {
       const line = lines[i];
-      const isBullet = /^[-•*]\s+/.test(line);
+      const isBullet = BULLET_REGEX.test(line);
+
+      if (!isBullet && isWrappedContinuation(line)) {
+        i++;
+        continue;
+      }
 
       if (!isBullet) {
         // Likely a project title line, possibly with "Title — desc" or "Title | Tech" followed by bullet description
-        const cleanedTitle = line
-          .replace(/^#+\s*/, "")
-          .replace(/[*_]/g, "")
-          .replace(/https?:\/\/\S+/g, "")
-          .trim();
+        const cleanedTitle = stripProjectLabels(
+          line
+            .replace(/^#+\s*/, "")
+            .replace(/[*_]/g, "")
+            .replace(/https?:\/\/\S+/g, "")
+            .trim()
+        );
 
         // Check if title already includes a description via dash/colon
         const inlineMatch = cleanedTitle.match(/^([^:—–|]{3,55})\s*[:—–]\s*(.{12,180})$/);
         if (inlineMatch) {
           projects.push(`${inlineMatch[1].trim()} — ${inlineMatch[2].trim()}`);
-          i++;
-          // Skip sub-bullets belonging to this project
-          while (i < lines.length && /^[-•*]\s+/.test(lines[i])) i++;
+          i = skipProjectBody(i + 1);
           continue;
         }
 
@@ -891,8 +923,7 @@ function extractProjects(text: string, projectsSection: string): string[] {
           projects.push(
             desc.length > 0 ? `${titleOnly} — ${truncate(desc, 130)}` : titleOnly
           );
-          i += 2;
-          while (i < lines.length && /^[-•*]\s+/.test(lines[i])) i++;
+          i = skipProjectBody(i + 2);
           continue;
         }
 

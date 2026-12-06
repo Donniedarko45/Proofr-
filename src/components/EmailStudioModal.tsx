@@ -49,7 +49,7 @@ import type {
   RankedFounder,
   UserProfile,
 } from "@/lib/types";
-import { cn, countWords, getInitials } from "@/lib/utils";
+import { cn, countWords, getFirstName, getInitials, shortSchoolName } from "@/lib/utils";
 
 interface EmailStudioModalProps {
   ranked: RankedFounder | null;
@@ -143,6 +143,228 @@ function splitFactLabel(fact: string): { label?: string; detail: string } {
   return { detail: fact };
 }
 
+const TONE_HINTS: Record<EmailTone, string> = {
+  builder: "Leads with your stack and their latest move.",
+  alumni: "Opens with what you share — a college or a past company.",
+  "product-hook": "Opens on their most recent launch or milestone.",
+  concise: "Under 85 words, written to be read on a phone.",
+};
+
+// ---------------------------------------------------------------------------
+// Personal-detail highlighting: find the facts woven into the letter
+// ---------------------------------------------------------------------------
+
+type HighlightKind = "shared" | "them" | "you";
+
+interface Highlight {
+  start: number;
+  end: number;
+  kind: HighlightKind;
+  label: string;
+  note: string;
+}
+
+interface Needle {
+  texts: string[];
+  kind: HighlightKind;
+  note: string;
+}
+
+const HIGHLIGHT_ORDER: HighlightKind[] = ["shared", "them", "you"];
+
+// No padding on marks: the mirror layer must wrap exactly like the textarea.
+// Box-shadow gives the tint a little breathing room without moving text.
+const MARK_CLASS: Record<HighlightKind, string> = {
+  shared:
+    "rounded-[3px] bg-brand-soft text-transparent shadow-[0_0_0_2px_var(--brand-soft)]",
+  them: "bg-transparent text-transparent underline decoration-brand decoration-[1.5px] underline-offset-[5px]",
+  you: "rounded-[3px] bg-muted text-transparent shadow-[0_0_0_2px_var(--muted)]",
+};
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function stripEndPunctuation(value: string): string {
+  return value.trim().replace(/[.!?]+$/, "");
+}
+
+function factValue(fact: string): string {
+  return fact.slice(fact.indexOf(":") + 1).trim();
+}
+
+function buildNeedles(ranked: RankedFounder, profile: UserProfile): Needle[] {
+  const { founder, startup, match } = ranked;
+  const first = getFirstName(founder.name) || founder.name;
+  const needles: Needle[] = [];
+
+  for (const fact of match.sharedFacts) {
+    const lower = fact.toLowerCase();
+    if (lower.startsWith("shared alma mater:")) {
+      needles.push({ texts: [factValue(fact)], kind: "shared", note: `You and ${first} both studied here` });
+    } else if (lower.startsWith("both worked at")) {
+      needles.push({
+        texts: [fact.replace(/^both worked at\s+/i, "").trim()],
+        kind: "shared",
+        note: `You and ${first} both worked here`,
+      });
+    } else if (lower.startsWith("shared stack & domain:")) {
+      const items = factValue(fact).split(",").map((i) => i.trim()).filter(Boolean);
+      // Prefer the list exactly as the generator writes it; fall back to single items after edits
+      const texts = [items.slice(0, 3).join(", "), items.slice(0, 2).join(", "), ...items.slice(0, 3)];
+      needles.push({ texts, kind: "shared", note: `In your stack and ${startup.name}'s` });
+    }
+  }
+
+  const hooks: Array<[string | undefined, string]> = [
+    [founder.recentHook, `${first}'s recent work`],
+    [startup.recentNewsHook, `${startup.name} news`],
+  ];
+  for (const [hook, note] of hooks) {
+    if (!hook) continue;
+    const full = stripEndPunctuation(hook);
+    // Fall back to the opening words if the user has edited the rest
+    needles.push({ texts: [full, full.split(/\s+/).slice(0, 5).join(" ")], kind: "them", note });
+  }
+
+  for (const project of profile.projects) {
+    const title = project.split(/\s+[—–-]\s+|\s*\(/)[0]?.trim() ?? "";
+    if (title.length >= 3 && title.split(/\s+/).length <= 5) {
+      needles.push({ texts: [title], kind: "you", note: "Your project" });
+    }
+  }
+  for (const company of profile.pastCompanies.slice(0, 2)) {
+    // The target startup's own name is not a fact about you, even if you interned there
+    if (company.toLowerCase() === startup.name.toLowerCase()) continue;
+    needles.push({ texts: [company], kind: "you", note: "Where you worked" });
+  }
+  const education = shortSchoolName(profile.education[0]);
+  if (education) needles.push({ texts: [education], kind: "you", note: "Where you studied" });
+
+  return needles;
+}
+
+function findHighlights(body: string, needles: Needle[]): Highlight[] {
+  const taken: Highlight[] = [];
+  for (const needle of needles) {
+    for (const text of needle.texts) {
+      if (text.length < 2) continue;
+      const pattern = new RegExp(`(?<![\\w])${escapeRegExp(text)}(?![\\w])`, "gi");
+      // Mark each fact once, at its first free occurrence, so the letter stays calm
+      const hit = [...body.matchAll(pattern)].find((m) => {
+        const start = m.index ?? 0;
+        const end = start + m[0].length;
+        return !taken.some((h) => start < h.end && end > h.start);
+      });
+      if (hit) {
+        const start = hit.index ?? 0;
+        taken.push({ start, end: start + hit[0].length, kind: needle.kind, label: hit[0], note: needle.note });
+        break;
+      }
+    }
+  }
+  taken.sort((a, b) => a.start - b.start);
+
+  // Merge lists of the same kind ("Python, PyTorch and TypeScript") into one mark
+  const merged: Highlight[] = [];
+  for (const h of taken) {
+    const prev = merged[merged.length - 1];
+    if (
+      prev &&
+      prev.kind === h.kind &&
+      /^(?:,\s*|\s+and\s+|,\s*and\s+|\s*\/\s*)$/.test(body.slice(prev.end, h.start))
+    ) {
+      prev.end = h.end;
+      prev.label = body.slice(prev.start, h.end);
+      continue;
+    }
+    merged.push({ ...h });
+  }
+  return merged;
+}
+
+function renderMarkedLetter(body: string, highlights: Highlight[]) {
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  highlights.forEach((h, idx) => {
+    if (h.start > cursor) parts.push(body.slice(cursor, h.start));
+    parts.push(
+      <mark key={`${h.start}-${idx}`} className={MARK_CLASS[h.kind]}>
+        {body.slice(h.start, h.end)}
+      </mark>
+    );
+    cursor = h.end;
+  });
+  // Trailing newline keeps the mirror's last line the same height as the textarea's
+  parts.push(`${body.slice(cursor)}\n`);
+  return parts;
+}
+
+function joinList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+function connectionSentence(sharedFacts: string[], first: string, startupName: string): string {
+  const find = (prefix: string) =>
+    sharedFacts.find((f) => f.toLowerCase().startsWith(prefix));
+  const college = find("shared alma mater:");
+  if (college) return `You and ${first} both studied at ${factValue(college)}.`;
+  const company = find("both worked at");
+  if (company) return `You and ${first} both worked at ${company.replace(/^both worked at\s+/i, "")}.`;
+  const stack = find("shared stack & domain:");
+  if (stack) {
+    const items = factValue(stack).split(",").map((s) => s.trim()).filter(Boolean).slice(0, 3);
+    return `${startupName} builds with ${joinList(items)} — so do you.`;
+  }
+  const interest = find("shared interest:");
+  if (interest) return `You and ${first} care about the same things: ${factValue(interest)}.`;
+  return `No direct overlap yet — this draft leans on ${first}'s recent work.`;
+}
+
+function HighlightSwatch({ kind }: { kind: HighlightKind }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "inline-block w-4 shrink-0",
+        kind === "shared" && "h-3 rounded-[3px] bg-brand-soft ring-1 ring-brand/35",
+        kind === "you" && "h-3 rounded-[3px] bg-muted ring-1 ring-border-strong",
+        kind === "them" && "h-2 border-b-[1.5px] border-brand"
+      )}
+    />
+  );
+}
+
+function PersonBadge({
+  initials,
+  label,
+  variant,
+}: {
+  initials: string;
+  label: string;
+  variant: "you" | "them";
+}) {
+  return (
+    <div className="flex w-14 shrink-0 flex-col items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "flex size-10 items-center justify-center rounded-full text-xs font-semibold tracking-[-0.01em]",
+          variant === "you"
+            ? "bg-primary text-primary-foreground"
+            : "border border-border-strong bg-card text-foreground"
+        )}
+      >
+        {initials}
+      </span>
+      <span className="w-full truncate text-center text-xs text-muted-foreground">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 function formatEngineLabel(generatedBy: EmailDraft["generatedBy"]): string {
   switch (generatedBy) {
     case "local-engine":
@@ -200,11 +422,15 @@ export function EmailStudioModal({
   const [savedNotice, setSavedNotice] = useState(false);
   const [contextOpen, setContextOpen] = useState(false);
   const [mobileDossierOpen, setMobileDossierOpen] = useState(false);
+  const [factsOpen, setFactsOpen] = useState(false);
+  const [isRevealing, setIsRevealing] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const angleInputRef = useRef<HTMLInputElement | null>(null);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const revealFrameRef = useRef<number | null>(null);
+  const revealTargetRef = useRef("");
 
   const dialogRef = useModalDialog({
     open: Boolean(ranked),
@@ -222,6 +448,7 @@ export function EmailStudioModal({
     return () => {
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      if (revealFrameRef.current !== null) cancelAnimationFrame(revealFrameRef.current);
     };
   }, []);
 
@@ -235,6 +462,51 @@ export function EmailStudioModal({
     context: `${baseId}-context`,
     mobileDossier: `${baseId}-dossier`,
   };
+
+  /** Jump straight to the finished letter (user clicked or typed mid-reveal). */
+  const finishReveal = useCallback(() => {
+    if (revealFrameRef.current !== null) {
+      cancelAnimationFrame(revealFrameRef.current);
+      revealFrameRef.current = null;
+      setBody(revealTargetRef.current);
+    }
+    setIsRevealing(false);
+  }, []);
+
+  /** Stream a fresh draft into the letter word by word, quickly (<= ~0.7s). */
+  const revealBody = useCallback((full: string) => {
+    if (revealFrameRef.current !== null) cancelAnimationFrame(revealFrameRef.current);
+    revealFrameRef.current = null;
+    revealTargetRef.current = full;
+
+    const tokens = full.split(/(\s+)/);
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || tokens.length < 6) {
+      setBody(full);
+      setIsRevealing(false);
+      return;
+    }
+
+    const duration = Math.min(720, Math.max(360, tokens.length * 3));
+    const startedAt = performance.now();
+    setIsRevealing(true);
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = 1 - (1 - progress) * (1 - progress);
+      setBody(tokens.slice(0, Math.max(1, Math.ceil(tokens.length * eased))).join(""));
+      if (progress < 1) {
+        revealFrameRef.current = requestAnimationFrame(step);
+      } else {
+        revealFrameRef.current = null;
+        setBody(full);
+        setIsRevealing(false);
+      }
+    };
+    revealFrameRef.current = requestAnimationFrame(step);
+  }, []);
 
   const generateDraft = useCallback(
     async (targetTone: EmailTone, noteOverride?: string) => {
@@ -267,7 +539,7 @@ export function EmailStudioModal({
         setDraftId(data.draft.id);
         setCreatedAt(data.draft.createdAt);
         setSubject(data.draft.subject);
-        setBody(data.draft.body);
+        revealBody(data.draft.body);
         setGroundedFacts(data.draft.groundedFacts);
         setGeneratedBy(data.draft.generatedBy);
         onSaveDraft(data.draft, false);
@@ -277,7 +549,7 @@ export function EmailStudioModal({
         setIsGenerating(false);
       }
     },
-    [ranked, profile, customNote, settings, onSaveDraft]
+    [ranked, profile, customNote, settings, onSaveDraft, revealBody]
   );
 
   // Sync draft state whenever target founder changes
@@ -291,9 +563,13 @@ export function EmailStudioModal({
     setAngleOpen(false);
     setContextOpen(false);
     setMobileDossierOpen(false);
+    setFactsOpen(false);
     setTestRecipient(profile.email || "demo.builder@example.com");
 
     if (existingDraft && existingDraft.founderId === ranked.founder.id) {
+      if (revealFrameRef.current !== null) cancelAnimationFrame(revealFrameRef.current);
+      revealFrameRef.current = null;
+      setIsRevealing(false);
       setTone(existingDraft.tone);
       setSubject(existingDraft.subject);
       setBody(existingDraft.body);
@@ -358,10 +634,27 @@ export function EmailStudioModal({
     );
   }, [subject, body, ranked, tone]);
 
+  const needles = useMemo(
+    () => (ranked ? buildNeedles(ranked, profile) : []),
+    [ranked, profile]
+  );
+  const highlights = useMemo(() => findHighlights(body, needles), [body, needles]);
+  const letterItems = useMemo(() => {
+    const seen = new Set<string>();
+    return highlights
+      .filter((h) => {
+        const key = `${h.kind}:${h.label.toLowerCase()}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => HIGHLIGHT_ORDER.indexOf(a.kind) - HIGHLIGHT_ORDER.indexOf(b.kind));
+  }, [highlights]);
+
   if (!ranked) return null;
 
   const { founder, startup, match } = ranked;
-  const founderFirstName = founder.name.split(/\s+/)[0] || founder.name;
+  const founderFirstName = getFirstName(founder.name) || founder.name;
 
   const buildCurrentDraft = (): EmailDraft => {
     const now = new Date().toISOString();
@@ -502,14 +795,30 @@ export function EmailStudioModal({
 
   const userFacts = groundedFacts.filter((f) => f.source === "user");
   const founderFacts = groundedFacts.filter((f) => f.source === "founder");
-  const sharedChecklist = match.sharedFacts.slice(0, 5).map(formatSharedFact);
+  const sharedChips = match.sharedFacts
+    .filter((f) => !/^(stage fit|role fit|same hub):/i.test(f))
+    .slice(0, 3)
+    .map(formatSharedFact);
+  const connectionLine = connectionSentence(match.sharedFacts, founderFirstName, startup.name);
+  const readSeconds = Math.max(5, Math.round(((liveWordCount / 230) * 60) / 5) * 5);
+  const isBusy = isGenerating || isRevealing;
+  const showSkeleton = isGenerating && !body.trim();
+  const kindLabel: Record<HighlightKind, string> = {
+    shared: "Shared ground",
+    them: `About ${founderFirstName}`,
+    you: "About you",
+  };
 
   const qualityChecks = [
     { key: "hasSharedHook", label: "Shared hook", ok: liveQuality.hasSharedHook },
     { key: "concise", label: "Concise", ok: liveQuality.concise },
     { key: "noBuzzwords", label: "No buzzwords", ok: liveQuality.noBuzzwords },
-    { key: "clearCta", label: "Clear CTA", ok: liveQuality.clearCta },
+    { key: "clearCta", label: "Clear ask", ok: liveQuality.clearCta },
   ] as const;
+
+  // Shared by the textarea and its highlight mirror so both wrap identically
+  const letterTextClass =
+    "px-5 py-6 text-base leading-[1.75] whitespace-pre-wrap [overflow-wrap:break-word] sm:px-8 sm:text-[15px]";
 
   const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const container = dialogRef.current;
@@ -551,24 +860,17 @@ export function EmailStudioModal({
         tabIndex={-1}
         onKeyDown={handleDialogKeyDown}
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in relative z-10 flex h-[100dvh] w-full max-w-[1080px] flex-col overflow-hidden border-border bg-card shadow-[var(--shadow-elevated)] outline-none sm:h-[92dvh] sm:max-h-[860px] sm:rounded-2xl sm:border"
+        className="animate-modal-in relative z-10 flex h-[100dvh] w-full max-w-[1120px] flex-col overflow-hidden border-border bg-card shadow-[var(--shadow-elevated)] outline-none sm:h-[92dvh] sm:max-h-[880px] sm:rounded-2xl sm:border"
       >
-        {/* Slim single-row header */}
+        {/* Header: who this letter is for, plus document actions */}
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-medium text-foreground"
-              aria-hidden="true"
-            >
-              {getInitials(founder.name)}
-            </span>
-
             <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
               <h2
                 id={ids.title}
                 className="truncate text-[15px] font-semibold tracking-[-0.02em] text-foreground"
               >
-                {founder.name}
+                Email to {founder.name}
               </h2>
               <span className="truncate text-xs text-muted-foreground sm:text-[13px]">
                 {founder.role} · {startup.name}
@@ -576,11 +878,7 @@ export function EmailStudioModal({
             </div>
 
             <div className="hidden shrink-0 border-l border-border pl-3 sm:flex">
-              <SignalMeter
-                score={match.score}
-                breakdown={match.breakdown}
-                size="sm"
-              />
+              <SignalMeter score={match.score} breakdown={match.breakdown} size="sm" />
             </div>
           </div>
 
@@ -592,206 +890,257 @@ export function EmailStudioModal({
               aria-label={copied ? "Copied email draft" : "Copy email draft"}
             >
               {copied ? (
-                <Check
-                  className="size-3.5 text-success-ink"
-                  aria-hidden="true"
-                />
+                <Check className="size-3.5 text-success-ink" aria-hidden="true" />
               ) : (
                 <Copy className="size-3.5" aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">
-                {copied ? "Copied" : "Copy"}
-              </span>
+              <span className="hidden sm:inline">{copied ? "Copied" : "Copy"}</span>
             </Button>
 
             <Button variant="secondary" size="sm" onClick={handleSave}>
               {savedNotice ? (
-                <Check
-                  className="size-3.5 text-success-ink"
-                  aria-hidden="true"
-                />
+                <Check className="size-3.5 text-success-ink" aria-hidden="true" />
               ) : (
                 <Save className="size-3.5" aria-hidden="true" />
               )}
               <span>{savedNotice ? "Saved" : "Save draft"}</span>
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              aria-label="Close email studio"
-            >
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close email studio">
               <X className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </header>
 
-        {/* Body: 60/40 split on desktop, single column with collapsible right pane on mobile */}
+        {/* Body: the letter on a tray (left), why it works (right) */}
         <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:overflow-hidden">
-          {/* LEFT PANE: Focused letter composer + sticky send-test footer */}
-          <div className="flex min-w-0 flex-col lg:min-h-0 lg:border-r lg:border-border">
-            <div className="space-y-3.5 px-4 py-4 sm:px-6 sm:py-5 lg:flex-1 lg:overflow-y-auto">
-              {/* Compact tone bar + optional angle + regenerate */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <SegmentedControl
-                  value={tone}
-                  onChange={(nextTone) => {
-                    if (isGenerating) return;
-                    setTone(nextTone);
-                    void generateDraft(nextTone);
-                  }}
-                  ariaLabel="Select email tone"
-                  options={TONE_OPTIONS}
-                  className="max-w-full"
-                />
+          <div className="flex min-w-0 flex-col bg-tray lg:min-h-0 lg:border-r lg:border-border">
+            <div className="flex flex-col gap-5 px-4 py-5 sm:px-8 sm:py-6 lg:flex-1 lg:overflow-y-auto">
+              {/* You <-> founder: what this letter is built on */}
+              <section
+                aria-label={`What you share with ${founderFirstName}`}
+                className="mx-auto w-full max-w-[640px]"
+              >
+                <div className="flex items-start gap-2 sm:gap-3">
+                  <PersonBadge initials={getInitials(profile.name)} label="You" variant="you" />
 
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={angleOpen}
-                    aria-controls={ids.customNote}
-                    onClick={() => {
-                      setAngleOpen((prev) => {
-                        const next = !prev;
-                        if (next) {
-                          requestAnimationFrame(() =>
-                            angleInputRef.current?.focus()
-                          );
-                        }
-                        return next;
-                      });
-                    }}
-                    className={cn(customNote.trim() && "text-foreground")}
-                  >
-                    <Plus
-                      className={cn(
-                        "size-3.5 transition-transform duration-150",
-                        angleOpen && "rotate-45"
-                      )}
+                  <div className="relative flex min-h-10 min-w-0 flex-1 items-center justify-center">
+                    <span
                       aria-hidden="true"
+                      className="animate-draw-line absolute inset-x-0 top-5 h-px bg-border-strong"
                     />
-                    <span>Add angle</span>
-                    {customNote.trim() && !angleOpen && (
-                      <span
-                        className="size-1.5 rounded-full bg-brand"
+                    {sharedChips.length > 0 ? (
+                      <ul className="relative flex flex-wrap justify-center gap-1.5 py-1.5">
+                        {sharedChips.map((chip, idx) => {
+                          const Icon = chip.icon;
+                          return (
+                            <li
+                              key={`${chip.text}-${idx}`}
+                              style={{ animationDelay: `${180 + idx * 70}ms` }}
+                              className="animate-fade-up inline-flex max-w-[13rem] items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-[var(--shadow-card)]"
+                            >
+                              <Icon className="size-3.5 shrink-0 text-brand-ink" aria-hidden="true" />
+                              <span className="truncate">{chip.text}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ) : (
+                      <span className="relative my-1.5 rounded-full border border-dashed border-border-strong bg-card px-2.5 py-1 text-xs text-muted-foreground">
+                        No direct overlap
+                      </span>
+                    )}
+                  </div>
+
+                  <PersonBadge
+                    initials={getInitials(founder.name)}
+                    label={founderFirstName}
+                    variant="them"
+                  />
+                </div>
+                <p className="mt-1 text-balance text-center text-[13px] text-secondary-fg">
+                  {connectionLine}
+                </p>
+              </section>
+
+              {/* Tone */}
+              <div className="mx-auto flex w-full max-w-[640px] flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <SegmentedControl
+                    value={tone}
+                    onChange={(nextTone) => {
+                      if (isGenerating) return;
+                      setTone(nextTone);
+                      void generateDraft(nextTone);
+                    }}
+                    ariaLabel="Select email tone"
+                    options={TONE_OPTIONS}
+                    className="max-w-full bg-card/60"
+                  />
+
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={angleOpen}
+                      aria-controls={ids.customNote}
+                      onClick={() => {
+                        setAngleOpen((prev) => {
+                          const next = !prev;
+                          if (next) requestAnimationFrame(() => angleInputRef.current?.focus());
+                          return next;
+                        });
+                      }}
+                      className={cn(customNote.trim() && "text-foreground")}
+                    >
+                      <Plus
+                        className={cn("size-3.5 transition-transform duration-150", angleOpen && "rotate-45")}
                         aria-hidden="true"
                       />
-                    )}
-                  </Button>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => void generateDraft(tone)}
-                    disabled={isGenerating}
-                    aria-label="Regenerate draft"
-                    title="Regenerate draft"
-                  >
-                    <RefreshCw
-                      className={cn(
-                        "size-3.5",
-                        isGenerating && "animate-spin"
+                      <span>Add angle</span>
+                      {customNote.trim() && !angleOpen && (
+                        <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
                       )}
-                      aria-hidden="true"
-                    />
-                  </Button>
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => void generateDraft(tone)}
+                      disabled={isGenerating}
+                      aria-label="Rewrite draft"
+                      title="Rewrite draft"
+                    >
+                      <RefreshCw
+                        className={cn("size-3.5", isGenerating && "animate-spin")}
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </div>
                 </div>
+
+                <p className="px-1 text-xs text-muted-foreground" aria-live="polite">
+                  {TONE_HINTS[tone]}
+                </p>
+
+                {angleOpen && (
+                  <div className="animate-fade-up flex items-center gap-2">
+                    <label htmlFor={ids.customNote} className="sr-only">
+                      Optional custom angle
+                    </label>
+                    <input
+                      ref={angleInputRef}
+                      id={ids.customNote}
+                      type="text"
+                      value={customNote}
+                      onChange={(e) => setCustomNote(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void generateDraft(tone);
+                        }
+                      }}
+                      placeholder="Add a line in your own words (e.g. Happy to share a 2-min Loom)…"
+                      className="reach-input h-10 min-w-0 flex-1 rounded-lg px-3 text-base sm:h-9 sm:text-[13px]"
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void generateDraft(tone)}
+                      disabled={isGenerating}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                )}
+
+                {generateError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-ink"
+                  >
+                    <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                    <span>{generateError}</span>
+                  </div>
+                )}
               </div>
 
-              {/* Collapsible inline custom angle input */}
-              {angleOpen && (
-                <div className="flex items-center gap-2">
-                  <label htmlFor={ids.customNote} className="sr-only">
-                    Optional custom angle
-                  </label>
-                  <input
-                    ref={angleInputRef}
-                    id={ids.customNote}
-                    type="text"
-                    value={customNote}
-                    onChange={(e) => setCustomNote(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void generateDraft(tone);
-                      }
-                    }}
-                    placeholder="Add a 1-line angle (e.g. Happy to share a 2-min Loom)…"
-                    className="reach-input h-10 min-w-0 flex-1 rounded-lg px-3 text-base sm:h-9 sm:text-[13px]"
-                  />
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void generateDraft(tone)}
-                    disabled={isGenerating}
-                  >
-                    Apply
-                  </Button>
+              {/* The letter */}
+              <article
+                aria-label={`Email to ${founder.name}`}
+                className="mx-auto flex w-full max-w-[640px] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-card)] transition-colors focus-within:border-border-strong lg:flex-[1_0_auto]"
+              >
+                <div className="space-y-2.5 border-b border-border px-5 pb-3.5 pt-4 sm:px-8">
+                  <div className="flex items-center gap-3 text-[13px]">
+                    <span className="w-14 shrink-0 text-muted-foreground">To</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="font-medium text-foreground">{founder.name}</span>{" "}
+                      <span className="font-mono text-xs text-muted-foreground">
+                        &lt;{founder.inferredEmail}&gt;
+                      </span>
+                    </span>
+                    {sendSuccess ? (
+                      <span className="animate-stamp-in inline-flex shrink-0 items-center gap-1 rounded-full border border-success/30 bg-success-soft px-2 py-0.5 text-xs font-medium text-success-ink">
+                        <Check className="size-3" aria-hidden="true" />
+                        Test sent
+                      </span>
+                    ) : (
+                      <span className="hidden shrink-0 items-center gap-1 text-xs text-muted-foreground sm:inline-flex">
+                        <ShieldCheck className="size-3.5" aria-hidden="true" />
+                        Test mode
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <label htmlFor={ids.subject} className="w-14 shrink-0 text-[13px] text-muted-foreground">
+                      Subject
+                    </label>
+                    <input
+                      id={ids.subject}
+                      type="text"
+                      value={subject}
+                      onChange={(e) => setSubject(e.target.value)}
+                      disabled={isGenerating}
+                      placeholder="Short, concrete subject line"
+                      className="min-w-0 flex-1 bg-transparent text-base font-semibold tracking-[-0.01em] text-foreground placeholder:font-normal placeholder:text-muted-foreground focus:outline-none sm:text-[15px]"
+                    />
+                  </div>
                 </div>
-              )}
 
-              {generateError && (
+                {/* Letter body: transparent textarea over a mirror that paints the highlights */}
                 <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-ink"
+                  className="relative cursor-text lg:flex-1"
+                  onClick={(e) => {
+                    if (e.target === e.currentTarget) textareaRef.current?.focus();
+                  }}
                 >
-                  <ShieldAlert
-                    className="mt-0.5 size-4 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>{generateError}</span>
-                </div>
-              )}
-
-              {/* Email composer card */}
-              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[var(--shadow-card)] transition-colors focus-within:border-border-strong">
-                {/* To hairline row */}
-                <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-[13px]">
-                  <span className="w-14 shrink-0 text-muted-foreground">
-                    To
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-[13px] text-foreground">
-                    {founder.inferredEmail}
-                  </span>
-                  <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-                    Test-mode safe
-                  </span>
-                </div>
-
-                {/* Subject hairline row */}
-                <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-[13px]">
-                  <label
-                    htmlFor={ids.subject}
-                    className="w-14 shrink-0 text-muted-foreground"
-                  >
-                    Subject
-                  </label>
-                  <input
-                    id={ids.subject}
-                    type="text"
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    disabled={isGenerating}
-                    placeholder="Concise, concrete subject line"
-                    className="min-w-0 flex-1 bg-transparent text-base font-medium text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[14px]"
-                  />
-                </div>
-
-                {/* Auto-growing letter body */}
-                <div className="relative">
-                  {isGenerating && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/75 backdrop-blur-[1px]">
-                      <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-[var(--shadow-card)]">
-                        <Loader2
-                          className="size-3.5 animate-spin text-muted-foreground"
-                          aria-hidden="true"
-                        />
-                        <span>Composing draft…</span>
-                      </div>
+                  {showSkeleton && (
+                    <div aria-hidden="true" className="absolute inset-0 space-y-3 px-5 py-7 sm:px-8">
+                      {[92, 100, 84, 0, 96, 70].map((w, i) =>
+                        w === 0 ? (
+                          <div key={i} className="h-3" />
+                        ) : (
+                          <div
+                            key={i}
+                            className="h-3 animate-pulse rounded bg-muted"
+                            style={{ width: `${w}%` }}
+                          />
+                        )
+                      )}
                     </div>
                   )}
+
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      letterTextClass,
+                      "pointer-events-none absolute inset-0 select-none text-transparent transition-opacity duration-300",
+                      isBusy ? "opacity-0" : "opacity-100"
+                    )}
+                  >
+                    {renderMarkedLetter(body, highlights)}
+                  </div>
+
                   <label htmlFor={ids.body} className="sr-only">
                     Email body
                   </label>
@@ -799,177 +1148,167 @@ export function EmailStudioModal({
                     ref={textareaRef}
                     id={ids.body}
                     value={body}
+                    readOnly={isRevealing}
                     onChange={(e) => setBody(e.target.value)}
-                    placeholder="Write your founder note…"
-                    className="block min-h-[260px] w-full resize-none overflow-hidden bg-transparent px-4 py-4 text-base leading-[1.7] text-foreground placeholder:text-muted-foreground focus:outline-none sm:text-[15px]"
+                    onPointerDown={() => {
+                      if (isRevealing) finishReveal();
+                    }}
+                    onKeyDown={() => {
+                      if (isRevealing) finishReveal();
+                    }}
+                    placeholder={showSkeleton ? "" : `Write to ${founderFirstName}…`}
+                    className={cn(
+                      letterTextClass,
+                      "relative block min-h-[280px] w-full resize-none overflow-hidden bg-transparent text-foreground caret-brand transition-opacity duration-200 placeholder:text-muted-foreground focus:outline-none",
+                      isGenerating && !isRevealing && body.trim() && "opacity-45"
+                    )}
                   />
                 </div>
-              </div>
 
-              {/* Quiet single-line status bar */}
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1 text-xs">
-                <span className="tabular-data font-mono text-muted-foreground">
-                  {liveWordCount} words
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-5 py-2.5 text-xs sm:px-8">
+                  <ul aria-label="Highlight key" className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-muted-foreground">
+                    {HIGHLIGHT_ORDER.map((kind) => (
+                      <li key={kind} className="inline-flex items-center gap-1.5">
+                        <HighlightSwatch kind={kind} />
+                        <span>{kindLabel[kind]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <span className="tabular-data font-mono text-muted-foreground">
+                    {liveWordCount} words · ~{readSeconds}s read
+                  </span>
+                </div>
+              </article>
 
-                <ul
-                  aria-label="Draft quality checks"
-                  className="flex flex-wrap items-center gap-x-3.5 gap-y-1"
-                >
-                  {qualityChecks.map((chk) => (
-                    <li
-                      key={chk.key}
-                      className={cn(
-                        "inline-flex items-center gap-1",
-                        chk.ok ? "text-secondary-fg" : "text-muted-foreground"
-                      )}
-                    >
-                      {chk.ok ? (
-                        <Check
-                          className="size-3.5 shrink-0 text-success-ink"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Circle
-                          className="size-3 shrink-0 text-muted-foreground/60"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span>{chk.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              {/* Quality checks */}
+              <ul
+                aria-label="Draft quality checks"
+                className="mx-auto flex w-full max-w-[640px] flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs"
+              >
+                {qualityChecks.map((chk) => (
+                  <li
+                    key={chk.key}
+                    className={cn(
+                      "inline-flex items-center gap-1",
+                      chk.ok ? "text-secondary-fg" : "text-muted-foreground"
+                    )}
+                  >
+                    {chk.ok ? (
+                      <Check className="size-3.5 shrink-0 text-success-ink" aria-hidden="true" />
+                    ) : (
+                      <Circle className="size-3 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+                    )}
+                    <span>{chk.label}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            {/* Sticky Send-Test Footer */}
-            <div className="shrink-0 border-t border-border bg-subtle/75 px-4 py-3.5 sm:px-6">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor={ids.testRecipient}
-                  className="text-xs font-medium text-secondary-fg"
-                >
-                  Send test to your inbox
-                </label>
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  {formatEngineLabel(generatedBy)}
-                </span>
-              </div>
-
-              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-                <input
-                  id={ids.testRecipient}
-                  type="email"
-                  autoComplete="email"
-                  value={testRecipient}
-                  onChange={(e) => setTestRecipient(e.target.value)}
-                  placeholder="you@domain.com"
-                  className="reach-input h-10 min-w-0 flex-1 rounded-lg bg-card px-3 font-mono text-base sm:h-9 sm:text-[13px]"
-                />
-                <Button
-                  variant="primary"
-                  size="md"
-                  className="w-full sm:w-auto"
-                  onClick={() => void handleSendTest()}
-                  disabled={isSending || isGenerating}
-                >
-                  {isSending ? (
-                    <>
-                      <Loader2
-                        className="size-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>Sending…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="size-3.5" aria-hidden="true" />
-                      <span>Send test to myself</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ShieldCheck
-                  className="size-3.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>
-                  Goes only to your inbox — never to the founder
-                  {settings.smtp.enabled
-                    ? ` (SMTP · ${startup.domain} blocked)`
-                    : ` (${startup.domain} blocked)`}
-                  .
-                </span>
-              </p>
-
-              {recipientMatchesStartupDomain && (
-                <div
-                  role="alert"
-                  className="mt-2.5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-ink"
-                >
-                  <ShieldAlert
-                    className="mt-0.5 size-3.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    <strong className="font-semibold">{startup.domain}</strong>{" "}
-                    is blocked in test mode. Enter your own email address.
+            {/* Send a test to yourself */}
+            <div className="shrink-0 border-t border-border bg-card px-4 py-3.5 sm:px-8">
+              <div className="mx-auto w-full max-w-[640px]">
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor={ids.testRecipient} className="text-xs font-medium text-secondary-fg">
+                    Send a test to your own inbox
+                  </label>
+                  <span className="hidden text-xs text-muted-foreground sm:inline">
+                    {formatEngineLabel(generatedBy)}
                   </span>
                 </div>
-              )}
 
-              {sendError && (
-                <div
-                  role="alert"
-                  className="mt-2.5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-ink"
-                >
-                  <ShieldAlert
-                    className="mt-0.5 size-3.5 shrink-0"
-                    aria-hidden="true"
+                <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    id={ids.testRecipient}
+                    type="email"
+                    autoComplete="email"
+                    value={testRecipient}
+                    onChange={(e) => setTestRecipient(e.target.value)}
+                    placeholder="you@domain.com"
+                    className="reach-input h-10 min-w-0 flex-1 rounded-lg bg-card px-3 font-mono text-base sm:h-9 sm:text-[13px]"
                   />
-                  <span>{sendError}</span>
+                  <Button
+                    variant="primary"
+                    size="md"
+                    className="w-full sm:w-auto"
+                    onClick={() => void handleSendTest()}
+                    disabled={isSending || isBusy}
+                  >
+                    {isSending ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                        <span>Sending…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="size-3.5" aria-hidden="true" />
+                        <span>Send test to myself</span>
+                      </>
+                    )}
+                  </Button>
                 </div>
-              )}
 
-              {sendSuccess && (
-                <div
-                  role="status"
-                  className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-success/25 bg-success-soft px-3 py-2 text-xs text-success-ink"
-                >
-                  <span className="inline-flex min-w-0 items-center gap-1.5">
-                    <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">
-                      Sent via{" "}
-                      {sendSuccess.mode === "ethereal"
-                        ? "Ethereal preview"
-                        : "SMTP"}{" "}
-                      to{" "}
-                      <span className="font-mono font-medium">
-                        {sendSuccess.sentTo}
+                <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Goes only to you — never to {founderFirstName}
+                    {settings.smtp.enabled ? ` (SMTP · ${startup.domain} blocked)` : ` (${startup.domain} blocked)`}.
+                  </span>
+                </p>
+
+                {recipientMatchesStartupDomain && (
+                  <div
+                    role="alert"
+                    className="mt-2.5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-ink"
+                  >
+                    <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      <strong className="font-semibold">{startup.domain}</strong> is blocked in test mode.
+                      Enter your own email address.
+                    </span>
+                  </div>
+                )}
+
+                {sendError && (
+                  <div
+                    role="alert"
+                    className="mt-2.5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-ink"
+                  >
+                    <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    <span>{sendError}</span>
+                  </div>
+                )}
+
+                {sendSuccess && (
+                  <div
+                    role="status"
+                    className="animate-fade-up mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-success/25 bg-success-soft px-3 py-2 text-xs text-success-ink"
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-1.5">
+                      <Check className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        Sent via {sendSuccess.mode === "ethereal" ? "Ethereal preview" : "SMTP"} to{" "}
+                        <span className="font-mono font-medium">{sendSuccess.sentTo}</span>
                       </span>
                     </span>
-                  </span>
-                  {sendSuccess.previewUrl && (
-                    <a
-                      href={sendSuccess.previewUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-foreground"
-                    >
-                      <span>Open preview</span>
-                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                    </a>
-                  )}
-                </div>
-              )}
+                    {sendSuccess.previewUrl && (
+                      <a
+                        href={sendSuccess.previewUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline decoration-border-strong underline-offset-2 hover:decoration-foreground"
+                      >
+                        <span>Open preview</span>
+                        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* RIGHT PANE: Quiet "Why this email is true" rail (collapsed under letter on mobile) */}
-          <aside className="min-w-0 border-t border-border bg-subtle/55 lg:overflow-y-auto lg:border-t-0">
-            {/* Mobile collapse toggle */}
+          {/* RIGHT: why this email works (collapsed under the letter on mobile) */}
+          <aside className="min-w-0 border-t border-border bg-card lg:overflow-y-auto lg:border-t-0">
             <button
               type="button"
               aria-expanded={mobileDossierOpen}
@@ -977,101 +1316,102 @@ export function EmailStudioModal({
               onClick={() => setMobileDossierOpen((prev) => !prev)}
               className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left lg:hidden"
             >
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
-                  Why this email is true
-                </span>
-                <span className="tabular-data font-mono text-xs text-muted-foreground">
-                  {match.score}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-                <span>
-                  {sharedChecklist.length} shared · {groundedFacts.length} facts
-                </span>
+              <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
+                Why this email works
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+                {letterItems.length} personal details
                 <ChevronDown
-                  className={cn(
-                    "size-4 transition-transform duration-150",
-                    mobileDossierOpen && "rotate-180"
-                  )}
+                  className={cn("size-4 transition-transform duration-150", mobileDossierOpen && "rotate-180")}
                   aria-hidden="true"
                 />
-              </div>
+              </span>
             </button>
 
             <div
               id={ids.mobileDossier}
               className={cn(
-                "space-y-6 border-t border-border px-4 py-5 sm:px-6 lg:block lg:border-t-0",
+                "space-y-6 border-t border-border px-4 py-5 sm:px-6 lg:block lg:border-t-0 lg:py-6",
                 mobileDossierOpen ? "block" : "hidden"
               )}
             >
-              {/* (a) Shared ground checklist */}
-              <section aria-label="Shared ground">
-                <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
-                  Shared ground
-                </h3>
-                {sharedChecklist.length > 0 ? (
-                  <ul className="mt-3 space-y-2.5">
-                    {sharedChecklist.map((item, idx) => {
-                      const Icon = item.icon;
-                      return (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2.5 text-[13px] leading-snug text-foreground"
-                        >
-                          <Icon
-                            className="mt-0.5 size-3.5 shrink-0 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                          <span className="min-w-0 break-words">
-                            {item.text}
-                          </span>
-                        </li>
-                      );
-                    })}
+              {/* What's personal in this letter, and where it came from */}
+              <section aria-labelledby={`${ids.context}-why`}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3
+                    id={`${ids.context}-why`}
+                    className="text-[13px] font-semibold tracking-[-0.01em] text-foreground"
+                  >
+                    Why this email works
+                  </h3>
+                  <span className="tabular-data font-mono text-xs text-muted-foreground">
+                    {letterItems.length}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Every highlighted line in the letter traces back to a real fact.
+                </p>
+
+                {letterItems.length > 0 ? (
+                  <ul className={cn("mt-4 space-y-3.5 transition-opacity duration-300", isBusy && "opacity-40")}>
+                    {letterItems.map((item) => (
+                      <li key={`${item.kind}-${item.label}`} className="flex items-start gap-3">
+                        <span className="mt-1.5 flex">
+                          <HighlightSwatch kind={item.kind} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 text-[13px] leading-snug text-foreground">
+                            {item.label.charAt(0).toUpperCase() + item.label.slice(1)}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">{item.note}</p>
+                        </div>
+                      </li>
+                    ))}
                   </ul>
                 ) : (
-                  <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
-                    No direct overlap — grounded in founder and startup context.
+                  <p className="mt-4 rounded-lg border border-dashed border-border-strong px-3 py-3 text-[13px] leading-relaxed text-muted-foreground">
+                    {isBusy
+                      ? "Writing…"
+                      : `Nothing personal in the letter yet. Mention something you share with ${founderFirstName}, or their recent work.`}
                   </p>
                 )}
               </section>
 
-              {/* (b) Facts cited in this draft */}
-              <section
-                aria-label="Facts cited in this draft"
-                className="border-t border-border pt-5"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
-                    Facts cited in this draft
-                  </h3>
-                  <span className="tabular-data font-mono text-xs text-muted-foreground">
-                    {groundedFacts.length}
+              {/* Source facts the engine was given */}
+              <section aria-label="Source facts" className="border-t border-border pt-4">
+                <button
+                  type="button"
+                  aria-expanded={factsOpen}
+                  aria-controls={`${ids.context}-facts`}
+                  onClick={() => setFactsOpen((prev) => !prev)}
+                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle"
+                >
+                  <span>
+                    Source facts{" "}
+                    <span className="tabular-data font-mono text-xs font-normal text-muted-foreground">
+                      {groundedFacts.length}
+                    </span>
                   </span>
-                </div>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
+                      factsOpen && "rotate-180"
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
 
-                {groundedFacts.length > 0 ? (
-                  <div className="mt-3.5 space-y-4">
+                {factsOpen && (
+                  <div id={`${ids.context}-facts`} className="mt-3 space-y-4">
                     {userFacts.length > 0 && (
                       <div>
-                        <h4 className="text-xs font-medium text-muted-foreground">
-                          From you
-                        </h4>
+                        <h4 className="text-xs font-medium text-muted-foreground">From you</h4>
                         <ul className="mt-1.5 space-y-1">
                           {userFacts.map((item, idx) => {
                             const { label, detail } = splitFactLabel(item.fact);
                             return (
-                              <li
-                                key={`u-${idx}`}
-                                className="-mx-2 rounded-md px-2 py-1 text-[13px] leading-relaxed text-secondary-fg transition-colors hover:bg-card hover:text-foreground"
-                              >
-                                {label && (
-                                  <span className="font-medium text-foreground">
-                                    {label}:{" "}
-                                  </span>
-                                )}
+                              <li key={`u-${idx}`} className="text-[13px] leading-relaxed text-secondary-fg">
+                                {label && <span className="font-medium text-foreground">{label}: </span>}
                                 <span className="break-words">{detail}</span>
                               </li>
                             );
@@ -1079,7 +1419,6 @@ export function EmailStudioModal({
                         </ul>
                       </div>
                     )}
-
                     {founderFacts.length > 0 && (
                       <div>
                         <h4 className="text-xs font-medium text-muted-foreground">
@@ -1089,15 +1428,8 @@ export function EmailStudioModal({
                           {founderFacts.map((item, idx) => {
                             const { label, detail } = splitFactLabel(item.fact);
                             return (
-                              <li
-                                key={`f-${idx}`}
-                                className="-mx-2 rounded-md px-2 py-1 text-[13px] leading-relaxed text-secondary-fg transition-colors hover:bg-card hover:text-foreground"
-                              >
-                                {label && (
-                                  <span className="font-medium text-foreground">
-                                    {label}:{" "}
-                                  </span>
-                                )}
+                              <li key={`f-${idx}`} className="text-[13px] leading-relaxed text-secondary-fg">
+                                {label && <span className="font-medium text-foreground">{label}: </span>}
                                 <span className="break-words">{detail}</span>
                               </li>
                             );
@@ -1105,27 +1437,25 @@ export function EmailStudioModal({
                         </ul>
                       </div>
                     )}
+                    {groundedFacts.length === 0 && (
+                      <p className="text-[13px] text-muted-foreground">
+                        Facts appear here once a draft is written.
+                      </p>
+                    )}
                   </div>
-                ) : (
-                  <p className="mt-2.5 text-[13px] text-muted-foreground">
-                    Cited facts appear here once a draft is generated.
-                  </p>
                 )}
               </section>
 
-              {/* (c) Collapsible Founder & startup context (collapsed by default) */}
-              <section
-                aria-label="Founder and startup context"
-                className="border-t border-border pt-4"
-              >
+              {/* Founder & startup context */}
+              <section aria-label="Founder and startup context" className="border-t border-border pt-4">
                 <button
                   type="button"
                   aria-expanded={contextOpen}
                   aria-controls={ids.context}
                   onClick={() => setContextOpen((prev) => !prev)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-card"
+                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle"
                 >
-                  <span>Founder &amp; startup context</span>
+                  <span>About {founderFirstName} &amp; {startup.name}</span>
                   <ChevronDown
                     className={cn(
                       "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
@@ -1136,67 +1466,34 @@ export function EmailStudioModal({
                 </button>
 
                 {contextOpen && (
-                  <div
-                    id={ids.context}
-                    className="mt-3 space-y-4 text-[13px] leading-relaxed text-secondary-fg"
-                  >
+                  <div id={ids.context} className="mt-3 space-y-4 text-[13px] leading-relaxed text-secondary-fg">
                     <p>{founder.bioSummary}</p>
-
                     <dl className="space-y-2.5 border-t border-border pt-3 text-xs">
                       {founder.education.length > 0 && (
                         <div>
-                          <dt className="font-medium text-muted-foreground">
-                            Education
-                          </dt>
-                          <dd className="mt-0.5 text-[13px] text-foreground">
-                            {founder.education.join(" · ")}
-                          </dd>
+                          <dt className="font-medium text-muted-foreground">Education</dt>
+                          <dd className="mt-0.5 text-[13px] text-foreground">{founder.education.join(" · ")}</dd>
                         </div>
                       )}
-
                       {founder.pastCompanies.length > 0 && (
                         <div>
-                          <dt className="font-medium text-muted-foreground">
-                            Past companies
-                          </dt>
-                          <dd className="mt-0.5 text-[13px] text-foreground">
-                            {founder.pastCompanies.join(", ")}
-                          </dd>
+                          <dt className="font-medium text-muted-foreground">Past companies</dt>
+                          <dd className="mt-0.5 text-[13px] text-foreground">{founder.pastCompanies.join(", ")}</dd>
                         </div>
                       )}
-
                       <div>
-                        <dt className="font-medium text-muted-foreground">
-                          {startup.name}
-                        </dt>
+                        <dt className="font-medium text-muted-foreground">{startup.name}</dt>
                         <dd className="mt-0.5 space-y-1 text-[13px] text-foreground">
                           <p>{startup.tagline}</p>
                           <p className="text-xs text-secondary-fg">
-                            {startup.stage} · {startup.teamSize} ·{" "}
-                            {startup.fundingSummary}
+                            {startup.stage} · {startup.teamSize} · {startup.fundingSummary}
                           </p>
                         </dd>
                       </div>
-
-                      {founder.recentHook && (
-                        <div>
-                          <dt className="font-medium text-muted-foreground">
-                            Founder hook
-                          </dt>
-                          <dd className="mt-0.5 text-[13px] text-foreground">
-                            {founder.recentHook}
-                          </dd>
-                        </div>
-                      )}
-
                       {startup.recentNewsHook && (
                         <div>
-                          <dt className="font-medium text-muted-foreground">
-                            News hook
-                          </dt>
-                          <dd className="mt-0.5 text-[13px] text-foreground">
-                            {startup.recentNewsHook}
-                          </dd>
+                          <dt className="font-medium text-muted-foreground">Latest news</dt>
+                          <dd className="mt-0.5 text-[13px] text-foreground">{startup.recentNewsHook}</dd>
                         </div>
                       )}
                     </dl>

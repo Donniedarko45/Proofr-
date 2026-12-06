@@ -133,6 +133,7 @@ A subtle but critical judgment call in `scoreEducation`: if a candidate went to 
 I treated this project like a high-velocity founding-engineer sprint, combining AI coding agents for parallel execution with disciplined human architectural judgment and automated verification:
 
 - **AI Agentic Development (Antigravity + Gemini Models):** Used for parallel research (inspecting `mpped.com`'s live design tokens and 4-screen flow, benchmarking 2025/2026 email verification vendor pricing), structured dataset curation and schema checks, modular TypeScript engine implementation, React UI component authoring, unit test generation, and technical documentation. Every factual claim, DNS benchmark, scoring weight, and test assertion was verified directly against live execution outputs.
+- **Claude Code (Claude Opus) — final QA pass:** Used at the end for an end-to-end audit against the brief. It generated every founder × persona × tone draft (744 drafts), which surfaced grammar breaks in the deterministic templates (e.g. *"since you spearheading…"*, *"Hi Dr.,"*, *"a IIT"*). I fixed the templates, added a regression test, and polished the draft studio UI.
 - **Core Open-Source Libraries:**
   - `next` (`16.5`), `react` (`19.3`), `typescript` (`5.8`), `tailwindcss` (`4.3`) — full-stack framework and styling
   - `zod` (`4.3`) — runtime schema validation across API boundaries, dataset loading, CV parsing, and `localStorage` hydration
@@ -140,7 +141,7 @@ I treated this project like a high-velocity founding-engineer sprint, combining 
   - `nodemailer` (`10.6`) + **Ethereal Email** — zero-config real SMTP test delivery with live browser preview URLs
   - Node.js built-in `node:dns/promises` — zero-dependency live MX, SPF, and DMARC DNS verification
   - `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority` — UI icons and styling utilities
-  - `vitest` (`4.0`) — fast automated unit testing (**63 unit tests across 7 test suites**)
+  - `vitest` (`4.0`) — fast automated unit testing (**66 unit tests across 7 test suites**)
 - **Free Developer & Hosting Tooling:** Git/GitHub, Vercel Hobby tier (zero-config deployment), optional local Ollama for private local LLM inference.
 
 ---
@@ -153,14 +154,14 @@ Every choice optimizes for **zero-cost portability**, **strict type/runtime safe
 | Layer | Technology | Why Chosen |
 | :--- | :--- | :--- |
 | **Framework** | Next.js 16 App Router + React 19 + TypeScript 5.8 | Unified SSR + Node.js API routes in one repo; instant 1-click Vercel deploy |
-| **Styling & Typography** | Tailwind CSS v4 + `Inter`, `EB Garamond`, `JetBrains Mono` | Clean Mapped-inspired editorial light/dark tokens (`#f3f5f8` canvas, `#0032ff` cobalt accent, 1px hairlines, tabular numbers) |
+| **Styling & Typography** | Tailwind CSS v4 + `Geist` / `Geist Mono` + `class-variance-authority` primitives | Warm-neutral OKLCH light/dark design tokens, reusable `cva` UI primitives (`src/components/ui/`), 1px hairlines, tabular numbers |
 | **Validation** | Zod v4 | Single source of truth for domain contracts (`src/lib/types.ts`) across client, API, and static JSON |
 | **PDF & CV Parsing** | `unpdf` + section-aware heuristic taxonomy (`src/lib/cv-parser.ts`) | Works in Node & serverless with zero Python sidecar or paid OCR API; parses 100+ skills, 60+ colleges, 90+ companies |
 | **Matching & Email Engines** | Pure TypeScript (`matcher.ts`, `email-generator.ts`, `email-quality.ts`) | Deterministic, <10ms execution, 100% unit-testable, zero API dependency |
 | **Email Verification** | Node `node:dns/promises` (`email-verifier.ts` + `scripts/verify-emails.ts`) | Zero external dependencies, read-only MX/SPF/DMARC in ~284ms median |
 | **Safe Mailer** | `nodemailer` + Ethereal Email (`mailer.ts`) | Real MIME delivery with instant preview URL and unbypassable recipient domain guardrail |
 | **Persistence** | Browser `localStorage` + JSON/CSV export (`storage.ts`) | Zero database setup for instant evaluator testing; cleanly replaceable with Postgres later |
-| **Automated QA** | Vitest (`63` tests across 7 suites) + `tsc --noEmit` | Verifies CV parsing, matching determinism, anti-buzzword checks, DNS logic, and safety blocks |
+| **Automated QA** | Vitest (`66` tests across 7 suites) + `tsc --noEmit` | Verifies CV parsing, matching determinism, anti-buzzword checks, DNS logic, and safety blocks |
 
 ### System Architecture
 
