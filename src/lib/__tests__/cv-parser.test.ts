@@ -156,6 +156,27 @@ describe("extractProfileFromText", () => {
     expect(profile.extractedFacts.length).toBeGreaterThanOrEqual(4);
   });
 
+  it("keeps wrapped bullet lines out of project titles and strips tech/link labels", () => {
+    const resume = [
+      "Kartik Test",
+      "PROJECTS",
+      "StreamLedger – Real-time event ledger for payments | Go, Kafka GitHub",
+      "- Processes 50k events/sec with exactly-once delivery and",
+      "sub-second latency.",
+      "AegisStore – Self-Healing Distributed Object Storage | TypeScript, Fastify, PostgreSQL, Redis, React, Docker GitHub",
+      "- Erasure-coded storage that repairs failed nodes automatically",
+      "SKILLS",
+      "TypeScript, React, Kubernetes",
+    ].join("\n");
+
+    const profile = extractProfileFromText(resume);
+
+    expect(profile.projects).toContain("AegisStore — Self-Healing Distributed Object Storage");
+    expect(profile.projects).toContain("StreamLedger — Real-time event ledger for payments");
+    expect(profile.projects.some((p) => /^sub-second/i.test(p))).toBe(false);
+    expect(profile.projects.some((p) => /GitHub$/.test(p))).toBe(false);
+  });
+
   it("avoids false positives on Go and Java in ordinary English prose", () => {
     const profile = extractProfileFromText(`
       Ananya Joshi
