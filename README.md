@@ -1,99 +1,108 @@
-# Reach — Indian Startup Founder Outreach
+# Reach
 
-> A Mapped-inspired cold-emailing and founder-matching workspace for ambitious engineers targeting India's top startups — **zero paid API keys required**.
+**Local-first founder discovery, deterministic matching, DNS verification, and grounded cold-email workspace for the Indian startup ecosystem.**
 
-Built for the **Proofr Founding Full-Stack Tech. Internship** assignment, **Reach** translates the transparent, connection-first UX of [Mapped](https://mpped.com) into high-signal, proof-of-work cold outreach tailored for Indian startup founders across Pre-seed, Seed, Series A/B, Growth, and Bootstrapped teams.
-
----
-
-## Live Feature Highlights
-
-- **Background Onboarding (`BackgroundView`):** Focused single-column onboarding — drag-and-drop PDF, TXT, or Markdown CV upload (`unpdf`, ≤5 MB) or raw-text Paste plus 3 quick context questions, **3 compact 1-click Indian builder personas** (*Aarav Sharma — IIT Delhi / Consumer AI & Full-Stack*, *Diya Menon — NIT Surathkal / Ex-Flipkart & Razorpay*, *Rohan Kulkarni — BITS Pilani / Ex-Postman DevTools*), a read-first **"What Reach read"** dossier summary with inline edit mode, and a live Top-3 founder preview with `<SignalMeter />`.
-- **People Directory & Signal Dossier (`PeopleView` + `FounderProfileDrawer`):** **40 real Indian startups** and **62 real founders/CTOs** across **10 sectors** (`AI`, `Consumer AI`, `DevTools`, `Infrastructure`, `Fintech`, `SaaS`, `Quick-Commerce`, `Consumer`, `HealthTech`, `Career-Tech`) ranked transparently across 5 deterministic dimensions (`Education /22`, `Past Company /22`, `Skills & Stack TF-IDF /32`, `Interests /14`, `Role/Stage/Location /10`), with a 5-bar `<SignalMeter />`, `/` & `⌘K` search, `↑`/`↓`/`Enter`/`Esc` keyboard navigation, and a slide-over **Signal Dossier** drawer with live read-only DNS verification.
-- **Open Draft Studio (`EmailStudioModal`):** Focused 2-pane letter composer — 4-tone segmented control (`Builder`, `Alumni`, `Product hook`, `Short`) + optional custom angle, unclipped auto-growing plain-text letter, live word count & **4 real-time quality checks** (Shared Hook, Concise Length, Zero Buzzwords, Clear CTA), sticky **Send test to myself** bar with Ethereal preview URL, and a quiet **"Why this email is true"** side panel (Shared ground checklist, full-wrapping cited facts from You & Founder, and collapsible Founder & startup context).
-- **Outreach Pipeline (`OutreachView`):** Track founders across `Drafted` → `Test Sent` → `Replied` → `Interviewing` → `Archived` via **Kanban Board** or **Table** view, complete with a **48-tick pipeline activity strip**, stacked per-card history timeline, follow-up dates (`+7d` / `+14d`), inline notes, and 1-click **JSON** / **CSV** export.
-- **Email Lab (`EmailLabView`):** Immediate **Live DNS & Pattern Inspector** (ranked corporate email candidates + live read-only `MX` / `SPF` / `DMARC` lookup via `node:dns/promises`), preloaded **40-startup measured benchmark** (`40/40` valid MX in `3.87s`, median `284ms`, `90%` Google Workspace, `97.5%` SPF & DMARC at `$0`), and a 3-tier **Production Cost Waterfall** (`$0` → `$5–$8` → `$20–$28` per 1,000 founders).
-- **Design System & Accessibility:** Warm-neutral OKLCH `canvas → tray → card` Light & Dark themes, **`Geist` + `Geist Mono`** typography, reusable `cva` UI primitives (`src/components/ui/`), and **WCAG 2.2 AA** compliance (Skip Link, focus-trapped overlays with `Esc` focus restoration via `useModalDialog`, `≥12px` type floor, `0px` mobile overflow).
-- **Zero-Key Mode + Optional Upgrades:** Runs 100% locally with zero API keys by default; optionally plug in local **Ollama** (`llama3.2`), a **BYOK** OpenAI-compatible LLM (Groq/OpenAI/Gemini), or personal **SMTP** inside **Settings** or `.env.local`.
+Reach parses a candidate's CV locally, scores and ranks 62 founders across 40 Indian startups using a transparent 5-dimension model, verifies corporate mail infrastructure via read-only DNS, drafts fact-grounded outreach with provenance citations, and tracks replies through a local pipeline. It runs out of the box on Node.js with zero required API keys or external services.
 
 ---
 
-## Built-In Safety Guardrail (Never Emails Real Founders)
+## Capabilities
 
-Reach enforces a **two-layer, unbypassable server-side safety guardrail** in `POST /api/send-test` (`src/app/api/send-test/route.ts`) and `src/lib/mailer.ts` (`validateSafeTestRecipient`) before any SMTP connection is opened:
-
-1. **All 40 curated startup domains & subdomains hard-blocked (cross-startup):** `POST /api/send-test` loads the complete curated dataset from `src/lib/data-loader.ts` and unconditionally blocks any recipient matching **any of the 40 curated startup domains (or any subdomain)** — even if the request targets a different startup — returning HTTP `403`.
-2. **All 62 curated founder emails hard-blocked:** Every curated founder's inferred email from `src/lib/data-loader.ts` is merged into `knownFounderEmails` server-side and validated by `validateSafeTestRecipient`, blocking any attempt to reach a founder inbox with HTTP `403`.
-3. **Mandatory `testMode: true` confirmation:** Requests missing explicit `testMode: true` are rejected with HTTP `403` inside `validateSafeTestRecipient`.
-4. **Zero-Config Ethereal Live Preview:** With no SMTP configured, `POST /api/send-test` automatically provisions a free [Ethereal Email](https://ethereal.email) inbox, delivers a real MIME message tagged with `[Proofr Test · <Startup>]` and header `X-Proofr-Test-Mode: true`, and returns a clickable **live preview URL** so reviewers can inspect the exact rendered email safely.
+- **Local CV Parsing & Profile Extraction (`BackgroundView`):** Parses uploaded PDF, TXT, or Markdown resumes locally via `unpdf` (up to 5 MB) or raw pasted text alongside 3 built-in Indian engineering personas, rendering an editable structured profile and live top-3 founder preview.
+- **Ranked Founder Directory & Signal Dossier (`PeopleView`, `FounderProfileDrawer`):** Indexes 40 curated Indian startups and 62 founders/CTOs across 10 sectors and scores every match transparently across 5 deterministic dimensions (`Education /22`, `Past Company /22`, `Skills & Stack TF-IDF /32`, `Interests /14`, `Role/Stage/Location /10`), with `/` and `⌘K` search, keyboard navigation, and a slide-over dossier drawer.
+- **Fact-Grounded Email Studio (`EmailStudioModal`):** Two-pane plain-text letter composer supporting 4 tones (`Builder`, `Alumni`, `Product hook`, `Short`) and custom angles, backed by real-time quality checks (shared hook, concise length, zero buzzwords, clear CTA) and a provenance sidebar mapping every claim to cited candidate and founder facts.
+- **Live Read-Only DNS Email Lab (`EmailLabView`):** Generates ranked corporate email pattern candidates and runs live read-only `MX`, `SPF`, and `DMARC` lookups via `node:dns/promises`, paired with a preloaded 40-startup measured benchmark (`40/40` valid MX in `3.87s`, `284ms` median latency, `90%` Google Workspace, `97.5%` SPF & DMARC at `$0`) and a 3-tier verification cost waterfall.
+- **Outreach Pipeline Tracker (`OutreachView`):** Manages outreach across `Drafted`, `Test Sent`, `Replied`, `Interviewing`, and `Archived` in Kanban or Table layouts with a 48-tick activity strip, per-card event timelines, `+7d`/`+14d` follow-up reminders, notes, and one-click JSON/CSV export.
+- **Design System & Accessibility:** Warm-neutral OKLCH light/dark theme tokens (`Geist` + `Geist Mono`), reusable `cva` primitives (`src/components/ui/`), and WCAG 2.2 AA semantics including skip links, focus-trapped dialogs with `Esc` restoration (`useModalDialog`), and zero horizontal mobile overflow.
 
 ---
 
-## Prerequisites, Quickstart & Deployment
+## Quickstart
 
 ### Prerequisites
-- **Node.js 22+** (built and verified on **Node.js 24**; `npm run verify:emails` executes `scripts/verify-emails.ts` directly via Node's native TypeScript runner).
 
-### Local Quickstart (Zero-Key)
+- **Node.js 22+** (verified on Node.js 24; `npm run verify:emails` executes `scripts/verify-emails.ts` using Node's native TypeScript runner).
+
+### Local Development
 
 ```bash
-# 1. Install dependencies
 npm install
-
-# 2. Start the local dev server (zero env vars or API keys needed)
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) — Reach loads immediately with a pre-filled builder persona, 62 ranked Indian startup founders, live DNS verification, and zero-config Ethereal test sending.
+Open [http://localhost:3000](http://localhost:3000). Reach boots with a preloaded builder profile, 62 ranked founders, live DNS inspection, and zero-config Ethereal test delivery without any environment variables.
 
-### Verification & QA Commands
+### Verification & QA Scripts
 
 ```bash
 npm test                # Run 63 unit tests across 7 Vitest suites
-npm run typecheck       # Strict TypeScript check (tsc --noEmit)
-npm run verify:emails   # Re-run live read-only DNS MX/SPF/DMARC benchmark on all 40 startups
-npm run build           # Production Next.js build verification
+npm run typecheck       # Strict TypeScript type-check (tsc --noEmit)
+npm run verify:emails   # Run live read-only DNS MX/SPF/DMARC benchmark across all 40 startups
+npm run build           # Production Next.js build
 ```
 
-### 1-Click Deploy (Vercel)
+### Deployment
 
-Import this repository into [Vercel](https://vercel.com/new) and click **Deploy** — **zero environment variables are required**. All API routes declare `export const runtime = "nodejs"` for native DNS (`node:dns/promises`), PDF parsing (`unpdf`), and Ethereal SMTP delivery out of the box.
+Import the repository into [Vercel](https://vercel.com/new) and deploy with **zero required environment variables**. Every API route explicitly declares `export const runtime = "nodejs"` for native DNS resolution (`node:dns/promises`), PDF text extraction (`unpdf`), and Ethereal/SMTP transport.
+
+---
+
+## Outbound Safety Guardrails
+
+`POST /api/send-test` (`src/app/api/send-test/route.ts`) and `validateSafeTestRecipient` (`src/lib/mailer.ts`) enforce a strict dry-run and test-send boundary before any SMTP socket is opened:
+
+- **Mandatory `testMode: true`:** Requests without an explicit `testMode: true` flag are rejected with HTTP `403`.
+- **Cross-startup domain & subdomain blocklist:** All 40 curated startup domains (and any subdomain) are loaded server-side from `src/lib/data-loader.ts` and unconditionally rejected with HTTP `403`.
+- **Founder address blocklist:** Every curated founder's inferred corporate email is merged into the server-side blocklist and rejected with HTTP `403`.
+- **Zero-config Ethereal MIME preview:** When custom SMTP credentials are omitted, test sends automatically provision an ephemeral [Ethereal Email](https://ethereal.email) inbox, wrap the payload with test-mode headers and subject tags, and return a clickable preview URL for inspecting the rendered MIME message.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology & Version | Purpose |
+| Layer | Packages | Role |
 | :--- | :--- | :--- |
-| Framework | **Next.js `^16.5.0`** (App Router) | SSR entry + 6 Node.js API routes |
-| UI Runtime | **React `^19.3.1`** & **TypeScript `^5.8.0`** | Strict typed workspace & state |
-| Styling & Primitives | **Tailwind CSS `^4.3.5`**, **`class-variance-authority ^0.7.1`**, **`clsx ^2.1.1`**, **`tailwind-merge ^3.5.0`** | Warm-neutral OKLCH Light/Dark system + `cva` UI primitives |
-| Typography & Icons | **`Geist` + `Geist Mono`** (`next/font/google`), **`lucide-react ^1.88.0`** | Clean editorial hierarchy & crisp iconography |
-| Validation | **Zod `^4.3.0`** | Runtime domain contracts & API payload validation |
-| CV Extraction | **`unpdf ^2.2.3`** | Local, zero-key PDF text extraction (≤5 MB) |
-| Email Delivery & DNS | **`nodemailer ^10.6.3`**, Node **`node:dns/promises`** | Guardrailed Ethereal/SMTP test delivery & read-only MX/SPF/DMARC checks |
-| Testing | **Vitest `^4.0.0`** (`@vitejs/plugin-react ^5.0.0`) | 63 unit tests across 7 core library suites |
+| Framework | `next ^16.5.0` (App Router) | SSR entry point and 6 Node.js API routes |
+| UI & Language | `react ^19.3.1`, `react-dom ^19.3.1`, `typescript ^5.8.0` | Strictly typed client workspace and server loaders |
+| Styling | `tailwindcss ^4.3.5`, `class-variance-authority ^0.7.1`, `clsx ^2.1.1`, `tailwind-merge ^3.5.0` | OKLCH light/dark design tokens and composable UI primitives |
+| Typography & Icons | `Geist` / `Geist Mono` (`next/font/google`), `lucide-react ^1.88.0` | Interface typography and icon system |
+| Validation | `zod ^4.3.0` | Runtime domain contracts and API request validation |
+| Document Parsing | `unpdf ^2.2.3` | Local PDF text extraction (up to 5 MB) |
+| Mail & DNS | `nodemailer ^10.6.3`, `node:dns/promises` | Guardrailed Ethereal/SMTP test delivery and read-only MX/SPF/DMARC checks |
+| Testing | `vitest ^4.0.0`, `@vitejs/plugin-react ^5.0.0` | 63 unit tests across 7 core library suites |
+
+---
+
+## API Reference
+
+All endpoints run on the Node.js runtime (`export const runtime = "nodejs"`) with Zod payload validation:
+
+| Endpoint | Description |
+| :--- | :--- |
+| `GET /api/startups` | Returns the 40-startup / 62-founder dataset with optional `sector`, `stage`, `city`, and `q` filters plus aggregate stats. |
+| `POST /api/parse-cv` | Accepts `multipart/form-data` (PDF/TXT/MD ≤5 MB) or JSON raw text with overrides; returns a structured `UserProfile`. |
+| `POST /api/match` | Scores and ranks all 62 founders against a `UserProfile` across 5 transparent dimensions with optional directory filters. |
+| `POST /api/generate-email` | Generates a fact-grounded cold email (`builder`, `alumni`, `product-hook`, `concise`) with provenance citations and lint checks. |
+| `POST /api/verify-email` | Produces ranked founder email pattern candidates and runs live read-only DNS `MX`, `SPF`, and `DMARC` resolution. |
+| `POST /api/send-test` | Enforces `testMode: true` and the server-side domain/founder blocklists (HTTP `403`), then delivers a previewable test email via Ethereal or custom SMTP. |
 
 ---
 
 ## Project Structure
 
 ```text
-profr/
+reach/
 ├── docs/
-│   ├── METHODOLOGY.md            # Full 9-section methodology doc (ready for Google Docs)
-│   ├── SUBMISSION_NOTES.md       # Ready-to-paste Tally form answers & launch checklist
-│   └── verification-sample.json  # Measured live DNS benchmark across all 40 startup domains
+│   ├── METHODOLOGY.md            # Architecture, matching model, email-finding benchmarks & unit economics
+│   └── verification-sample.json  # Measured DNS MX/SPF/DMARC benchmark across all 40 startup domains
 ├── scripts/
-│   └── verify-emails.ts          # CLI script for read-only MX/SPF/DMARC benchmarking
+│   └── verify-emails.ts          # CLI runner for read-only MX/SPF/DMARC benchmarking
 ├── src/
 │   ├── app/
-│   │   ├── favicon.ico           # App favicon
-│   │   ├── globals.css           # Warm-neutral OKLCH Light/Dark tokens & motion curves
-│   │   ├── icon.svg              # Vector app icon
-│   │   ├── layout.tsx            # Geist + Geist Mono fonts & zero-flash theme init
-│   │   ├── page.tsx              # SSR entry hydrating startups, founders & DNS report
-│   │   └── api/                  # 6 Zod-validated Node.js API routes
+│   │   ├── globals.css           # OKLCH light/dark tokens and motion utilities
+│   │   ├── layout.tsx            # Geist + Geist Mono font loading and zero-flash theme script
+│   │   ├── page.tsx              # SSR entry hydrating startups, founders, and DNS benchmark data
+│   │   └── api/
 │   │       ├── startups/route.ts
 │   │       ├── parse-cv/route.ts
 │   │       ├── match/route.ts
@@ -101,68 +110,47 @@ profr/
 │   │       ├── verify-email/route.ts
 │   │       └── send-test/route.ts
 │   ├── components/
-│   │   ├── ui/                   # Reusable cva & WCAG 2.2 AA primitives
-│   │   │   ├── badge.tsx
-│   │   │   ├── button.tsx
-│   │   │   ├── segmented-control.tsx
-│   │   │   ├── signal-meter.tsx
-│   │   │   ├── tray.tsx
-│   │   │   └── use-modal-dialog.ts
-│   │   ├── BackgroundView.tsx    # CV upload/paste, personas, "What Reach read", Top-3 preview
-│   │   ├── EmailLabView.tsx      # Live DNS & Pattern Inspector, 40-startup benchmark, Cost Waterfall
-│   │   ├── EmailStudioModal.tsx  # 2-pane Open Draft Studio & "Why this email is true" side panel
-│   │   ├── FounderProfileDrawer.tsx # Slide-over Signal Dossier & live DNS check
-│   │   ├── Navbar.tsx            # Top navigation, theme toggle & Settings trigger
-│   │   ├── OutreachView.tsx      # Kanban/Table pipeline, 48-tick strip, timelines & export
-│   │   ├── PeopleView.tsx        # Ranked 62-founder directory, filters & keyboard navigation
-│   │   ├── ReachWorkspace.tsx    # Client shell, skip link, state persistence & modal orchestration
-│   │   ├── SettingsModal.tsx     # Optional Ollama, BYOK LLM & SMTP settings
+│   │   ├── ui/                   # Composable cva primitives (badge, button, segmented-control, signal-meter, tray, use-modal-dialog)
+│   │   ├── BackgroundView.tsx    # CV upload/paste, personas, structured dossier, top-3 preview
+│   │   ├── EmailLabView.tsx      # Live DNS inspector, 40-startup benchmark, cost waterfall
+│   │   ├── EmailStudioModal.tsx  # Two-pane letter composer and provenance sidebar
+│   │   ├── FounderProfileDrawer.tsx # Slide-over founder dossier with live DNS check
+│   │   ├── Navbar.tsx            # Top bar, theme toggle, and settings trigger
+│   │   ├── OutreachView.tsx      # Kanban/Table tracker, activity strip, timelines, JSON/CSV export
+│   │   ├── PeopleView.tsx        # Ranked 62-founder directory, filters, keyboard navigation
+│   │   ├── ReachWorkspace.tsx    # Workspace shell, state persistence, modal orchestration
+│   │   ├── SettingsModal.tsx     # Optional Ollama, BYOK LLM, and SMTP configuration
 │   │   └── Toast.tsx             # Accessible toast notification stack
 │   ├── data/
-│   │   └── startups.json         # 40 curated Indian startups & 62 founders/CTOs
+│   │   └── startups.json         # 40 curated Indian startups and 62 founders/CTOs
 │   └── lib/
-│       ├── types.ts              # Zod domain schemas & TypeScript contracts
-│       ├── data-loader.ts        # Validated dataset loader & directory filters
-│       ├── cv-parser.ts          # Local PDF (unpdf) + section-aware heuristic CV extractor
-│       ├── matcher.ts            # 5-dimension explainable TF-IDF + canonical overlap scorer
-│       ├── email-generator.ts    # Grounded 4-tone composer + optional Ollama/BYOK upgrade
-│       ├── email-quality.ts      # Real-time anti-buzzword, length, hook & CTA linter
-│       ├── email-verifier.ts     # Pattern generator + read-only DNS MX/SPF/DMARC verifier
-│       ├── mailer.ts             # Hardcoded safety guardrail + Ethereal / SMTP test sender
-│       ├── sample-profiles.ts    # 3 one-click Indian builder personas
-│       ├── storage.ts            # Browser localStorage persistence + JSON/CSV export
-│       ├── utils.ts              # Class-name (`cn`), tokenization & formatting helpers
-│       └── __tests__/            # 7 Vitest suites (63 automated unit tests)
-└── .env.example                  # All optional env vars (none required)
+│       ├── types.ts              # Zod schemas and TypeScript domain contracts
+│       ├── data-loader.ts        # Validated dataset loader and directory filters
+│       ├── cv-parser.ts          # Local PDF (unpdf) and section-aware heuristic CV extractor
+│       ├── matcher.ts            # 5-dimension deterministic TF-IDF and canonical overlap scorer
+│       ├── email-generator.ts    # Grounded 4-tone composer with optional Ollama/BYOK upgrade
+│       ├── email-quality.ts      # Real-time hook, length, buzzword, and CTA linter
+│       ├── email-verifier.ts     # Corporate email pattern ranker and read-only DNS verifier
+│       ├── mailer.ts             # Server-side recipient guardrail and Ethereal/SMTP test transport
+│       ├── sample-profiles.ts    # Built-in Indian builder personas
+│       ├── storage.ts            # Browser localStorage persistence and JSON/CSV exporters
+│       ├── utils.ts              # Class-name (`cn`), tokenization, and formatting helpers
+│       └── __tests__/            # 7 Vitest test suites (63 unit tests)
+└── .env.example                  # Optional provider configuration template
 ```
 
 ---
 
-## API Routes
+## Optional Configuration
 
-All routes run on the Node.js runtime (`export const runtime = "nodejs"`) and validate inputs with Zod:
-
-| Method & Route | Purpose |
-| :--- | :--- |
-| `GET /api/startups` | Returns the curated 40-startup / 62-founder roster with optional `sector`, `stage`, `city`, and `q` filters plus dataset stats. |
-| `POST /api/parse-cv` | Accepts `multipart/form-data` (PDF/TXT/MD ≤5 MB) or JSON raw text + overrides; returns structured `UserProfile`. |
-| `POST /api/match` | Scores and ranks all 62 founders against a `UserProfile` across 5 transparent dimensions with optional filters. |
-| `POST /api/generate-email` | Generates a fact-grounded cold email draft (`builder`, `alumni`, `product-hook`, `concise`) with provenance facts & quality checks. |
-| `POST /api/verify-email` | Generates ranked founder email patterns and performs live read-only DNS `MX`, `SPF`, and `DMARC` checks. |
-| `POST /api/send-test` | Enforces the two-layer server-side safety guardrail (all 40 domains + all 62 founder emails + `testMode: true`) and delivers a tagged test email via Ethereal (default) or user SMTP. |
-
----
-
-## Optional `.env.local` Configuration
-
-**No environment variables are required to run Reach.** Copy `.env.example` to `.env.local` only if you want to enable optional external providers (or configure them per-browser inside the **Settings** modal):
+No environment variables are required to run Reach. Copy `.env.example` to `.env.local` (or configure per-browser inside **Settings**) only if you want to enable local Ollama drafting, a Bring-Your-Own-Key (BYOK) OpenAI-compatible LLM, or personal SMTP delivery for test sends:
 
 ```env
-# Optional: Local Ollama LLM for enhanced email drafting (falls back safely to local engine)
+# Optional: Local Ollama endpoint for LLM-assisted drafting (falls back to deterministic engine)
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=llama3.2
 
-# Optional: Bring-Your-Own-Key (BYOK) OpenAI-compatible provider (Groq, OpenAI, Gemini, etc.)
+# Optional: BYOK OpenAI-compatible provider (OpenAI, Groq, Gemini, etc.)
 LLM_API_BASE_URL=https://api.openai.com/v1
 LLM_API_KEY=
 LLM_MODEL=gpt-4o-mini
@@ -178,8 +166,7 @@ SMTP_FROM="Your Name <you@example.com>"
 
 ---
 
-## Documentation & Benchmarks
+## Technical Documentation
 
-- **Methodology Document (Google Doc ready):** [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) — covers Approach, Data Sourcing, Email-Finding Method & Cost/1k Analysis, Matching & Personalisation, Tools & AI Used, Tech Stack & Architecture, Unit Economics at 1k/10k MAU, Limitations & Trade-Offs, and Beyond the Product.
-- **Live DNS Verification Benchmark:** [`docs/verification-sample.json`](docs/verification-sample.json) — raw measured MX, SPF, DMARC, mail provider, and latency results across all 40 Indian startup domains (`40/40` valid MX in `3.87s`, median `284ms`, `90%` Google Workspace, `97.5%` SPF & DMARC at `$0`).
-- **Submission Notes & Launch Checklist:** [`docs/SUBMISSION_NOTES.md`](docs/SUBMISSION_NOTES.md) — concise Tally submission responses and deployment steps.
+- [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) — Architecture, matching model, email-finding benchmarks & unit economics.
+- [`docs/verification-sample.json`](docs/verification-sample.json) — Raw measured DNS `MX`, `SPF`, `DMARC`, mail provider, and latency results across all 40 Indian startup domains.
