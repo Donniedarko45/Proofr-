@@ -322,7 +322,7 @@ export function ReachWorkspace({
   const handleSaveSettings = async (
     next: OptionalSettings,
     options?: SettingsSaveOptions
-  ) => {
+  ): Promise<{ ok: boolean; error?: string }> => {
     if (account.signedIn) {
       try {
         setSettings(await account.saveSettings(next, options));
@@ -331,14 +331,17 @@ export function ReachWorkspace({
           title: "Settings saved",
           description: "Saved to your account. Keys are stored encrypted.",
         });
+        return { ok: true };
       } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Please try again.";
         showToast({
           variant: "error",
           title: "Settings not saved",
-          description: error instanceof Error ? error.message : "Please try again.",
+          description: message,
         });
+        return { ok: false, error: message };
       }
-      return;
     }
     setSettings(next);
     saveOptionalSettings(next);
@@ -347,6 +350,7 @@ export function ReachWorkspace({
       title: "Settings saved",
       description: "Optional model and SMTP preferences updated locally.",
     });
+    return { ok: true };
   };
 
   const handleToggleTheme = () => {
@@ -882,6 +886,7 @@ export function ReachWorkspace({
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         settings={settings}
+        signedIn={account.signedIn}
         onSaveSettings={handleSaveSettings}
         onResetWorkspace={handleResetWorkspace}
       />

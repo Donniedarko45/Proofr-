@@ -539,13 +539,13 @@
 @starting-style {
   .toast-item {
     opacity: 0;
-    transform: translateY(10px) scale(0.975);
+    transform: translateY(-8px) scale(0.975);
   }
 }
 
 .toast-item[data-exiting="true"] {
   opacity: 0;
-  transform: translateY(8px) scale(0.975);
+  transform: translateY(-6px) scale(0.975);
   pointer-events: none;
 }
 

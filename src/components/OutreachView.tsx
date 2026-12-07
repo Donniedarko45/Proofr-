@@ -472,8 +472,9 @@ export function OutreachView({
           </Button>
         </div>
       ) : viewMode === "board" ? (
-        /* Pipeline Board View (5 Warm Tray Columns) */
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        /* Pipeline Board View (5 Warm Tray Columns, >=250px each on desktop with horizontal scroll) */
+        <div className="-mx-1 overflow-x-auto px-1 pb-2">
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-[repeat(5,minmax(250px,1fr))]">
           {OUTREACH_STATUSES.map((status) => {
             const colRecords = records.filter((r) => r.status === status);
             const meta = STATUS_META[status];
@@ -518,9 +519,9 @@ export function OutreachView({
                         >
                           {/* Line 1: Founder & Startup + Edit toggle */}
                           <div className="flex min-w-0 items-start justify-between gap-1.5">
-                            <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
                               <span
-                                className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-xs font-semibold text-foreground"
+                                className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border bg-subtle text-[11px] font-semibold text-foreground"
                                 aria-hidden="true"
                               >
                                 {getInitials(founderName)}
@@ -638,8 +639,8 @@ export function OutreachView({
                               id={editPanelId}
                               className="min-w-0 space-y-2.5 border-t border-border pt-2.5"
                             >
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                <div className="relative min-w-0 flex-1">
+                              <div className="space-y-2">
+                                <div className="relative min-w-0">
                                   <select
                                     aria-label={`Change status for ${founderName}`}
                                     value={rec.status}
@@ -649,7 +650,7 @@ export function OutreachView({
                                         e.target.value as OutreachStatus
                                       )
                                     }
-                                    className="reach-select h-9 w-full appearance-none rounded-lg pl-2.5 pr-7 text-base font-medium sm:h-8 sm:text-xs"
+                                    className="reach-select h-10 w-full appearance-none rounded-lg pl-2.5 pr-8 text-base font-medium sm:h-8 sm:text-xs"
                                   >
                                     {OUTREACH_STATUSES.map((st) => (
                                       <option key={st} value={st}>
@@ -658,7 +659,7 @@ export function OutreachView({
                                     ))}
                                   </select>
                                   <ChevronDown
-                                    className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                                    className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
                                     aria-hidden="true"
                                   />
                                 </div>
@@ -675,13 +676,13 @@ export function OutreachView({
                                         )
                                       }
                                       title="Mark Replied"
-                                      className="pressable inline-flex h-9 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-success-soft px-2.5 text-xs font-semibold text-success-ink hover:opacity-85 sm:h-8"
+                                      className="pressable inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-success-soft px-2.5 text-xs font-semibold text-success-ink hover:opacity-85 sm:min-h-[32px]"
                                     >
                                       <MessageSquareCheck
                                         className="size-3.5 shrink-0"
                                         aria-hidden="true"
                                       />
-                                      Replied
+                                      Mark Replied
                                     </button>
                                   )}
                               </div>
@@ -868,6 +869,7 @@ export function OutreachView({
               </Tray>
             );
           })}
+          </div>
         </div>
       ) : (
         /* Table View */

@@ -25,6 +25,7 @@ import {
   STARTUP_STAGES,
   type StartupStage,
   type UserProfile,
+  UserProfileSchema,
 } from "@/lib/types";
 import { cn, getInitials, uniqueStrings } from "@/lib/utils";
 
@@ -57,6 +58,44 @@ const COMPACT_PERSONA_LABELS: Record<string, string> = {
 };
 
 const VISIBLE_SKILLS_LIMIT = 8;
+
+function syncStructuredSummary(next: UserProfile): UserProfile {
+  const hasStructuredFacts =
+    next.skills.length > 0 ||
+    next.projects.length > 0 ||
+    next.education.length > 0 ||
+    next.pastCompanies.length > 0;
+
+  if (!hasStructuredFacts) {
+    return {
+      ...next,
+      summary: "",
+      extractedFacts: [],
+    };
+  }
+
+  const parts: string[] = [];
+  if (next.headline.trim()) parts.push(next.headline.trim());
+  if (next.education.length > 0) parts.push(`Education: ${next.education.join(", ")}`);
+  if (next.pastCompanies.length > 0) {
+    parts.push(`Past companies: ${next.pastCompanies.join(", ")}`);
+  }
+  if (next.skills.length > 0) parts.push(`Skills: ${next.skills.join(", ")}`);
+  if (next.projects.length > 0) parts.push(`Projects: ${next.projects.join("; ")}`);
+
+  const extractedFacts = uniqueStrings([
+    ...next.education.map((e) => `Education: ${e}`),
+    ...next.pastCompanies.map((c) => `Past company: ${c}`),
+    ...(next.skills.length > 0 ? [`Skills: ${next.skills.slice(0, 10).join(", ")}`] : []),
+    ...next.projects.slice(0, 3).map((p) => `Project: ${p}`),
+  ]);
+
+  return {
+    ...next,
+    summary: parts.join(" · ").slice(0, 5_000),
+    extractedFacts,
+  };
+}
 
 function compactTopReason(ranked: RankedFounder): string {
   const first = ranked.match.sharedFacts[0];
@@ -420,6 +459,29 @@ export function BackgroundView({
   );
   const [proudestProject, setProudestProject] = useState("");
 
+  // Buffer Name & Email locally so partial/invalid edits never trigger failed
+  // sync requests or wipe guest localStorage on reload.
+  const [nameInput, setNameInput] = useState(profile.name);
+  const [emailInput, setEmailInput] = useState(profile.email);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const lastCommittedNameRef = useRef(profile.name);
+  const lastCommittedEmailRef = useRef(profile.email);
+
+  useEffect(() => {
+    if (profile.name !== lastCommittedNameRef.current) {
+      setNameInput(profile.name);
+      lastCommittedNameRef.current = profile.name;
+    }
+  }, [profile.name]);
+
+  useEffect(() => {
+    if (profile.email !== lastCommittedEmailRef.current) {
+      setEmailInput(profile.email);
+      lastCommittedEmailRef.current = profile.email;
+      setEmailError(null);
+    }
+  }, [profile.email]);
+
   const fieldId = useId();
   const ids = {
     pasteResume: `${fieldId}-paste`,
@@ -427,6 +489,7 @@ export function BackgroundView({
     dossierBody: `${fieldId}-dossier`,
     name: `${fieldId}-name`,
     email: `${fieldId}-email`,
+    emailError: `${fieldId}-email-error`,
     headline: `${fieldId}-headline`,
     location: `${fieldId}-location`,
   };
@@ -449,14 +512,6 @@ export function BackgroundView({
     try {
       const formData = new FormData();
       formData.append("file", file);
-
-      const overrides: Partial<UserProfile> = {};
-      if (quickRoles.length > 0) overrides.targetRoles = quickRoles;
-      if (quickStages.length > 0) overrides.targetStages = quickStages;
-      if (proudestProject.trim()) overrides.projects = [proudestProject.trim()];
-      if (Object.keys(overrides).length > 0) {
-        formData.append("overrides", JSON.stringify(overrides));
-      }
 
       const llmConfig = toLlmConfigPayload(settings);
       if (llmConfig) {
@@ -609,7 +664,10 @@ export function BackgroundView({
           <TrayHeader>
             <SegmentedControl
               value={inputMode}
-              onChange={setInputMode}
+              onChange={(nextMode) => {
+                setInputMode(nextMode);
+                setParseError(null);
+              }}
               ariaLabel="Choose CV input mode"
               options={[
                 { value: "upload", label: "Upload CV" },
@@ -894,14 +952,14 @@ export function BackgroundView({
           <TrayCard className="overflow-hidden">
             {/* Dossier Identity Header */}
             <div className="flex flex-col gap-3.5 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-              <div className="flex min-w-0 items-start gap-3">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
                 <span
                   className="flex size-10 shrink-0 items-center justify-center rounded-full border border-brand/25 bg-brand-soft text-xs font-semibold text-brand-ink"
                   aria-hidden="true"
                 >
                   {getInitials(profile.name)}
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h3 className="truncate text-[16px] font-semibold leading-snug tracking-[-0.015em] text-foreground">
                     {profile.name}
                   </h3>
@@ -923,7 +981,14 @@ export function BackgroundView({
                   size="sm"
                   aria-expanded={isEditing}
                   aria-controls={ids.dossierBody}
-                  onClick={() => setIsEditing((prev) => !prev)}
+                  onClick={() => {
+                    if (isEditing) {
+                      setNameInput(profile.name);
+                      setEmailInput(profile.email);
+                      setEmailError(null);
+                    }
+                    setIsEditing((prev) => !prev);
+                  }}
                 >
                   {isEditing ? (
                     <>
@@ -936,18 +1001,6 @@ export function BackgroundView({
                       <span>Edit profile</span>
                     </>
                   )}
-                </Button>
-
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={onContinueToPeople}
-                  className="hidden sm:inline-flex"
-                >
-                  <span className="tabular-data">
-                    View {rankedCount} Ranked Founders
-                  </span>
-                  <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -1119,13 +1172,30 @@ export function BackgroundView({
                         id={ids.name}
                         type="text"
                         autoComplete="name"
-                        value={profile.name}
-                        onChange={(e) =>
-                          onProfileChange({
-                            ...profile,
-                            name: e.target.value || "Builder",
-                          })
-                        }
+                        value={nameInput}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setNameInput(raw);
+                          const trimmed = raw.trim();
+                          if (trimmed) {
+                            lastCommittedNameRef.current = trimmed;
+                            onProfileChange({
+                              ...profile,
+                              name: trimmed,
+                            });
+                          }
+                        }}
+                        onBlur={() => {
+                          const trimmed = nameInput.trim();
+                          if (!trimmed) {
+                            const fallback = profile.name || "Builder";
+                            setNameInput(fallback);
+                            lastCommittedNameRef.current = fallback;
+                            if (profile.name !== fallback) {
+                              onProfileChange({ ...profile, name: fallback });
+                            }
+                          }
+                        }}
                         className="reach-input h-10 w-full rounded-lg px-3 text-base font-medium sm:h-9 sm:text-sm"
                       />
                     </div>
@@ -1140,13 +1210,51 @@ export function BackgroundView({
                         id={ids.email}
                         type="email"
                         autoComplete="email"
-                        value={profile.email}
-                        onChange={(e) =>
-                          onProfileChange({ ...profile, email: e.target.value })
-                        }
+                        value={emailInput}
+                        aria-invalid={emailError ? "true" : undefined}
+                        aria-describedby={emailError ? ids.emailError : undefined}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          setEmailInput(raw);
+                          const trimmed = raw.trim();
+                          const valid =
+                            trimmed === "" ||
+                            UserProfileSchema.shape.email.safeParse(trimmed).success;
+                          if (valid) {
+                            setEmailError(null);
+                            if (trimmed !== profile.email) {
+                              lastCommittedEmailRef.current = trimmed;
+                              onProfileChange({ ...profile, email: trimmed });
+                            }
+                          }
+                        }}
+                        onBlur={() => {
+                          const trimmed = emailInput.trim();
+                          const valid =
+                            trimmed === "" ||
+                            UserProfileSchema.shape.email.safeParse(trimmed).success;
+                          if (!valid) {
+                            setEmailError("Enter a valid email address (or leave blank).");
+                          } else {
+                            setEmailError(null);
+                            if (trimmed !== emailInput) setEmailInput(trimmed);
+                          }
+                        }}
                         placeholder="you@gmail.com"
-                        className="reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm"
+                        className={cn(
+                          "reach-input h-10 w-full rounded-lg px-3 text-base sm:h-9 sm:text-sm",
+                          emailError && "border-danger focus:border-danger"
+                        )}
                       />
+                      {emailError && (
+                        <p
+                          id={ids.emailError}
+                          role="alert"
+                          className="mt-1 text-xs text-danger-ink"
+                        >
+                          {emailError}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label
@@ -1201,7 +1309,9 @@ export function BackgroundView({
                       placeholder="e.g. IIT Delhi (B.Tech CS)"
                       accent
                       onChange={(education) =>
-                        onProfileChange({ ...profile, education })
+                        onProfileChange(
+                          syncStructuredSummary({ ...profile, education })
+                        )
                       }
                     />
                     <EditableChipGroup
@@ -1210,7 +1320,9 @@ export function BackgroundView({
                       placeholder="e.g. Razorpay, Flipkart"
                       accent
                       onChange={(pastCompanies) =>
-                        onProfileChange({ ...profile, pastCompanies })
+                        onProfileChange(
+                          syncStructuredSummary({ ...profile, pastCompanies })
+                        )
                       }
                     />
                   </div>
@@ -1221,7 +1333,9 @@ export function BackgroundView({
                       items={profile.skills}
                       placeholder="Add skill (TypeScript, Go, PyTorch, UPI…)"
                       onChange={(skills) =>
-                        onProfileChange({ ...profile, skills })
+                        onProfileChange(
+                          syncStructuredSummary({ ...profile, skills })
+                        )
                       }
                     />
                   </div>
@@ -1276,7 +1390,9 @@ export function BackgroundView({
                     <EditableProjectList
                       items={profile.projects}
                       onChange={(projects) =>
-                        onProfileChange({ ...profile, projects })
+                        onProfileChange(
+                          syncStructuredSummary({ ...profile, projects })
+                        )
                       }
                     />
                   </div>
@@ -1292,7 +1408,12 @@ export function BackgroundView({
                     <Button
                       variant="secondary"
                       size="sm"
-                      onClick={() => setIsEditing(false)}
+                      onClick={() => {
+                        setNameInput(profile.name);
+                        setEmailInput(profile.email);
+                        setEmailError(null);
+                        setIsEditing(false);
+                      }}
                     >
                       <Check className="size-3.5" aria-hidden="true" />
                       Done editing

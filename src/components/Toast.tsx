@@ -42,7 +42,7 @@ export function ToastStack({
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed bottom-[80px] right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-[380px] flex-col gap-2 md:bottom-5 md:right-5"
+      className="pointer-events-none fixed inset-x-4 top-16 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-16 sm:w-[calc(100vw-2.5rem)] sm:max-w-[380px]"
     >
       {toasts.map((toast) => {
         const Icon =
@@ -57,7 +57,7 @@ export function ToastStack({
             ? "text-success-ink"
             : toast.variant === "error"
               ? "text-danger-ink"
-              : "text-brand-ink";
+              : "text-info-ink";
 
         return (
           <div

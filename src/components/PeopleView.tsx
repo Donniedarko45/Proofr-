@@ -216,6 +216,7 @@ export function PeopleView({
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const rowRefs = useRef<Array<HTMLTableRowElement | null>>([]);
+  const rowButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
 
   const filteredAndSorted = useMemo(() => {
@@ -386,6 +387,7 @@ export function PeopleView({
         tag !== "a"
       ) {
         e.preventDefault();
+        rowButtonRefs.current[activeRowIndex]?.focus();
         onSelectFounder(filteredAndSorted[activeRowIndex]);
       }
     };
@@ -430,7 +432,8 @@ export function PeopleView({
     <div className={cn("animate-fade-up space-y-5", (selectedIds.size > 0 || batchRunning) && "pb-20")}>
       {/* Screen-reader live region announcing filter counts */}
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {filteredAndSorted.length} founders shown
+        {filteredAndSorted.length}{" "}
+        {filteredAndSorted.length === 1 ? "founder" : "founders"} shown
       </div>
 
       {/* Editorial Header Row */}
@@ -441,7 +444,9 @@ export function PeopleView({
               People
             </h1>
             <Badge variant="neutral">
-              {filteredAndSorted.length} ranked
+              {filteredAndSorted.length === founders.length
+                ? `${filteredAndSorted.length} ranked`
+                : `${filteredAndSorted.length} of ${founders.length} shown`}
             </Badge>
           </div>
           <p className="mt-1 max-w-[65ch] text-pretty text-[13px] text-secondary-fg">
@@ -528,12 +533,13 @@ export function PeopleView({
               />
               <input
                 ref={searchInputRef}
-                type="search"
+                type="text"
+                role="searchbox"
                 aria-label="Search founders, startups, colleges, companies, or skills"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search founder, startup, college, company, or skill…"
-                className="reach-input h-10 w-full rounded-lg pl-9 pr-10 text-base sm:h-9 sm:text-sm [&::-webkit-search-cancel-button]:appearance-none"
+                placeholder="Search founder, startup, skill…"
+                className="reach-input h-10 w-full rounded-lg pl-9 pr-10 text-base sm:h-9 sm:text-sm"
               />
               {search ? (
                 <button
@@ -677,7 +683,7 @@ export function PeopleView({
               </caption>
               <thead className="sticky top-14 z-10">
                 <tr className="border-b border-border bg-subtle/95 text-xs font-medium tracking-[-0.008em] text-muted-foreground backdrop-blur-sm">
-                  <th scope="col" className="w-[44px] rounded-tl-2xl py-3 pl-4 pr-0">
+                  <th scope="col" className="w-[36px] rounded-tl-2xl py-3 pl-3 pr-0 xl:w-[44px] xl:pl-4">
                     <input
                       ref={selectAllRef}
                       type="checkbox"
@@ -692,27 +698,27 @@ export function PeopleView({
                       className="size-4 cursor-pointer accent-brand align-middle disabled:cursor-not-allowed"
                     />
                   </th>
-                  <th scope="col" className="w-[52px] py-3 pl-2 pr-2">
+                  <th scope="col" className="w-[40px] py-3 pl-1.5 pr-1.5 xl:w-[48px] xl:pl-2 xl:pr-2">
                     Rank
                   </th>
-                  <th scope="col" className="w-[22%] px-3 py-3">
+                  <th scope="col" className="w-[20%] px-2.5 py-3 xl:w-[22%] xl:px-3">
                     Founder
                   </th>
-                  <th scope="col" className="w-[20%] px-3 py-3">
+                  <th scope="col" className="w-[18%] px-2.5 py-3 xl:w-[20%] xl:px-3">
                     Startup &amp; Stage
                   </th>
-                  <th scope="col" className="w-[10%] px-3 py-3">
+                  <th scope="col" className="w-[84px] px-2 py-3 xl:w-[112px] xl:px-3">
                     City
                   </th>
-                  <th scope="col" className="px-3 py-3">
+                  <th scope="col" className="min-w-[170px] px-2.5 py-3 xl:px-3">
                     Shared Ground
                   </th>
-                  <th scope="col" className="w-[132px] px-3 py-3">
+                  <th scope="col" className="w-[120px] px-2 py-3 xl:w-[132px] xl:px-3">
                     Signal
                   </th>
                   <th
                     scope="col"
-                    className="w-[148px] rounded-tr-2xl py-3 pl-3 pr-4 text-right"
+                    className="w-[132px] rounded-tr-2xl py-3 pl-2 pr-3 text-right xl:w-[148px] xl:pl-3 xl:pr-4"
                   >
                     Action
                   </th>
@@ -744,6 +750,7 @@ export function PeopleView({
                       }}
                       onClick={() => {
                         setActiveRowIndex(idx);
+                        rowButtonRefs.current[idx]?.focus();
                         onSelectFounder(item);
                       }}
                       data-active={isKeyboardActive ? "true" : "false"}
@@ -758,7 +765,7 @@ export function PeopleView({
                     >
                       {/* Select for batch drafting */}
                       <td
-                        className="py-3 pl-4 pr-0"
+                        className="overflow-hidden py-3 pl-3 pr-0 xl:pl-4"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <input
@@ -773,20 +780,24 @@ export function PeopleView({
                       </td>
 
                       {/* Rank */}
-                      <td className="tabular-data py-3 pl-2 pr-2 font-mono text-xs font-medium text-muted-foreground">
+                      <td className="tabular-data overflow-hidden py-3 pl-1.5 pr-1.5 font-mono text-xs font-medium text-muted-foreground xl:pl-2 xl:pr-2">
                         {String(idx + 1).padStart(2, "0")}
                       </td>
 
                       {/* Founder — semantic focusable trigger for keyboard Tab + focus restore */}
-                      <th scope="row" className="px-3 py-3 text-left font-normal">
+                      <th scope="row" className="overflow-hidden px-2.5 py-3 text-left font-normal xl:px-3">
                         <button
+                          ref={(el) => {
+                            rowButtonRefs.current[idx] = el;
+                          }}
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
+                            e.currentTarget.focus();
                             setActiveRowIndex(idx);
                             onSelectFounder(item);
                           }}
-                          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 overflow-hidden rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           <span
                             className={cn(
@@ -797,9 +808,9 @@ export function PeopleView({
                           >
                             {getInitials(founder.name)}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-1.5">
-                              <span className="truncate text-[13px] font-semibold leading-tight tracking-[-0.015em] text-foreground group-hover:text-brand-ink">
+                          <span className="min-w-0 flex-1 overflow-hidden">
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="min-w-0 truncate text-[13px] font-semibold leading-tight tracking-[-0.015em] text-foreground group-hover:text-brand-ink">
                                 {founder.name}
                               </span>
                               {statusMeta && (
@@ -820,10 +831,10 @@ export function PeopleView({
                       </th>
 
                       {/* Startup & Stage */}
-                      <td className="px-3 py-3">
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate text-[13px] font-medium leading-tight text-foreground">
+                      <td className="overflow-hidden px-2.5 py-3 xl:px-3">
+                        <div className="min-w-0 overflow-hidden">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <span className="min-w-0 truncate text-[13px] font-medium leading-tight text-foreground">
                               {startup.name}
                             </span>
                             <Badge
@@ -841,13 +852,13 @@ export function PeopleView({
                       </td>
 
                       {/* City */}
-                      <td className="px-3 py-3 text-xs text-secondary-fg">
+                      <td className="overflow-hidden px-2 py-3 text-xs text-secondary-fg xl:px-3">
                         <span className="block truncate">{startup.city}</span>
                       </td>
 
                       {/* Shared Ground */}
-                      <td className="px-3 py-3" title={fullSharedTitle}>
-                        <div className="flex min-w-0 flex-nowrap items-center gap-1.5">
+                      <td className="overflow-hidden px-2.5 py-3 xl:px-3" title={fullSharedTitle}>
+                        <div className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-hidden">
                           {desktopPills.visible.map((pill) => (
                             <span
                               key={pill}
@@ -868,7 +879,7 @@ export function PeopleView({
                       </td>
 
                       {/* Signal Meter */}
-                      <td className="px-3 py-3">
+                      <td className="overflow-hidden px-2 py-3 xl:px-3">
                         <SignalMeter
                           score={match.score}
                           breakdown={match.breakdown}
@@ -877,7 +888,7 @@ export function PeopleView({
                       </td>
 
                       {/* Action — calm secondary outline button */}
-                      <td className="py-3 pl-3 pr-4 text-right">
+                      <td className="overflow-hidden py-3 pl-2 pr-3 text-right xl:pl-3 xl:pr-4">
                         <Button
                           variant="secondary"
                           size="sm"
@@ -942,8 +953,8 @@ export function PeopleView({
                   )}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
                         <label className="relative z-10 -m-2 flex size-10 shrink-0 cursor-pointer items-center justify-center">
                           <input
                             type="checkbox"
@@ -954,7 +965,7 @@ export function PeopleView({
                             className="size-4 cursor-pointer accent-brand disabled:cursor-not-allowed"
                           />
                         </label>
-                        <span className="tabular-data font-mono text-xs font-medium text-muted-foreground">
+                        <span className="tabular-data shrink-0 font-mono text-xs font-medium text-muted-foreground">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <span
@@ -966,12 +977,15 @@ export function PeopleView({
                         >
                           {getInitials(founder.name)}
                         </span>
-                        <div className="min-w-0">
-                          <h2 className="truncate text-sm font-semibold text-foreground">
+                        <div className="min-w-0 flex-1">
+                          <h2 className="min-w-0 text-sm font-semibold text-foreground">
                             <button
                               type="button"
-                              onClick={() => onSelectFounder(item)}
-                              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                              onClick={(e) => {
+                                e.currentTarget.focus();
+                                onSelectFounder(item);
+                              }}
+                              className="block w-full cursor-pointer truncate text-left after:absolute after:inset-0 after:rounded-2xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
                             >
                               {founder.name}
                             </button>

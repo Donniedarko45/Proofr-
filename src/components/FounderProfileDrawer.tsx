@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -88,6 +88,8 @@ export function FounderProfileDrawer({
   const [verifyResult, setVerifyResult] = useState<LiveVerificationState | null>(
     null
   );
+  const verifyAbortRef = useRef<AbortController | null>(null);
+  const verifySeqRef = useRef(0);
 
   const dialogRef = useModalDialog({
     open: Boolean(ranked),
@@ -95,22 +97,38 @@ export function FounderProfileDrawer({
   });
 
   useEffect(() => {
+    verifyAbortRef.current?.abort();
+    verifyAbortRef.current = null;
+    verifySeqRef.current += 1;
     setVerifyResult(null);
     setVerifyError(null);
     setVerifying(false);
   }, [ranked?.founder.id]);
+
+  useEffect(() => {
+    return () => {
+      verifyAbortRef.current?.abort();
+      verifyAbortRef.current = null;
+    };
+  }, []);
 
   if (!ranked) return null;
 
   const { founder, startup, match } = ranked;
 
   const runLiveDnsVerify = async () => {
+    verifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    verifyAbortRef.current = controller;
+    const reqSeq = ++verifySeqRef.current;
+
     setVerifying(true);
     setVerifyError(null);
     try {
       const response = await fetch("/api/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           email: founder.inferredEmail,
           founderName: founder.name,
@@ -124,6 +142,7 @@ export function FounderProfileDrawer({
         candidates?: VerificationCandidate[];
         error?: string;
       };
+      if (controller.signal.aborted || verifySeqRef.current !== reqSeq) return;
       if (!response.ok || !data.ok || !data.verification) {
         setVerifyError(data.error ?? "DNS verification failed.");
         return;
@@ -134,9 +153,12 @@ export function FounderProfileDrawer({
         candidates: data.candidates ?? [],
       });
     } catch {
+      if (controller.signal.aborted || verifySeqRef.current !== reqSeq) return;
       setVerifyError("Network error while verifying domain DNS.");
     } finally {
-      setVerifying(false);
+      if (verifySeqRef.current === reqSeq) {
+        setVerifying(false);
+      }
     }
   };
 

@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
+  AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Cpu,
   KeyRound,
+  Loader2,
   Lock,
   Mail,
   RotateCcw,
@@ -20,14 +23,17 @@ import { useModalDialog } from "@/components/ui/use-modal-dialog";
 import type { OptionalSettings } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
+export type SaveSettingsResult = { ok: boolean; error?: string };
+
 interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
   settings: OptionalSettings;
+  signedIn?: boolean;
   onSaveSettings: (
     next: OptionalSettings,
     options?: { clearByokApiKey?: boolean; clearSmtpPass?: boolean }
-  ) => void;
+  ) => Promise<SaveSettingsResult | void> | SaveSettingsResult | void;
   onResetWorkspace: () => void;
 }
 
@@ -35,6 +41,7 @@ export function SettingsModal({
   open,
   onClose,
   settings,
+  signedIn,
   onSaveSettings,
   onResetWorkspace,
 }: SettingsModalProps) {
@@ -42,12 +49,20 @@ export function SettingsModal({
   const [openSection, setOpenSection] = useState<"ollama" | "byok" | "smtp" | null>(
     null
   );
-  const [savedToast, setSavedToast] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedLabel, setSavedLabel] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [byokWarning, setByokWarning] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [clearByokApiKey, setClearByokApiKey] = useState(false);
   const [clearSmtpPass, setClearSmtpPass] = useState(false);
+
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
   // Signed in: secrets live encrypted in the account and are never shown again.
   const account = settings.accountSecrets;
+  const isSignedIn = signedIn ?? Boolean(account);
 
   const dialogRef = useModalDialog({ open, onClose });
   const baseId = useId();
@@ -69,18 +84,84 @@ export function SettingsModal({
   };
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
     setDraft(settings);
     setConfirmReset(false);
     setClearByokApiKey(false);
     setClearSmtpPass(false);
+    setIsSaving(false);
+    setSavedLabel(null);
+    setSaveError(null);
+    setByokWarning(null);
   }, [settings, open]);
 
   if (!open) return null;
 
-  const handleSave = () => {
-    onSaveSettings(draft, { clearByokApiKey, clearSmtpPass });
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 1800);
+  const hasByokKey =
+    draft.llm.byokApiKey.trim().length > 0 ||
+    Boolean(account?.hasByokApiKey && !clearByokApiKey);
+
+  const handleSave = async () => {
+    if (isSaving) return;
+    setSaveError(null);
+    setByokWarning(null);
+    setSavedLabel(null);
+
+    if (draft.llm.provider === "byok" && !hasByokKey) {
+      setOpenSection("byok");
+      setByokWarning(
+        "Add an API key below to activate Free-Tier BYOK, or switch back to Local Engine."
+      );
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const result = await onSaveSettings(draft, {
+        clearByokApiKey,
+        clearSmtpPass,
+      });
+      if (!mountedRef.current) return;
+      if (result && !result.ok) {
+        setSaveError(
+          result.error ?? "Could not save settings. Please try again."
+        );
+        return;
+      }
+      setSavedLabel(isSignedIn ? "Saved to account" : "Saved locally");
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => {
+        closeTimerRef.current = null;
+        if (!mountedRef.current) return;
+        setSavedLabel(null);
+        onClose();
+      }, 450);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setSaveError(
+        error instanceof Error
+          ? error.message
+          : "Could not save settings. Please try again."
+      );
+    } finally {
+      if (mountedRef.current) {
+        setIsSaving(false);
+      }
+    }
   };
 
   return (
@@ -112,7 +193,7 @@ export function SettingsModal({
               Engine &amp; Delivery Settings
             </h2>
             <p className="mt-1 text-xs text-secondary-fg">
-              {account
+              {isSignedIn
                 ? "Saved to your account. Keys and passwords are encrypted and never shown again."
                 : "Zero paid API keys required — optional local or BYOK upgrades stay strictly in your browser."}
             </p>
@@ -129,24 +210,89 @@ export function SettingsModal({
 
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {/* Active Zero-Key Banner */}
-          <div className="rounded-xl border border-success/25 bg-success-soft p-3.5">
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck
-                className="mt-0.5 size-4 shrink-0 text-success-ink"
-                aria-hidden="true"
-              />
-              <div className="space-y-1 text-xs">
-                <p className="font-semibold text-success-ink">
-                  Zero-Key Local Mode Active by Default
-                </p>
-                <p className="leading-relaxed text-secondary-fg">
-                  PDF parsing (<code className="font-mono">unpdf</code>), 5-dimension TF-IDF matching, anti-fluff grounded email drafting, live DNS MX/SPF/DMARC verification, and Ethereal Email test previews all work locally at{" "}
-                  <strong className="font-semibold text-foreground">$0 cost</strong>.
-                </p>
+          {/* Dynamic Active Engine Status Banner */}
+          {draft.llm.provider === "none" ? (
+            <div className="rounded-xl border border-success/25 bg-success-soft p-3.5">
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck
+                  className="mt-0.5 size-4 shrink-0 text-success-ink"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-success-ink">
+                    Zero-Key Local Mode Active
+                  </p>
+                  <p className="leading-relaxed text-secondary-fg">
+                    PDF parsing (<code className="font-mono">unpdf</code>), 5-dimension TF-IDF matching, anti-fluff grounded email drafting, live DNS MX/SPF/DMARC verification, and Ethereal Email test previews all work locally at{" "}
+                    <strong className="font-semibold text-foreground">$0 cost</strong>.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          ) : draft.llm.provider === "ollama" ? (
+            <div className="rounded-xl border border-info/25 bg-info-soft p-3.5">
+              <div className="flex items-start gap-2.5">
+                <Cpu
+                  className="mt-0.5 size-4 shrink-0 text-info-ink"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-info-ink">
+                    Local Ollama Mode Selected
+                  </p>
+                  <p className="leading-relaxed text-secondary-fg">
+                    Drafts and CV parsing will call{" "}
+                    <code className="font-mono text-foreground">
+                      {draft.llm.ollamaModel.trim() || "llama3.2"}
+                    </code>{" "}
+                    at{" "}
+                    <code className="font-mono text-foreground">
+                      {draft.llm.ollamaBaseUrl.trim() || "http://localhost:11434"}
+                    </code>
+                    , falling back automatically to the zero-key local engine if unreachable.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : hasByokKey ? (
+            <div className="rounded-xl border border-info/25 bg-info-soft p-3.5">
+              <div className="flex items-start gap-2.5">
+                <KeyRound
+                  className="mt-0.5 size-4 shrink-0 text-info-ink"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-info-ink">
+                    Free-Tier BYOK Mode Selected
+                  </p>
+                  <p className="leading-relaxed text-secondary-fg">
+                    Drafts and CV parsing will use{" "}
+                    <code className="font-mono text-foreground">
+                      {draft.llm.byokModel.trim() || "your configured model"}
+                    </code>{" "}
+                    with automatic fallback to the local grounded engine on errors.
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-warning/30 bg-warning-soft p-3.5">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle
+                  className="mt-0.5 size-4 shrink-0 text-warning-ink"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1 text-xs">
+                  <p className="font-semibold text-warning-ink">
+                    Free-Tier BYOK — API Key Required
+                  </p>
+                  <p className="leading-relaxed text-secondary-fg">
+                    Add an API key below to activate BYOK, or switch back to Local Engine for instant zero-key drafting.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* LLM Provider Selector */}
           <fieldset className="space-y-2">
@@ -173,6 +319,8 @@ export function SettingsModal({
                           ...prev,
                           llm: { ...prev.llm, provider: opt.id },
                         }));
+                        setByokWarning(null);
+                        setSaveError(null);
                         if (opt.id === "ollama") setOpenSection("ollama");
                         if (opt.id === "byok") setOpenSection("byok");
                       }}
@@ -397,7 +545,7 @@ export function SettingsModal({
                     htmlFor={ids.byokKey}
                     className="mb-1.5 block text-xs font-medium text-secondary-fg"
                   >
-                    {account
+                    {isSignedIn
                       ? "API Key (encrypted in your account)"
                       : "API Key (stored only in your browser localStorage)"}
                   </label>
@@ -406,12 +554,14 @@ export function SettingsModal({
                     type="password"
                     autoComplete="off"
                     value={draft.llm.byokApiKey}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const nextKey = e.target.value;
                       setDraft((prev) => ({
                         ...prev,
-                        llm: { ...prev.llm, byokApiKey: e.target.value },
-                      }))
-                    }
+                        llm: { ...prev.llm, byokApiKey: nextKey },
+                      }));
+                      if (nextKey.trim()) setByokWarning(null);
+                    }}
                     placeholder={
                       account?.hasByokApiKey && !clearByokApiKey
                         ? "Saved — type a new key to replace it"
@@ -428,6 +578,15 @@ export function SettingsModal({
                       />
                       Remove the saved key
                     </label>
+                  )}
+                  {byokWarning && (
+                    <div
+                      role="alert"
+                      className="mt-2.5 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-ink"
+                    >
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{byokWarning}</span>
+                    </div>
                   )}
                 </div>
               </div>
@@ -606,7 +765,7 @@ export function SettingsModal({
               className="mt-0.5 size-4 shrink-0 text-muted-foreground"
               aria-hidden="true"
             />
-            {account ? (
+            {isSignedIn ? (
               <span className="leading-relaxed">
                 Your API key and SMTP password are encrypted (AES-256-GCM) before they are saved,
                 are only decrypted on the server for your own requests, and are never sent back to
@@ -619,6 +778,16 @@ export function SettingsModal({
               </span>
             )}
           </div>
+
+          {saveError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-xs text-danger-ink"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <span>{saveError}</span>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -629,7 +798,7 @@ export function SettingsModal({
                 variant="ghost"
                 size="sm"
                 onClick={() => setConfirmReset(true)}
-                className="text-danger-ink hover:bg-danger-soft hover:text-danger-ink"
+                className="min-h-[44px] text-danger-ink hover:bg-danger-soft hover:text-danger-ink sm:min-h-[32px]"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
                 Reset demo state
@@ -639,6 +808,7 @@ export function SettingsModal({
                 <Button
                   variant="danger"
                   size="sm"
+                  className="min-h-[44px] sm:min-h-[32px]"
                   onClick={() => {
                     onResetWorkspace();
                     setConfirmReset(false);
@@ -650,6 +820,7 @@ export function SettingsModal({
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="min-h-[44px] sm:min-h-[32px]"
                   onClick={() => setConfirmReset(false)}
                 >
                   Cancel
@@ -659,17 +830,36 @@ export function SettingsModal({
           </div>
 
           <div className="flex items-center gap-2">
-            {savedToast && (
+            {savedLabel && (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-success-ink">
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                Saved locally
+                {savedLabel}
               </span>
             )}
-            <Button variant="secondary" size="sm" onClick={onClose}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={onClose}
+              disabled={isSaving}
+              className="min-h-[44px] sm:min-h-[32px]"
+            >
               Close
             </Button>
-            <Button variant="primary" size="sm" onClick={handleSave}>
-              Save settings
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void handleSave()}
+              disabled={isSaving}
+              className="min-h-[44px] sm:min-h-[32px]"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  Saving…
+                </>
+              ) : (
+                "Save & close"
+              )}
             </Button>
           </div>
         </div>
