@@ -244,14 +244,6 @@
   }
 }
 
-@utility hatch {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 4px,
-    color-mix(in oklab, white 32%, transparent) 4px 8px
-  );
-}
-
 .tabular-data {
   font-variant-numeric: tabular-nums;
 }

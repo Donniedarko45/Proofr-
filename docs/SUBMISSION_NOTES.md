@@ -38,10 +38,9 @@ Under the hood, this scales cleanly on Postgres + `pgvector` hybrid retrieval, B
 ```bash
 cd /home/kartik/computer_science/cold/profr
 git status
-# Create a new public repo on GitHub (e.g., reach-proofr) and push:
-git remote add origin https://github.com/<your-username>/<repo-name>.git
-git branch -M main
-git push -u origin main
+# Verify remote (`origin` points to https://github.com/Donniedarko45/Proofr-.git) and push:
+git remote -v
+git push origin main
 ```
 
 ### 2. Deploy 1-Click on Vercel (Zero Env Vars Needed)

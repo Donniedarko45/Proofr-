@@ -38,7 +38,7 @@ Open [http://localhost:3000](http://localhost:3000). Reach boots with a preloade
 ### Verification & QA Scripts
 
 ```bash
-npm test                # Run 88 unit tests across 10 Vitest suites (+11 Postgres integration tests, see below)
+npm test                # Run 105 unit tests across 10 Vitest suites (+11 Postgres integration tests, see below)
 npm run typecheck       # Strict TypeScript type-check (tsc --noEmit)
 npm run verify:emails   # Run live read-only DNS MX/SPF/DMARC benchmark across all 40 startups
 npm run build           # Production Next.js build
@@ -137,7 +137,7 @@ The 11 integration tests in `src/server/__tests__/backend.integration.test.ts` e
 | Document Parsing | `unpdf ^2.2.3` | Local PDF text extraction (up to 5 MB) |
 | Mail & DNS | `nodemailer ^10.6.3`, `node:dns/promises` | Guardrailed Ethereal/SMTP test delivery and read-only MX/SPF/DMARC checks |
 | Backend (optional) | `pg`, `drizzle-orm`, `drizzle-kit`, `better-auth` | Postgres storage, SQL migrations, accounts and sessions |
-| Testing | `vitest ^4.0.0`, `@vitejs/plugin-react ^5.0.0` | 88 unit tests across 10 suites, plus 11 Postgres integration tests |
+| Testing | `vitest ^4.0.0`, `@vitejs/plugin-react ^5.0.0` | 105 unit tests across 10 suites, plus 11 Postgres integration tests |
 
 ---
 

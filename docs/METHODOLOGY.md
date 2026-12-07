@@ -179,7 +179,7 @@ I treated this project like a high-velocity founding-engineer sprint, combining 
   - `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority` — UI icons and styling utilities
   - `better-auth` — open-source email/password accounts and sessions (backend mode)
   - `drizzle-orm` + `drizzle-kit` + `pg` — typed Postgres queries and SQL migrations (backend mode)
-  - `vitest` (`4.0`) — automated testing (**83 unit tests across 9 suites, plus 11 integration tests against a real Postgres**)
+  - `vitest` (`4.0`) — automated testing (**105 unit tests across 10 suites, plus 11 integration tests against a real Postgres**)
 - **Free Developer & Hosting Tooling:** Git/GitHub, Vercel Hobby tier (zero-config deployment), Docker for a local Postgres 17, optional local Ollama for private local LLM inference.
 
 ---
@@ -200,7 +200,7 @@ Every choice optimizes for **zero-cost portability**, **strict type/runtime safe
 | **Safe Mailer** | `nodemailer` + Ethereal Email (`mailer.ts`) | Real MIME delivery with instant preview URL and unbypassable recipient domain guardrail |
 | **Persistence** | Browser `localStorage` + JSON/CSV export (`storage.ts`) by default; Postgres via Drizzle when `DATABASE_URL` is set | Zero database setup for instant evaluator testing; real multi-device storage when needed |
 | **Accounts** *(backend mode)* | Better Auth (email/password, sessions in Postgres) | Open source and self-hosted, so no per-user auth bill and no user data with a third party |
-| **Automated QA** | Vitest (83 unit tests across 9 suites + 11 Postgres integration tests) + `tsc --noEmit` | Verifies CV parsing, matching determinism, anti-buzzword checks, DNS logic, safety blocks, auth, user isolation and encryption at rest |
+| **Automated QA** | Vitest (105 unit tests across 10 suites + 11 Postgres integration tests) + `tsc --noEmit` | Verifies CV parsing, matching determinism, anti-buzzword checks, DNS logic, safety blocks, auth, user isolation and encryption at rest |
 
 ### System Architecture
 
