@@ -1060,7 +1060,7 @@ export function PeopleView({
                           : `Draft email to ${founder.name}`
                       }
                       onClick={() => onDraftEmail(item)}
-                      className="relative z-10 min-h-[40px]"
+                      className="relative z-10"
                     >
                       <Mail className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{outreach || hasDraft ? "Open draft" : "Draft email"}</span>

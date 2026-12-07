@@ -556,7 +556,7 @@ export function OutreachView({
                                     : `Edit ${founderName}`
                                 }
                                 className={cn(
-                                  "pressable inline-flex min-h-[28px] shrink-0 cursor-pointer items-center gap-1 rounded-lg px-1.5 text-xs font-medium",
+                                  "pressable inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium sm:min-h-[32px] sm:min-w-0 sm:px-1.5",
                                   isEditing
                                     ? "bg-brand-soft text-brand-ink"
                                     : "hover-muted text-muted-foreground hover:text-foreground"
@@ -702,7 +702,7 @@ export function OutreachView({
                                       onClick={() =>
                                         handleFollowUpChange(rec.id, addDaysIso(7))
                                       }
-                                      className="pressable min-h-[28px] cursor-pointer rounded-md border border-border bg-subtle px-2 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink"
+                                      className="pressable min-h-[44px] cursor-pointer rounded-md border border-border bg-subtle px-3 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink sm:min-h-[32px] sm:px-2"
                                     >
                                       +7d
                                     </button>
@@ -711,7 +711,7 @@ export function OutreachView({
                                       onClick={() =>
                                         handleFollowUpChange(rec.id, addDaysIso(14))
                                       }
-                                      className="pressable min-h-[28px] cursor-pointer rounded-md border border-border bg-subtle px-2 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink"
+                                      className="pressable min-h-[44px] cursor-pointer rounded-md border border-border bg-subtle px-3 font-mono text-xs text-secondary-fg hover:border-brand hover:text-brand-ink sm:min-h-[32px] sm:px-2"
                                     >
                                       +14d
                                     </button>
@@ -772,7 +772,7 @@ export function OutreachView({
                                 )
                               }
                               className={cn(
-                                "pressable inline-flex min-h-[28px] min-w-0 cursor-pointer items-center gap-1 rounded-md px-1 font-medium transition-colors",
+                                "pressable inline-flex min-h-[44px] min-w-0 cursor-pointer items-center gap-1 rounded-md px-1.5 font-medium transition-colors sm:min-h-[32px] sm:px-1",
                                 historyOpen
                                   ? "bg-subtle text-foreground"
                                   : "text-muted-foreground hover:bg-subtle hover:text-foreground"
@@ -800,7 +800,7 @@ export function OutreachView({
                                 href={rec.previewUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-md px-0.5 font-medium text-success-ink hover:underline"
+                                className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-md px-1 font-medium text-success-ink hover:underline sm:min-h-[32px] sm:px-0.5"
                               >
                                 Preview
                                 <ExternalLink
@@ -857,7 +857,7 @@ export function OutreachView({
                             onClick={() =>
                               onOpenStudioForFounder(rec.founderId)
                             }
-                            className="pressable flex min-h-[32px] w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-subtle px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:border-brand/40 hover:bg-brand-soft"
+                            className="pressable flex min-h-[44px] w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg border border-border bg-subtle px-2.5 text-xs font-semibold text-brand-ink transition-colors hover:border-brand/40 hover:bg-brand-soft sm:min-h-[32px]"
                           >
                             <span className="truncate">Open studio →</span>
                           </button>

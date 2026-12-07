@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={isTablist ? undefined : active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "pressable inline-flex min-h-[36px] cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium sm:min-h-[30px] sm:text-[13px]",
+              "pressable inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium sm:min-h-[32px] sm:text-[13px]",
               active
                 ? "bg-card text-foreground shadow-[var(--shadow-card)]"
                 : "text-secondary-fg hover:text-foreground"

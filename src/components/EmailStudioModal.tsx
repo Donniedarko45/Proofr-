@@ -37,7 +37,7 @@ import type { ToastInput } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SignalMeter } from "@/components/ui/signal-meter";
-import { useModalDialog } from "@/components/ui/use-modal-dialog";
+import { FOCUSABLE_SELECTOR, useModalDialog } from "@/components/ui/use-modal-dialog";
 import { pickInitialTone } from "@/lib/draft-queue";
 import { evaluateEmailQuality } from "@/lib/email-quality";
 import {
@@ -88,8 +88,18 @@ export interface ReviewQueueControls {
   onDiscard: () => void;
 }
 
-const MOD_KEY_LABEL =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+function detectApplePlatform(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const uaDataPlatform = (
+    navigator as Navigator & { userAgentData?: { platform?: string } }
+  ).userAgentData?.platform;
+  if (uaDataPlatform) {
+    return /macOS|iOS|Mac|iPhone|iPad/i.test(uaDataPlatform);
+  }
+  return /Mac|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+const MOD_KEY_LABEL = detectApplePlatform() ? "⌘" : "Ctrl";
 
 const TONE_OPTIONS: Array<{ value: EmailTone; label: string }> = [
   { value: "builder", label: "Builder" },
@@ -97,15 +107,6 @@ const TONE_OPTIONS: Array<{ value: EmailTone; label: string }> = [
   { value: "product-hook", label: "Product hook" },
   { value: "concise", label: "Short" },
 ];
-
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "textarea:not([disabled])",
-  'input:not([disabled]):not([type="hidden"])',
-  "select:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
 
 interface FormattedSharedFact {
   icon: typeof Check;
@@ -454,6 +455,8 @@ export function EmailStudioModal({
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealFrameRef = useRef<number | null>(null);
   const revealTargetRef = useRef("");
+  const generateAbortRef = useRef<AbortController | null>(null);
+  const generateSeqRef = useRef(0);
 
   // Escape, the backdrop and the close button all go through the latest handleClose.
   const closeRef = useRef(onClose);
@@ -474,6 +477,8 @@ export function EmailStudioModal({
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
       if (revealFrameRef.current !== null) cancelAnimationFrame(revealFrameRef.current);
+      generateAbortRef.current?.abort();
+      generateAbortRef.current = null;
     };
   }, []);
 
@@ -536,12 +541,18 @@ export function EmailStudioModal({
   const generateDraft = useCallback(
     async (targetTone: EmailTone, noteOverride?: string) => {
       if (!ranked) return;
+      generateAbortRef.current?.abort();
+      const controller = new AbortController();
+      generateAbortRef.current = controller;
+      const reqSeq = ++generateSeqRef.current;
+
       setIsGenerating(true);
       setGenerateError(null);
       try {
         const response = await fetch("/api/generate-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({
             profile,
             startup: ranked.startup,
@@ -557,6 +568,7 @@ export function EmailStudioModal({
           draft?: EmailDraft;
           error?: string;
         };
+        if (controller.signal.aborted || generateSeqRef.current !== reqSeq) return;
         if (!response.ok || !data.ok || !data.draft) {
           setGenerateError(data.error ?? "Failed to generate grounded email.");
           return;
@@ -569,9 +581,12 @@ export function EmailStudioModal({
         setGeneratedBy(data.draft.generatedBy);
         onSaveDraft(data.draft, false);
       } catch {
+        if (controller.signal.aborted || generateSeqRef.current !== reqSeq) return;
         setGenerateError("Network error while generating email draft.");
       } finally {
-        setIsGenerating(false);
+        if (generateSeqRef.current === reqSeq) {
+          setIsGenerating(false);
+        }
       }
     },
     [ranked, profile, customNote, settings, onSaveDraft, revealBody]
@@ -579,6 +594,11 @@ export function EmailStudioModal({
 
   // Sync draft state whenever target founder changes
   useEffect(() => {
+    generateAbortRef.current?.abort();
+    generateAbortRef.current = null;
+    generateSeqRef.current += 1;
+    setIsGenerating(false);
+
     if (!ranked) return;
     setSendError(null);
     setSendSuccess(null);
@@ -617,8 +637,9 @@ export function EmailStudioModal({
     if (!el) return;
     let lastWidth = el.clientWidth;
     const resize = () => {
+      const minHeight = window.innerWidth < 640 ? 200 : 260;
       el.style.height = "auto";
-      el.style.height = `${Math.max(260, el.scrollHeight)}px`;
+      el.style.height = `${Math.max(minHeight, el.scrollHeight)}px`;
     };
     resize();
     if (typeof ResizeObserver === "undefined") return;
@@ -747,15 +768,24 @@ export function EmailStudioModal({
 
   const recipientMatchesStartupDomain = (() => {
     const trimmed = testRecipient.trim().toLowerCase();
-    const domainPart = trimmed.split("@")[1] ?? "";
-    const targetDomain = startup.domain.toLowerCase();
+    const domainPart = (trimmed.split("@")[1] ?? "").replace(/\.+$/, "");
+    const targetDomain = startup.domain.toLowerCase().replace(/\.+$/, "");
     return (
       Boolean(domainPart) &&
       (domainPart === targetDomain || domainPart.endsWith(`.${targetDomain}`))
     );
   })();
 
+  const isUsingExternalLlm =
+    settings.llm.provider === "ollama" ||
+    (settings.llm.provider === "byok" &&
+      Boolean(
+        settings.llm.byokApiKey.trim() ||
+          settings.accountSecrets?.hasByokApiKey
+      ));
+
   const handleSendTest = async () => {
+    if (recipientMatchesStartupDomain) return;
     setSendError(null);
     setSendSuccess(null);
 
@@ -937,6 +967,7 @@ export function EmailStudioModal({
               size="sm"
               onClick={() => void handleCopy()}
               aria-label={copied ? "Copied email draft" : "Copy email draft"}
+              className="min-w-[44px] sm:min-w-0"
             >
               {copied ? (
                 <Check className="size-3.5 text-success-ink" aria-hidden="true" />
@@ -1025,7 +1056,6 @@ export function EmailStudioModal({
                   <SegmentedControl
                     value={tone}
                     onChange={(nextTone) => {
-                      if (isGenerating) return;
                       setTone(nextTone);
                       void generateDraft(nextTone);
                     }}
@@ -1096,7 +1126,11 @@ export function EmailStudioModal({
                           void generateDraft(tone);
                         }
                       }}
-                      placeholder="Add a line in your own words (e.g. Happy to share a 2-min Loom)…"
+                      placeholder={
+                        isUsingExternalLlm
+                          ? "Prompt angle or line to weave in (e.g. Mention our sub-200ms benchmark)…"
+                          : "Optional sentence to include verbatim (or prompt angle with Ollama/BYOK)"
+                      }
                       className="reach-input h-10 min-w-0 flex-1 rounded-lg px-3 text-base sm:h-9 sm:text-[13px]"
                     />
                     <Button
@@ -1164,61 +1198,63 @@ export function EmailStudioModal({
                 </div>
 
                 {/* Letter body: transparent textarea over a mirror that paints the highlights */}
-                <div
-                  className="relative cursor-text lg:flex-1"
-                  onClick={(e) => {
-                    if (e.target === e.currentTarget) textareaRef.current?.focus();
-                  }}
-                >
-                  {showSkeleton && (
-                    <div aria-hidden="true" className="absolute inset-0 space-y-3 px-5 py-7 sm:px-8">
-                      {[92, 100, 84, 0, 96, 70].map((w, i) =>
-                        w === 0 ? (
-                          <div key={i} className="h-3" />
-                        ) : (
-                          <div
-                            key={i}
-                            className="h-3 animate-pulse rounded bg-muted"
-                            style={{ width: `${w}%` }}
-                          />
-                        )
-                      )}
-                    </div>
-                  )}
-
+                <div className="max-h-[34vh] overflow-y-auto sm:max-h-none sm:overflow-visible lg:flex-1">
                   <div
-                    aria-hidden="true"
-                    className={cn(
-                      letterTextClass,
-                      "pointer-events-none absolute inset-0 select-none text-transparent transition-opacity duration-300",
-                      isBusy ? "opacity-0" : "opacity-100"
-                    )}
+                    className="relative cursor-text"
+                    onClick={(e) => {
+                      if (e.target === e.currentTarget) textareaRef.current?.focus();
+                    }}
                   >
-                    {renderMarkedLetter(body, highlights)}
-                  </div>
-
-                  <label htmlFor={ids.body} className="sr-only">
-                    Email body
-                  </label>
-                  <textarea
-                    ref={textareaRef}
-                    id={ids.body}
-                    value={body}
-                    readOnly={isRevealing}
-                    onChange={(e) => setBody(e.target.value)}
-                    onPointerDown={() => {
-                      if (isRevealing) finishReveal();
-                    }}
-                    onKeyDown={() => {
-                      if (isRevealing) finishReveal();
-                    }}
-                    placeholder={showSkeleton ? "" : `Write to ${founderFirstName}…`}
-                    className={cn(
-                      letterTextClass,
-                      "relative block min-h-[280px] w-full resize-none overflow-hidden bg-transparent text-foreground caret-brand transition-opacity duration-200 placeholder:text-muted-foreground focus:outline-none",
-                      isGenerating && !isRevealing && body.trim() && "opacity-45"
+                    {showSkeleton && (
+                      <div aria-hidden="true" className="absolute inset-0 space-y-3 px-5 py-7 sm:px-8">
+                        {[92, 100, 84, 0, 96, 70].map((w, i) =>
+                          w === 0 ? (
+                            <div key={i} className="h-3" />
+                          ) : (
+                            <div
+                              key={i}
+                              className="h-3 animate-pulse rounded bg-muted"
+                              style={{ width: `${w}%` }}
+                            />
+                          )
+                        )}
+                      </div>
                     )}
-                  />
+
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        letterTextClass,
+                        "pointer-events-none absolute inset-0 select-none text-transparent transition-opacity duration-300",
+                        isBusy ? "opacity-0" : "opacity-100"
+                      )}
+                    >
+                      {renderMarkedLetter(body, highlights)}
+                    </div>
+
+                    <label htmlFor={ids.body} className="sr-only">
+                      Email body
+                    </label>
+                    <textarea
+                      ref={textareaRef}
+                      id={ids.body}
+                      value={body}
+                      readOnly={isRevealing}
+                      onChange={(e) => setBody(e.target.value)}
+                      onPointerDown={() => {
+                        if (isRevealing) finishReveal();
+                      }}
+                      onKeyDown={() => {
+                        if (isRevealing) finishReveal();
+                      }}
+                      placeholder={showSkeleton ? "" : `Write to ${founderFirstName}…`}
+                      className={cn(
+                        letterTextClass,
+                        "relative block min-h-[200px] w-full resize-none overflow-hidden bg-transparent text-foreground caret-brand transition-opacity duration-200 placeholder:text-muted-foreground focus:outline-none sm:min-h-[280px]",
+                        isGenerating && !isRevealing && body.trim() && "opacity-45"
+                      )}
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border px-5 py-2.5 text-xs sm:px-8">
@@ -1278,16 +1314,19 @@ export function EmailStudioModal({
                     type="email"
                     autoComplete="email"
                     value={testRecipient}
-                    onChange={(e) => setTestRecipient(e.target.value)}
+                    onChange={(e) => {
+                      setTestRecipient(e.target.value);
+                      if (sendError) setSendError(null);
+                    }}
                     placeholder="you@domain.com"
-                    className="reach-input h-10 min-w-0 flex-1 rounded-lg bg-card px-3 font-mono text-base sm:h-9 sm:text-[13px]"
+                    className="reach-input h-11 min-w-0 flex-1 rounded-lg bg-card px-3 font-mono text-base sm:h-9 sm:text-[13px]"
                   />
                   <Button
                     variant={queue ? "secondary" : "primary"}
                     size="md"
                     className="w-full sm:w-auto"
                     onClick={() => void handleSendTest()}
-                    disabled={isSending || isBusy}
+                    disabled={isSending || isBusy || recipientMatchesStartupDomain}
                   >
                     {isSending ? (
                       <>
@@ -1324,7 +1363,7 @@ export function EmailStudioModal({
                   </div>
                 )}
 
-                {sendError && (
+                {sendError && !recipientMatchesStartupDomain && (
                   <div
                     role="alert"
                     className="mt-2.5 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger-ink"
@@ -1370,7 +1409,7 @@ export function EmailStudioModal({
               aria-expanded={mobileDossierOpen}
               aria-controls={ids.mobileDossier}
               onClick={() => setMobileDossierOpen((prev) => !prev)}
-              className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left lg:hidden"
+              className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left lg:hidden"
             >
               <span className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">
                 Why this email works
@@ -1440,7 +1479,7 @@ export function EmailStudioModal({
                   aria-expanded={factsOpen}
                   aria-controls={`${ids.context}-facts`}
                   onClick={() => setFactsOpen((prev) => !prev)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle"
+                  className="-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle sm:min-h-[36px]"
                 >
                   <span>
                     Source facts{" "}
@@ -1509,7 +1548,7 @@ export function EmailStudioModal({
                   aria-expanded={contextOpen}
                   aria-controls={ids.context}
                   onClick={() => setContextOpen((prev) => !prev)}
-                  className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle"
+                  className="-mx-2 flex min-h-[44px] w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] font-semibold tracking-[-0.01em] text-foreground transition-colors hover:bg-subtle sm:min-h-[36px]"
                 >
                   <span>About {founderFirstName} &amp; {startup.name}</span>
                   <ChevronDown

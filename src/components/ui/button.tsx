@@ -20,7 +20,7 @@ export const buttonVariants = cva(
           "bg-danger text-white shadow-[var(--shadow-card)] hover:opacity-90",
       },
       size: {
-        sm: "h-9 px-3 text-xs gap-1.5 sm:h-8",
+        sm: "min-h-[44px] px-3 text-xs gap-1.5 sm:min-h-0 sm:h-8",
         md: "h-11 px-4 text-sm gap-2 sm:h-9",
         lg: "h-11 px-5 text-sm gap-2 sm:h-10",
         icon: "size-11 sm:size-8",

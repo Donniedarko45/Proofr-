@@ -205,7 +205,7 @@ function EditableChipGroup({
           aria-expanded={isAdding}
           aria-controls={formId}
           onClick={() => setIsAdding((prev) => !prev)}
-          className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground"
+          className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground sm:min-h-[32px] sm:px-2"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           <span>{addLabel}</span>
@@ -341,7 +341,7 @@ function EditableProjectList({ items, onChange }: EditableProjectListProps) {
           aria-expanded={isAdding}
           aria-controls={formId}
           onClick={() => setIsAdding((prev) => !prev)}
-          className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground"
+          className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground sm:min-h-[32px] sm:px-2"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           <span>Add project</span>
@@ -775,7 +775,7 @@ export function BackgroundView({
                               aria-pressed={active}
                               onClick={() => toggleQuickRole(role)}
                               className={cn(
-                                "pressable min-h-[34px] cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium sm:min-h-[30px]",
+                                "pressable min-h-[44px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[32px] sm:px-2.5",
                                 active
                                   ? "border-brand/40 bg-brand-soft text-brand-ink"
                                   : "hover-border border-border bg-subtle text-secondary-fg"
@@ -802,7 +802,7 @@ export function BackgroundView({
                               aria-pressed={active}
                               onClick={() => toggleQuickStage(stage)}
                               className={cn(
-                                "pressable min-h-[34px] cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium sm:min-h-[30px]",
+                                "pressable min-h-[44px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[32px] sm:px-2.5",
                                 active
                                   ? "border-brand/40 bg-brand-soft text-brand-ink"
                                   : "hover-border border-border bg-subtle text-secondary-fg"
@@ -903,7 +903,7 @@ export function BackgroundView({
                       });
                     }}
                     className={cn(
-                      "pressable inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tracking-[-0.008em] sm:min-h-[30px]",
+                      "pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-medium tracking-[-0.008em] sm:min-h-[32px] sm:px-3",
                       isSelected
                         ? "border-foreground/25 bg-card text-foreground shadow-[var(--shadow-card)]"
                         : "hover-border border-border bg-card/65 text-secondary-fg hover:bg-card hover:text-foreground"
@@ -1079,7 +1079,7 @@ export function BackgroundView({
                             <button
                               type="button"
                               onClick={() => setShowAllSkills((prev) => !prev)}
-                              className="pressable inline-flex min-h-[28px] cursor-pointer items-center rounded-lg border border-border bg-card px-2.5 py-0.5 text-xs font-medium text-secondary-fg hover-border hover:text-foreground"
+                              className="pressable inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-border bg-card px-3 py-0.5 text-xs font-medium text-secondary-fg hover-border hover:text-foreground sm:min-h-[32px] sm:px-2.5"
                             >
                               {showAllSkills ? (
                                 "Show less"
@@ -1373,7 +1373,7 @@ export function BackgroundView({
                             aria-pressed={active}
                             onClick={() => toggleProfileStage(stage)}
                             className={cn(
-                              "pressable min-h-[36px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[30px]",
+                              "pressable min-h-[44px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-medium sm:min-h-[32px]",
                               active
                                 ? "border-brand/40 bg-brand-soft text-brand-ink"
                                 : "hover-border border-border bg-subtle text-secondary-fg"
@@ -1439,7 +1439,7 @@ export function BackgroundView({
                   <button
                     type="button"
                     onClick={onContinueToPeople}
-                    className="pressable inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-lg px-1.5 text-xs font-medium text-brand-ink hover:underline"
+                    className="pressable inline-flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-medium text-brand-ink hover:underline sm:min-h-[32px] sm:px-1.5"
                   >
                     <span className="tabular-data">See all {rankedCount}</span>
                     <ArrowRight className="size-3.5" aria-hidden="true" />

@@ -626,7 +626,7 @@ export function SettingsModal({
               >
                 <label
                   htmlFor={ids.smtpEnabled}
-                  className="flex min-h-[36px] cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground"
+                  className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-xs font-medium text-foreground sm:min-h-[36px]"
                 >
                   <input
                     id={ids.smtpEnabled}

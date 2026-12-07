@@ -78,7 +78,7 @@ export function SignalMeter({
       <span
         className={cn(
           "inline-flex items-center",
-          size === "md" ? "gap-1" : "gap-[3px]"
+          size === "md" ? "gap-1" : "gap-0.5"
         )}
         aria-hidden="true"
       >

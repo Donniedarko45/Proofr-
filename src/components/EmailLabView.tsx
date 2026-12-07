@@ -307,9 +307,13 @@ export function EmailLabView({
 
   const inspectorRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verifyAbortRef = useRef<AbortController | null>(null);
+  const verifySeqRef = useRef(0);
   useEffect(
     () => () => {
       if (copyTimer.current) clearTimeout(copyTimer.current);
+      verifyAbortRef.current?.abort();
+      verifyAbortRef.current = null;
     },
     []
   );
@@ -347,6 +351,11 @@ export function EmailLabView({
       : null;
 
   const runLiveVerification = async (target: VerifyTarget) => {
+    verifyAbortRef.current?.abort();
+    const controller = new AbortController();
+    verifyAbortRef.current = controller;
+    const reqSeq = ++verifySeqRef.current;
+
     setVerifyError(null);
     setIsChecking(true);
     const started = performance.now();
@@ -354,6 +363,7 @@ export function EmailLabView({
       const response = await fetch("/api/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           email: target.email || undefined,
           founderName: target.founderName.trim() || undefined,
@@ -367,6 +377,7 @@ export function EmailLabView({
         candidates?: CandidateItem[];
         error?: string;
       };
+      if (controller.signal.aborted || verifySeqRef.current !== reqSeq) return;
       const elapsedMs = Math.round(performance.now() - started);
       if (!response.ok || !data.ok || !data.verification) {
         setVerifyError(data.error ?? "DNS verification failed.");
@@ -379,9 +390,12 @@ export function EmailLabView({
         elapsedMs,
       });
     } catch {
+      if (controller.signal.aborted || verifySeqRef.current !== reqSeq) return;
       setVerifyError("Network error while running the live DNS check.");
     } finally {
-      setIsChecking(false);
+      if (verifySeqRef.current === reqSeq) {
+        setIsChecking(false);
+      }
     }
   };
 
@@ -517,6 +531,7 @@ export function EmailLabView({
   const infra = live
     ? {
         status: live.verification.status,
+        hasMx: live.verification.hasMx,
         provider: live.provider,
         hasSpf: live.verification.hasSpf,
         hasDmarc: live.verification.hasDmarc,
@@ -526,6 +541,7 @@ export function EmailLabView({
     : snapshot
       ? {
           status: snapshot.status,
+          hasMx: snapshot.hasMx,
           provider: snapshot.provider,
           hasSpf: snapshot.hasSpf,
           hasDmarc: snapshot.hasDmarc,
@@ -533,6 +549,10 @@ export function EmailLabView({
           catchAll: snapshot.isCatchAllLikely,
         }
       : null;
+
+  const isInvalidDomain = Boolean(
+    infra && (!infra.hasMx || infra.status === "invalid")
+  );
 
   return (
     <div className="animate-fade-up mx-auto max-w-[1040px] space-y-6">
@@ -690,46 +710,75 @@ export function EmailLabView({
                 </span>
               </div>
 
+              {isInvalidDomain && (
+                <div
+                  role="alert"
+                  className="mb-3 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2.5 text-xs text-danger-ink"
+                >
+                  <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Domain has no MX records — addresses below are undeliverable.
+                  </span>
+                </div>
+              )}
+
               {candidates.length > 0 ? (
-                <ol className="divide-y divide-border rounded-xl border border-border">
+                <ol
+                  className={cn(
+                    "divide-y divide-border rounded-xl border border-border",
+                    isInvalidDomain && "opacity-55"
+                  )}
+                >
                   {candidates.map((cand) => {
                     const copied = copiedEmail === cand.email;
                     return (
                       <li
                         key={cand.email}
-                        className="flex items-center gap-3 px-3 py-2.5"
+                        className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:gap-3 sm:py-2.5"
                       >
-                        <span className="tabular-data w-4 shrink-0 font-mono text-xs text-muted-foreground">
-                          {cand.priority}
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate font-mono text-[13px] font-medium text-foreground">
-                              {cand.email}
-                            </span>
-                            {cand.priority === 1 && (
-                              <Badge shape="tag" className="shrink-0">
-                                Primary
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="truncate text-xs text-muted-foreground">
-                            {cand.pattern.replace("@domain", "@")} · {cand.label}
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
+                          <span className="tabular-data mt-0.5 w-4 shrink-0 font-mono text-xs text-muted-foreground sm:mt-0">
+                            {cand.priority}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="break-all font-mono text-[13px] font-medium text-foreground sm:truncate sm:break-normal">
+                                {cand.email}
+                              </span>
+                              {cand.priority === 1 && !isInvalidDomain && (
+                                <Badge shape="tag" className="hidden shrink-0 sm:inline-flex">
+                                  Primary
+                                </Badge>
+                              )}
+                            </div>
+                            <div className="truncate text-xs text-muted-foreground">
+                              {cand.pattern.replace("@domain", "@")} · {cand.label}
+                            </div>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void copyEmail(cand.email)}
-                          aria-label={`Copy ${cand.email}`}
-                          className="pressable inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground sm:min-h-[30px]"
-                        >
-                          {copied ? (
-                            <Check className="size-3.5 text-success" aria-hidden="true" />
+
+                        <div className="flex items-center justify-between gap-2 pl-6 sm:justify-end sm:pl-0">
+                          {cand.priority === 1 && !isInvalidDomain ? (
+                            <Badge shape="tag" className="shrink-0 sm:hidden">
+                              Primary
+                            </Badge>
                           ) : (
-                            <Copy className="size-3.5" aria-hidden="true" />
+                            <span className="sm:hidden" />
                           )}
-                          <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyEmail(cand.email)}
+                            aria-label={`Copy ${cand.email}`}
+                            className="pressable inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-subtle px-3 text-xs font-medium text-secondary-fg hover-muted hover:text-foreground sm:min-h-[32px] sm:border-transparent sm:bg-transparent sm:px-2.5"
+                          >
+                            {copied ? (
+                              <Check className="size-3.5 text-success" aria-hidden="true" />
+                            ) : (
+                              <Copy className="size-3.5" aria-hidden="true" />
+                            )}
+                            <span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+                          </button>
+                        </div>
                       </li>
                     );
                   })}
@@ -835,7 +884,13 @@ export function EmailLabView({
                   </>
                 ) : live ? (
                   <>
-                    <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        statusDot(live.verification.status)
+                      )}
+                      aria-hidden="true"
+                    />
                     Live DNS query ·{" "}
                     <span className="tabular-data font-mono">{live.elapsedMs}ms</span>
                   </>
@@ -982,11 +1037,12 @@ export function EmailLabView({
               </label>
               <input
                 id={ids.domainSearch}
-                type="search"
+                type="text"
+                role="searchbox"
                 value={domainSearch}
                 onChange={(e) => setDomainSearch(e.target.value)}
-                placeholder="Search startup, domain, provider…"
-                className="reach-input h-10 w-full rounded-lg pl-8 pr-3 text-base sm:h-9 sm:text-sm"
+                placeholder="Search startup, domain…"
+                className="reach-input h-11 w-full rounded-lg pl-8 pr-3 text-base sm:h-9 sm:text-sm"
               />
             </div>
             {!isSearching && filteredDomains.length > COMPACT_ROW_COUNT && (
@@ -1160,7 +1216,7 @@ export function EmailLabView({
             aria-expanded={notesOpen}
             aria-controls={ids.notes}
             onClick={() => setNotesOpen((v) => !v)}
-            className="pressable flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left text-[13px] font-medium text-foreground hover-surface sm:px-5"
+            className="pressable flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left text-[13px] font-medium text-foreground hover-surface sm:px-5"
           >
             <span>Engineering notes: Catch-all domains &amp; why Reach never probes Port 25</span>
             <ChevronDown
