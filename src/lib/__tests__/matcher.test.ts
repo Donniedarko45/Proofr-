@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import dataset from "@/data/startups.json";
 import {
   MATCH_MAX_WEIGHTS,
   rankFounders,
@@ -298,5 +299,120 @@ describe("rankFounders", () => {
     const first = rankFounders(SAMPLE_PROFILES[0].profile, STARTUPS, FOUNDERS);
     const second = rankFounders(SAMPLE_PROFILES[0].profile, STARTUPS, FOUNDERS);
     expect(first).toEqual(second);
+  });
+
+  it("eliminates substring false positives in interests, company ecosystems, and role fit", () => {
+    const profile: UserProfile = {
+      name: "Test Builder",
+      email: "",
+      headline: "Engineer",
+      location: "Bengaluru",
+      education: [],
+      pastCompanies: ["Gujarat Gas", "Solaris", "Metaverse Corp"],
+      skills: [],
+      interests: ["AI", "ML", "Go"],
+      projects: [],
+      targetRoles: ["UI Engineer"],
+      targetStages: [],
+      summary: "",
+      extractedFacts: [],
+    };
+
+    const startups = dataset.startups as Startup[];
+    const founders = dataset.founders as Founder[];
+    const ranked = rankFounders(profile, startups, founders);
+
+    // Founders whose profiles contain "daily"/"rails"/"good" (NOT standalone "AI"/"ML"/"Go") must NOT get false-positive interest matches
+    for (const founderId of [
+      "aadit-palicha",
+      "kaivalya-vohra",
+      "nishchay-ag",
+    ]) {
+      const m = ranked.find((r) => r.founder.id === founderId)!;
+      const interestFacts = m.match.sharedFacts.filter((f) =>
+        f.startsWith("Shared interest:")
+      );
+      expect(interestFacts, founderId).toEqual([]);
+    }
+    // Zerodha/SuperTokens mention Go and Swiggy mentions ML explicitly, so none should false-match AI from "retail"/"daily"/"rails"
+    for (const founderId of [
+      "nithin-kamath",
+      "advait-ruia",
+      "sriharsha-majety",
+    ]) {
+      const m = ranked.find((r) => r.founder.id === founderId)!;
+      expect(
+        m.match.sharedFacts.some((f) => /\bAI\b/.test(f)),
+        founderId
+      ).toBe(false);
+    }
+
+    // Explicit synthetic substring trap: "daily", "rails", "good", "html" must NEVER match "AI", "ML", "Go"
+    const substringTrapMatch = scoreFounderMatch(
+      profile,
+      {
+        ...STARTUPS[3],
+        tagline: "Daily good payment rails and HTML dashboards",
+        whyWorkHere: "Good daily shipping cadence on financial rails.",
+        recentNewsHook: "Launched daily retail payout rails.",
+      },
+      {
+        ...FOUNDERS[3],
+        publicInterests: ["Daily retail", "Good UX"],
+        bioSummary: "Built daily commerce rails with good reliability.",
+        recentHook: "Shared daily good growth updates.",
+      }
+    );
+    expect(
+      substringTrapMatch.sharedFacts.filter((f) => f.startsWith("Shared interest:"))
+    ).toEqual([]);
+
+    // "Gujarat Gas", "Solaris", "Metaverse Corp" must NOT match "jar", "ola", or "meta" ecosystems
+    for (const r of ranked) {
+      expect(r.match.breakdown.company, `${r.startup.id}/${r.founder.id}`).toBe(0);
+    }
+
+    // "UI Engineer" must not substring-match "Building" / "Distributed"
+    const razorpayMatch = ranked.find((r) => r.startup.id === "razorpay")!;
+    expect(
+      razorpayMatch.match.reasons.some((reason) => reason.label === "Hiring Focus Match")
+    ).toBe(false);
+  });
+
+  it("uses getFirstName instead of Dr. in match reasons for titled founders", () => {
+    const startups = dataset.startups as Startup[];
+    const founders = dataset.founders as Founder[];
+    const aarav = SAMPLE_PROFILES[0].profile;
+    const ranked = rankFounders(aarav, startups, founders);
+
+    for (const r of ranked) {
+      for (const reason of r.match.reasons) {
+        expect(reason.detail, `${r.founder.id}: ${reason.detail}`).not.toMatch(/\bDr\.'s\b|\bDr\. studied\b|\bDr\. &/);
+      }
+    }
+  });
+
+  it("never produces phantom skill matches from stale profile.summary when skills and projects are empty", () => {
+    const editedProfile: UserProfile = {
+      name: "Cleared Skills User",
+      email: "",
+      headline: "Engineer",
+      location: "Bengaluru",
+      education: [],
+      pastCompanies: [],
+      skills: [],
+      interests: [],
+      projects: [],
+      targetRoles: [],
+      targetStages: [],
+      summary: "Core stack includes Python, TypeScript, Next.js, PyTorch, Voice AI, and WebRTC.",
+      extractedFacts: [],
+    };
+
+    const result = scoreFounderMatch(editedProfile, STARTUPS[0], FOUNDERS[0]);
+    expect(result.breakdown.skills).toBe(0);
+    expect(
+      result.sharedFacts.some((f) => f.startsWith("Shared stack & domain:"))
+    ).toBe(false);
   });
 });

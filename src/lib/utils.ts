@@ -43,9 +43,16 @@ export function formatMatchScore(score: number): string {
  */
 const HONORIFIC_REGEX = /^(?:dr|mr|mrs|ms|prof)\.?$/i;
 
-/** Name parts without leading titles: "Dr. Vivek Raghavan" -> ["Vivek", "Raghavan"]. */
+/** Name parts without leading titles or parenthetical suffixes: "Vikram Nair (Edited)" -> ["Vikram", "Nair"]. */
 function nameParts(name: string): string[] {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const cleaned = name
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\[[^\]]*\]/g, " ")
+    .trim();
+  const parts = cleaned
+    .split(/\s+/)
+    .map((p) => p.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+    .filter(Boolean);
   const withoutTitles = parts.filter((p) => !HONORIFIC_REGEX.test(p));
   return withoutTitles.length > 0 ? withoutTitles : parts;
 }

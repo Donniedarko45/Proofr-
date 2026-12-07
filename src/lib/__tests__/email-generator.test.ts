@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as generateEmailPost } from "@/app/api/generate-email/route";
+import dataset from "@/data/startups.json";
 import { safePostJson } from "@/server/safe-http";
 import {
   evaluateEmailQuality,
@@ -8,12 +9,13 @@ import {
 } from "../email-generator";
 import { scoreFounderMatch } from "../matcher";
 import { SAMPLE_PROFILES } from "../sample-profiles";
-import { shortSchoolName } from "../utils";
+import { getInitials, shortSchoolName } from "../utils";
 import {
   EMAIL_TONES,
   EmailDraftSchema,
   type Founder,
   type Startup,
+  type UserProfile,
 } from "../types";
 
 // LLM calls go through the SSRF-guarded client; tests stub its HTTP layer.
@@ -155,13 +157,147 @@ describe("generateGroundedEmail (zero-key local engine)", () => {
     }
   });
 
-  it("shortens school names for prose", () => {
+  it("shortens school names and computes clean initials without punctuation", () => {
     expect(shortSchoolName("IIT Delhi (B.Tech CS)")).toBe("IIT Delhi");
     expect(
       shortSchoolName("University of Petroleum and Energy Studies (UPES) Dehradun, India")
     ).toBe("UPES");
     expect(shortSchoolName("NIT Surathkal, India")).toBe("NIT Surathkal");
     expect(shortSchoolName(undefined)).toBe("");
+
+    expect(getInitials("Vikram Nair (Edited)")).toBe("VN");
+    expect(getInitials("Dr. Vivek Raghavan")).toBe("VR");
+    expect(getInitials("(Test) Jane Doe")).toBe("JD");
+    expect(getInitials("Aarav")).toBe("AA");
+  });
+
+  it("avoids sparse-profile stutters, nested parens, false Title Case, and aligns subject/body credentials", async () => {
+    const sparseProfile: UserProfile = {
+      name: "Kiran Patel",
+      email: "",
+      headline: "",
+      location: "Bengaluru",
+      education: [],
+      pastCompanies: [],
+      skills: ["TypeScript"],
+      interests: [],
+      projects: [],
+      targetRoles: ["Full-Stack Engineer"],
+      targetStages: ["Seed"],
+      summary: "",
+      extractedFacts: [],
+    };
+    const sparseMatch = scoreFounderMatch(sparseProfile, SARVAM, VIVEK);
+
+    for (const tone of EMAIL_TONES) {
+      const draft = await generateGroundedEmail({
+        profile: sparseProfile,
+        startup: SARVAM,
+        founder: VIVEK,
+        match: sparseMatch,
+        tone,
+      });
+      expect(draft.body).not.toContain("(Engineer)");
+      expect(draft.body).not.toContain("(Full-Stack Engineer)");
+      expect(draft.body).toContain("\n\n");
+      expect(draft.qualityChecks.concise).toBe(true);
+    }
+
+    // Subject & body credential alignment: Diya (Ex-Razorpay, Ex-Flipkart) -> Lalit Keshre (Ex-Flipkart)
+    const startups = dataset.startups as Startup[];
+    const founders = dataset.founders as Founder[];
+    const groww = startups.find((s) => s.id === "groww")!;
+    const lalit = founders.find((f) => f.id === "lalit-keshre")!;
+    const diya = SAMPLE_PROFILES[1].profile;
+    const growwMatch = scoreFounderMatch(diya, groww, lalit);
+    const conciseDraft = await generateGroundedEmail({
+      profile: diya,
+      startup: groww,
+      founder: lalit,
+      match: growwMatch,
+      tone: "concise",
+    });
+    expect(conciseDraft.subject).toContain("Ex-Flipkart");
+    expect(conciseDraft.body).toContain("ex-Flipkart");
+
+    // Nested parens & false Title Case cleanup on Rohan's SpecDiff project
+    const rohan = SAMPLE_PROFILES[2].profile;
+    const last9Match = scoreFounderMatch(rohan, LAST9, NISHANT);
+    const rohanDraft = await generateGroundedEmail({
+      profile: rohan,
+      startup: LAST9,
+      founder: NISHANT,
+      match: last9Match,
+      tone: "builder",
+    });
+    expect(rohanDraft.body).not.toMatch(/\([^)]*\(/); // no nested parens
+    expect(rohanDraft.body).not.toContain("SpecDiff (Zero-config");
+
+    // Prukalpa Sankar grammar check: no 3rd-person "writes ... in her" after "you"
+    const atlan = startups.find((s) => s.id === "atlan")!;
+    const prukalpa = founders.find((f) => f.id === "prukalpa-sankar")!;
+    const prukalpaDraft = await generateGroundedEmail({
+      profile: SAMPLE_PROFILES[0].profile,
+      startup: atlan,
+      founder: prukalpa,
+      match: scoreFounderMatch(SAMPLE_PROFILES[0].profile, atlan, prukalpa),
+      tone: "product-hook",
+    });
+    expect(prukalpaDraft.body).not.toMatch(/\bwrites\b.*\bher\b/i);
+  });
+
+  it("sweeps all 62 founders for clean product-hook subjects and zero phantom groundedFacts across all 4 tones", async () => {
+    const startups = dataset.startups as Startup[];
+    const founders = dataset.founders as Founder[];
+    const startupById = new Map(startups.map((s) => [s.id, s]));
+    const aarav = SAMPLE_PROFILES[0].profile;
+
+    const danglingEndings = /\b(?:led|of|up|enabling|highlighting|closed|listing|series|for|from|with|into|across|as|the|an|and|or)$/i;
+
+    for (const founder of founders) {
+      const startup = startupById.get(founder.startupId)!;
+      const match = scoreFounderMatch(aarav, startup, founder);
+
+      for (const tone of EMAIL_TONES) {
+        const draft = await generateGroundedEmail({
+          profile: aarav,
+          startup,
+          founder,
+          match,
+          tone,
+        });
+
+        expect(draft.body, `${founder.id}/${tone}`).toContain("\n\n");
+
+        if (tone === "product-hook") {
+          const openParens = (draft.subject.match(/\(/g) ?? []).length;
+          const closeParens = (draft.subject.match(/\)/g) ?? []).length;
+          expect(openParens, `${founder.id}: ${draft.subject}`).toBe(closeParens);
+          expect(draft.subject, `${founder.id}: ${draft.subject}`).not.toMatch(danglingEndings);
+          expect(draft.subject, `${founder.id}: ${draft.subject}`).not.toMatch(
+            new RegExp(`^${startup.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:\\s+\\w+\\s+${startup.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'s`, "i")
+          );
+        }
+
+        // Verify ZERO phantom groundedFacts: every listed company/education/skill must appear in subject or body
+        const fullLower = `${draft.subject}\n${draft.body}`.toLowerCase();
+        for (const gf of draft.groundedFacts) {
+          if (gf.fact.startsWith("Prior company: ")) {
+            const company = gf.fact.slice("Prior company: ".length).trim().toLowerCase();
+            expect(fullLower, `Phantom company fact on ${founder.id}/${tone}: ${gf.fact}`).toContain(company);
+          }
+          if (gf.fact.startsWith("Education: ")) {
+            const school = shortSchoolName(gf.fact.slice("Education: ".length)).toLowerCase();
+            expect(fullLower, `Phantom education fact on ${founder.id}/${tone}: ${gf.fact}`).toContain(school);
+          }
+          if (gf.fact.startsWith("Skills: ")) {
+            for (const skill of gf.fact.slice("Skills: ".length).split(",").map((s) => s.trim())) {
+              expect(fullLower, `Phantom skill fact on ${founder.id}/${tone}: ${skill}`).toContain(skill.toLowerCase());
+            }
+          }
+        }
+      }
+    }
   });
 
   it("never hallucinates a shared alma mater in alumni tone when colleges differ", async () => {
@@ -203,6 +339,18 @@ describe("generateGroundedEmail (zero-key local engine)", () => {
     );
     expect(checks.noBuzzwords).toBe(false);
     expect(checks.clearCta).toBe(false);
+
+    // Merely mentioning startup.name with zero shared facts or hook tokens must NOT pass hasSharedHook
+    const emptyMatch = { ...match, sharedFacts: [] };
+    const genericChecks = evaluateEmailQuality(
+      "Hello Sarvam AI",
+      "Hi Vivek, I really admire Sarvam AI and would love to join your team. Can we chat?",
+      emptyMatch,
+      "builder",
+      VIVEK,
+      SARVAM
+    );
+    expect(genericChecks.hasSharedHook).toBe(false);
   });
 
   it("supports optional Ollama/BYOK upgrade and rejects hallucinated buzzword outputs", async () => {

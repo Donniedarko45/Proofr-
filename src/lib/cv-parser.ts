@@ -62,6 +62,7 @@ export async function extractTextFromPdfBuffer(
 export function normalizeExtractedText(text: string): string {
   return text
     .replace(/\u0000/g, "")
+    .replace(/[\u200b-\u200d\ufeff\u00ad]/g, "")
     .replace(/\ufb01/g, "fi")
     .replace(/\ufb02/g, "fl")
     .replace(/\r\n/g, "\n")
@@ -99,7 +100,11 @@ const SKILL_TAXONOMY: PatternEntry[] = [
   { canonical: "Python", patterns: [kw("Python"), kw("Python3")] },
   {
     canonical: "Go",
-    patterns: [kw("Golang"), kw("Go lang"), /(?<![A-Za-z0-9])Go(?=\s*[,/|)\n•-]|(?:\s+(?:services|backend|microservices|runtime|concurrency)))/],
+    patterns: [
+      kw("Golang"),
+      kw("Go lang"),
+      /(?<![A-Za-z0-9-])Go(?!-to\b)(?=\s*[,/|)\n•]|(?:\s+[—–-]\s)|(?:\s+(?:services|backend|microservices|runtime|concurrency|developer|engineer)))/,
+    ],
   },
   { canonical: "Rust", patterns: [kw("Rust"), kw("Rustlang")] },
   { canonical: "Java", patterns: [/(?<![A-Za-z0-9])Java(?!Script)(?![A-Za-z0-9])/i] },
@@ -306,7 +311,13 @@ const INSTITUTION_TAXONOMY: PatternEntry[] = [
 
   // Global Universities
   { canonical: "Stanford University", patterns: [kw("Stanford University"), kw("Stanford")] },
-  { canonical: "MIT", patterns: [kw("Massachusetts Institute of Technology"), /(?<![A-Za-z0-9])MIT(?!\s+Manipal)(?![A-Za-z0-9])/] },
+  {
+    canonical: "MIT",
+    patterns: [
+      kw("Massachusetts Institute of Technology"),
+      /(?<![A-Za-z0-9])MIT(?!\s+(?:Manipal|Licen[cs]e))(?![A-Za-z0-9])/,
+    ],
+  },
   { canonical: "Carnegie Mellon University", patterns: [kw("Carnegie Mellon"), kwCaseSensitive("CMU")] },
   { canonical: "UC Berkeley", patterns: [kw("UC Berkeley"), kw("University of California, Berkeley")] },
   { canonical: "Harvard University", patterns: [kw("Harvard University"), kw("Harvard")] },
@@ -522,6 +533,32 @@ const SECTION_HEADINGS: { key: keyof SectionMap; pattern: RegExp }[] = [
   },
 ];
 
+const INLINE_SECTION_HEADINGS: { key: keyof SectionMap; pattern: RegExp }[] = [
+  {
+    key: "summary",
+    pattern: /^(?:summary|about(?:\s+me)?|profile|objective|bio)\s*:\s*(.+)$/i,
+  },
+  {
+    key: "experience",
+    pattern:
+      /^(?:work\s+experience|experience|employment(?:\s+history)?|internships?|professional\s+experience)\s*:\s*(.+)$/i,
+  },
+  {
+    key: "education",
+    pattern: /^(?:education|academics?|academic\s+background)\s*:\s*(.+)$/i,
+  },
+  {
+    key: "projects",
+    pattern:
+      /^(?:projects?|selected\s+projects?|key\s+projects?|personal\s+projects?|open\s+source(?:\s+&\s+projects?)?|side\s+projects?)\s*:\s*(.+)$/i,
+  },
+  {
+    key: "skills",
+    pattern:
+      /^(?:skills?|technical\s+skills?|tech\s+stack|technologies|tools\s+&\s+technologies)\s*:\s*(.+)$/i,
+  },
+];
+
 function splitSections(text: string): SectionMap {
   const sections: SectionMap = {
     header: "",
@@ -546,6 +583,8 @@ function splitSections(text: string): SectionMap {
     // Check if the line is a markdown heading or uppercase/standalone section header
     const cleanHeading = trimmed.replace(/^#+\s*/, "").replace(/[*_]/g, "").trim();
     let matchedSection: keyof SectionMap | null = null;
+    let inlineRemainder: string | null = null;
+
     if (cleanHeading.length <= 42) {
       for (const def of SECTION_HEADINGS) {
         if (def.pattern.test(cleanHeading)) {
@@ -563,8 +602,22 @@ function splitSections(text: string): SectionMap {
       }
     }
 
+    if (!matchedSection) {
+      for (const def of INLINE_SECTION_HEADINGS) {
+        const inlineMatch = cleanHeading.match(def.pattern);
+        if (inlineMatch) {
+          matchedSection = def.key;
+          inlineRemainder = inlineMatch[1].trim();
+          break;
+        }
+      }
+    }
+
     if (matchedSection) {
       current = matchedSection;
+      if (inlineRemainder) {
+        sections[current] += `${inlineRemainder}\n`;
+      }
       continue;
     }
 
@@ -572,6 +625,13 @@ function splitSections(text: string): SectionMap {
   }
 
   return sections;
+}
+
+function stripUrlsAndEmails(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/(?:www\.)?(?:linkedin|github|twitter|x)\.com\/\S+/gi, " ")
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, " ");
 }
 
 function matchTaxonomy(text: string, taxonomy: PatternEntry[]): string[] {
@@ -585,8 +645,18 @@ function matchTaxonomy(text: string, taxonomy: PatternEntry[]): string[] {
 }
 
 function extractEmail(text: string): string {
-  const match = text.match(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/);
-  return match ? match[0].toLowerCase() : "";
+  const direct = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  if (direct) return direct[0].toLowerCase();
+
+  // Recover emails split by PDF text-run spacing around "@" or "."
+  const spaced = text.match(
+    /([A-Za-z0-9._%+-]+)\s*@\s*([A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)+)/
+  );
+  if (spaced) {
+    const candidate = `${spaced[1]}@${spaced[2].replace(/\s+/g, "")}`.toLowerCase();
+    if (z.email().safeParse(candidate).success) return candidate;
+  }
+  return "";
 }
 
 function extractName(text: string, email: string): string {
@@ -676,26 +746,23 @@ function extractEducation(text: string, educationSection: string): string[] {
   const results: string[] = [];
   const eduLines = educationSection
     .split("\n")
-    .map((l) => l.trim())
+    .map((l) => stripUrlsAndEmails(l).trim())
     .filter(Boolean);
   const allSanitizedLines = text
     .split("\n")
-    .map((l) =>
-      l
-        .replace(/https?:\/\/\S+/gi, " ")
-        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, " ")
-        .trim()
-    )
+    .map((l) => stripUrlsAndEmails(l).trim())
     .filter(Boolean);
 
+  const hasDedicatedEducation = eduLines.length > 0;
+
   for (const inst of INSTITUTION_TAXONOMY) {
-    // Prefer matching inside the dedicated Education section first
+    // Prefer matching inside the dedicated Education section when present
     let sourceLines = eduLines;
     let matchedLineIdx = eduLines.findIndex((line) =>
       inst.patterns.some((p) => p.test(line))
     );
 
-    if (matchedLineIdx === -1) {
+    if (matchedLineIdx === -1 && !hasDedicatedEducation) {
       sourceLines = allSanitizedLines;
       matchedLineIdx = allSanitizedLines.findIndex((line) =>
         inst.patterns.some((p) => p.test(line))
@@ -728,21 +795,40 @@ function extractEducation(text: string, educationSection: string): string[] {
   return uniqueStrings(results);
 }
 
+const NON_EMPLOYER_PRODUCT_PHRASES =
+  /\b(?:google\s+(?:fonts|analytics|maps|colab|sheets|docs|drive|play|search|ads|chrome|meet|calendar)|apple\s+(?:silicon|pay|watch|store|music|tv|pencils?)|amazon\s+(?:s3|ec2|ecs|eks|rds|sqs|sns|ses|bedrock|dynamodb|web\s+services)|microsoft\s+(?:word|excel|office|powerpoint|teams|azure)|cloudflare\s+(?:workers|pages|r2|d1)|stripe\s+(?:api|checkout|webhooks?|connect)|razorpay\s+(?:api|checkout|webhooks?)|linkedin\s+profile)\b/gi;
+
+const ASPIRATIONAL_LINE_REGEX =
+  /\b(?:seeking|looking\s+for|targeting|interested\s+in|applying\s+to|want\s+to\s+join|aspiring\s+to)\b/i;
+
+function stripCompanyNoise(text: string): string {
+  return stripUrlsAndEmails(text)
+    .replace(NON_EMPLOYER_PRODUCT_PHRASES, " ")
+    .split("\n")
+    .filter((line) => !ASPIRATIONAL_LINE_REGEX.test(line))
+    .join("\n");
+}
+
 function extractPastCompanies(
   text: string,
   experienceSection: string,
-  educationEntries: string[]
+  educationEntries: string[],
+  summarySection = ""
 ): string[] {
   const educationLower = educationEntries.join(" ").toLowerCase();
   const companies: string[] = [];
 
-  // 1. Check known companies across full text (skipping matches that only appear in email domain/URLs unless also in body)
-  const textWithoutUrlsAndEmails = text
-    .replace(/https?:\/\/\S+/gi, " ")
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, " ");
+  const hasExperienceSection = experienceSection.trim().length > 0;
+  // Scope KNOWN_COMPANIES strictly to Experience when present; otherwise strip summary/objective & product mentions
+  const fallbackWithoutSummary = summarySection.trim()
+    ? text.replace(summarySection, " ")
+    : text;
+  const companySearchText = stripCompanyNoise(
+    hasExperienceSection ? experienceSection : fallbackWithoutSummary
+  );
 
   for (const entry of KNOWN_COMPANIES) {
-    if (entry.patterns.some((p) => p.test(textWithoutUrlsAndEmails))) {
+    if (entry.patterns.some((p) => p.test(companySearchText))) {
       // Avoid mistaking "Scaler School of Technology" in education for Scaler employment unless in experience
       if (
         entry.canonical === "Scaler" &&
@@ -756,7 +842,9 @@ function extractPastCompanies(
   }
 
   // 2. Heuristic role-at-company extraction from experience section (catches unlisted startups)
-  const expText = experienceSection || text;
+  const expText = hasExperienceSection
+    ? stripCompanyNoise(experienceSection)
+    : stripCompanyNoise(fallbackWithoutSummary);
   const expLines = expText
     .split("\n")
     .map((l) => l.replace(/^[-•*]\s*/, "").trim())
@@ -777,13 +865,28 @@ function extractPastCompanies(
       if (candidate) companies.push(candidate);
     }
 
-    // Pattern B: "Acme Labs — Founding Engineer" or "Acme Labs | Backend Intern"
+    // Pattern B: "Acme Labs — Founding Engineer" OR "Founding Engineer — Stealth AI Labs"
     const sepMatch = line.match(
-      /^([A-Z][A-Za-z0-9&.'-]*(?:\s+[A-Z][A-Za-z0-9&.'-]*){0,2})\s*[—–|-]\s*(.+)$/
+      /^([A-Za-z0-9&.'\s/+()-]{2,55}?)\s*(?:[—–|]|\s-\s)\s*(.+)$/
     );
-    if (sepMatch && roleKeywords.test(sepMatch[2]) && !roleKeywords.test(sepMatch[1])) {
-      const candidate = cleanCompanyCandidate(sepMatch[1]);
-      if (candidate) companies.push(candidate);
+    if (sepMatch) {
+      const left = sepMatch[1].trim();
+      const right = sepMatch[2].split(/[|]/)[0].replace(/,\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|\d{4}).*$/i, "").trim();
+      if (
+        roleKeywords.test(right) &&
+        !roleKeywords.test(left) &&
+        /^[A-Z]/.test(left)
+      ) {
+        const candidate = cleanCompanyCandidate(left);
+        if (candidate) companies.push(candidate);
+      } else if (
+        roleKeywords.test(left) &&
+        !roleKeywords.test(right) &&
+        /^[A-Z]/.test(right)
+      ) {
+        const candidate = cleanCompanyCandidate(right);
+        if (candidate) companies.push(candidate);
+      }
     }
 
     // Pattern C: "Ex-Company"
@@ -976,10 +1079,17 @@ function extractLocation(text: string, headerSection: string): string {
 function extractTargetStages(text: string): StartupStage[] {
   const found: StartupStage[] = [];
   if (/\bpre[-\s]?seed\b/i.test(text)) found.push("Pre-seed");
-  if (/\bseed(?:\s+stage|\s+round|\s+startups?)?\b/i.test(text)) found.push("Seed");
+  if (
+    /\bseed(?:[-\s]+(?:stage|round|startups?|funded)|(?:\s*(?:\/|,|&|\bor\b)\s*series))\b/i.test(
+      text
+    ) ||
+    /\bpre[-\s]?seed\s*(?:\/|,|&|\bor\b)\s*seed\b/i.test(text)
+  ) {
+    found.push("Seed");
+  }
   if (/\bseries\s*a\b/i.test(text)) found.push("Series A");
   if (/\bseries\s*b\b/i.test(text)) found.push("Series B");
-  if (/\bgrowth(?:\s+stage)?\b/i.test(text)) found.push("Growth");
+  if (/\bgrowth[-\s]+(?:stage|round|startups?)\b/i.test(text)) found.push("Growth");
   if (/\bbootstrapped\b/i.test(text)) found.push("Bootstrapped");
 
   if (found.length === 0 && /\bearly[-\s]?stage\b/i.test(text)) {
@@ -1045,6 +1155,13 @@ function extractHeadline(
   for (const line of lines.slice(0, 4)) {
     if (line === name) continue;
     if (/@|https?:\/\/|linkedin\.com|github\.com|\+91|\d{6,}/i.test(line)) {
+      continue;
+    }
+    if (
+      /^(?:education|experience|skills?|projects?|summary|objective|contact|email|phone|location|address|languages?|certifications?)\s*:/i.test(
+        line
+      )
+    ) {
       continue;
     }
     if (line.length >= 10 && line.length <= 95) {
@@ -1175,7 +1292,8 @@ export function extractProfileFromText(
   const pastCompanies = extractPastCompanies(
     cleaned,
     sections.experience,
-    education
+    education,
+    sections.summary
   );
   const skills = matchTaxonomy(cleaned, SKILL_TAXONOMY);
   const interests = matchTaxonomy(cleaned, INTEREST_TAXONOMY);
@@ -1200,7 +1318,7 @@ export function extractProfileFromText(
 
   // Merge user-provided overrides cleanly
   const mergedName = overrides?.name?.trim() || name;
-  const rawEmail = overrides?.email !== undefined ? overrides.email.trim() : email;
+  const rawEmail = overrides?.email?.trim() || email;
   const validEmail =
     rawEmail && z.email().safeParse(rawEmail).success ? rawEmail : "";
 

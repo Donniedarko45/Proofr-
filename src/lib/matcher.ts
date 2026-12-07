@@ -9,7 +9,7 @@ import {
   type StartupStage,
   type UserProfile,
 } from "./types";
-import { normalizeToken, uniqueStrings } from "./utils";
+import { getFirstName, normalizeToken, uniqueStrings } from "./utils";
 
 // ---------------------------------------------------------------------------
 // Constants & Transparent Dimension Weights (Sum = 100)
@@ -233,11 +233,21 @@ const COMPANY_ECOSYSTEMS: Record<string, string[]> = {
   ],
 };
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasWholePhrase(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const re = new RegExp(`(?<![a-z0-9])${escapeRegExp(needle)}(?![a-z0-9])`, "i");
+  return re.test(haystack);
+}
+
 function getCompanyEcosystems(companyCanonical: string): string[] {
   const lower = companyCanonical.toLowerCase();
   const matched: string[] = [];
   for (const [cluster, members] of Object.entries(COMPANY_ECOSYSTEMS)) {
-    if (members.some((m) => lower === m || lower.includes(m))) {
+    if (members.some((m) => lower === m || hasWholePhrase(lower, m))) {
       matched.push(cluster);
     }
   }
@@ -485,7 +495,7 @@ function scoreEducation(
           reason: {
             category: "education",
             label: tierLabel,
-            detail: `You studied at ${u.canonical}; ${founder.name.split(" ")[0]} studied at ${f.canonical} (different campuses in the same peer network)`,
+            detail: `You studied at ${u.canonical}; ${getFirstName(founder.name)} studied at ${f.canonical} (different campuses in the same peer network)`,
             scoreContribution: tierScore,
           },
           sharedFacts: [], // Keep sharedFacts strictly for exact shared facts
@@ -569,7 +579,7 @@ function scoreCompany(
           reason: {
             category: "company",
             label: "Adjacent Startup Ecosystem",
-            detail: `Your experience at ${uc} overlaps with ${founder.name.split(" ")[0]}'s background at ${fc} (${sharedEco})`,
+            detail: `Your experience at ${uc} overlaps with ${getFirstName(founder.name)}'s background at ${fc} (${sharedEco})`,
             scoreContribution: 9,
           },
           sharedFacts: [],
@@ -606,11 +616,17 @@ function scoreSkills(
     ...founder.skillsAndDomains,
   ]);
 
+  if (profile.skills.length === 0 && profile.projects.length === 0) {
+    return { score: 0, sharedFacts: [] };
+  }
+
   const userSkillMap = new Map(
     profile.skills.map((s) => [normalizeToken(s), s])
   );
+  // Treat structured profile.skills and profile.projects as authoritative —
+  // never mine profile.summary so deleted skills cannot trigger phantom matches.
   const userFullContext = normalizeToken(
-    [...profile.skills, ...profile.projects, profile.summary, profile.headline].join(" ")
+    [...profile.skills, ...profile.projects].join(" ")
   );
 
   // Exact tech-stack / domain overlap
@@ -622,11 +638,9 @@ function scoreSkills(
       exactOverlaps.push(userSkillMap.get(normTag)!);
       continue;
     }
-    // Whole-word match inside user's skills/projects/summary (only for tags >= 3 chars or exact special tokens like Go/C++)
+    // Whole-word match inside user's structured skills & projects (only for tags >= 3 chars)
     if (normTag.length >= 3) {
-      const escaped = normTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const re = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, "i");
-      if (re.test(userFullContext)) {
+      if (hasWholePhrase(userFullContext, normTag)) {
         exactOverlaps.push(tag);
       }
     }
@@ -644,8 +658,6 @@ function scoreSkills(
       ...profile.skills,
       ...profile.skills, // boost explicit skills
       ...profile.projects,
-      profile.headline,
-      profile.summary,
     ],
     idfMap
   );
@@ -675,7 +687,7 @@ function scoreSkills(
 
   const detail =
     uniqueExact.length > 0
-      ? `Direct overlap on ${uniqueExact.slice(0, 5).join(", ")} with ${startup.name}'s stack & ${founder.name.split(" ")[0]}'s domain`
+      ? `Direct overlap on ${uniqueExact.slice(0, 5).join(", ")} with ${startup.name}'s stack & ${getFirstName(founder.name)}'s domain`
       : `Strong technical alignment with ${startup.name}'s ${startup.sector} stack (${startup.techStack.slice(0, 4).join(", ")})`;
 
   const sharedFacts =
@@ -715,21 +727,19 @@ function scoreInterests(
     startup.recentNewsHook,
   ].join(" ");
   const normalizedTarget = normalizeToken(targetInterestText);
+  const targetTokens = new Set(tokenizeText(targetInterestText));
 
   const matchedInterests: string[] = [];
   for (const interest of userInterestList) {
     const norm = normalizeToken(interest);
     if (!norm) continue;
-    // Direct substring match or significant token overlap
-    if (normalizedTarget.includes(norm)) {
+    // Whole-phrase boundary match or exact token-set match (never substring hits like "ai" in "daily")
+    if (hasWholePhrase(normalizedTarget, norm)) {
       matchedInterests.push(interest);
       continue;
     }
     const tokens = tokenizeText(interest);
-    if (
-      tokens.length > 0 &&
-      tokens.every((t) => normalizedTarget.includes(t))
-    ) {
+    if (tokens.length > 0 && tokens.every((t) => targetTokens.has(t))) {
       matchedInterests.push(interest);
     }
   }
@@ -737,7 +747,7 @@ function scoreInterests(
   const uniqueMatched = uniqueStrings(matchedInterests);
 
   const userVec = buildExpandedVector(
-    [...profile.interests, ...profile.projects, profile.summary],
+    [...profile.interests, ...profile.projects],
     idfMap
   );
   const targetVec = buildExpandedVector(
@@ -766,7 +776,7 @@ function scoreInterests(
 
   const detail =
     uniqueMatched.length > 0
-      ? `Aligned interests in ${uniqueMatched.slice(0, 3).join(", ")} matching ${founder.name.split(" ")[0]} & ${startup.name}`
+      ? `Aligned interests in ${uniqueMatched.slice(0, 3).join(", ")} matching ${getFirstName(founder.name)} & ${startup.name}`
       : `Your projects and background align closely with ${startup.name}'s mission (${startup.tagline})`;
 
   return {
@@ -831,6 +841,7 @@ function scoreRoleFit(
   let rolePts = 0;
   const matchedRoles: string[] = [];
   const hiringNorm = startup.hiringFocus.map((h) => normalizeToken(h));
+  const hiringTokenSets = startup.hiringFocus.map((h) => new Set(tokenizeText(h)));
 
   for (const role of profile.targetRoles) {
     const roleTokens = tokenizeText(role).filter(
@@ -838,8 +849,10 @@ function scoreRoleFit(
     );
     if (roleTokens.length === 0) continue;
 
-    const hit = hiringNorm.some((h) =>
-      roleTokens.some((rt) => h.includes(rt))
+    const hit = hiringNorm.some((h, idx) =>
+      roleTokens.some(
+        (rt) => hiringTokenSets[idx].has(rt) || hasWholePhrase(h, rt)
+      )
     );
     if (hit) {
       matchedRoles.push(role);

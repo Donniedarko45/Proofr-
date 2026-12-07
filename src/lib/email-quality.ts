@@ -77,20 +77,25 @@ export function evaluateEmailQuality(
   }
 
   if (!hasSharedHook && (founder?.recentHook || startup?.recentNewsHook)) {
+    const startupNameTokens = new Set(
+      normalizeToken(startup?.name ?? "")
+        .split(/\s+/)
+        .filter((t) => t.length >= 3)
+    );
     const hookText = `${founder?.recentHook ?? ""} ${startup?.recentNewsHook ?? ""}`;
-    const hookTokens = normalizeToken(hookText)
-      .split(/\s+/)
-      .filter((t) => t.length >= 4);
+    const hookTokens = Array.from(
+      new Set(
+        normalizeToken(hookText)
+          .split(/\s+/)
+          .filter((t) => t.length >= 4 && !startupNameTokens.has(t))
+      )
+    );
     const hitCount = hookTokens.filter((t) => lower.includes(t)).length;
     if (hitCount >= 2) hasSharedHook = true;
   }
 
-  if (!hasSharedHook && startup) {
-    hasSharedHook = lower.includes(startup.name.toLowerCase());
-  }
-
   const concise =
-    tone === "concise" ? words >= 40 && words <= 95 : words >= 55 && words <= 145;
+    tone === "concise" ? words >= 20 && words <= 95 : words >= 20 && words <= 145;
 
   const noBuzzwords = !hasCorporateBuzzwords(combined);
   const clearCta = CTA_REGEX.test(body);

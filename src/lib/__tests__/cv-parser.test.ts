@@ -186,6 +186,7 @@ describe("extractProfileFromText", () => {
       Ananya Joshi
       ananya@example.com
       I enjoy going to hackathons and building good JavaScript and React UIs.
+      Owned Go-to-market launches and go-to-market analytics.
       IIIT Hyderabad B.Tech CSE.
     `);
 
@@ -196,6 +197,60 @@ describe("extractProfileFromText", () => {
     expect(profile.education.some((e) => e.includes("IIIT Hyderabad"))).toBe(
       true
     );
+  });
+
+  it("prevents false-positive companies, MIT License education, and non-stage keywords", () => {
+    const resume = `
+Karthik Subramanian
+linkedin.com/in/karthiksub | github.com/karthiksub | karthik@example.org
+
+OBJECTIVE
+Seeking a Founding Engineer role at Razorpay, Zepto, or Sarvam AI (Series B focus).
+Drove 3x revenue growth and managed database seed data migrations.
+
+EDUCATION
+B.Tech Computer Science, NIT Surathkal (2020 - 2024)
+
+EXPERIENCE
+Founding Engineer — Stealth AI Labs (2024 - Present)
+- Built Next.js dashboards using Google Fonts on Apple Silicon.
+
+PROJECTS
+OpenTool — Contributed to MIT License CLI written in TypeScript
+`;
+
+    const profile = extractProfileFromText(resume);
+
+    expect(profile.pastCompanies).toContain("Stealth AI Labs");
+    expect(profile.pastCompanies).not.toContain("LinkedIn");
+    expect(profile.pastCompanies).not.toContain("Razorpay");
+    expect(profile.pastCompanies).not.toContain("Zepto");
+    expect(profile.pastCompanies).not.toContain("Sarvam AI");
+    expect(profile.pastCompanies).not.toContain("Google");
+    expect(profile.pastCompanies).not.toContain("Apple");
+
+    expect(profile.education.some((e) => e.includes("NIT Surathkal"))).toBe(true);
+    expect(profile.education.some((e) => /\bMIT\b/.test(e))).toBe(false);
+
+    expect(profile.targetStages).toEqual(["Series B"]);
+  });
+
+  it("extracts email from pipe-delimited PDF header and never sets headline to Education:", async () => {
+    const pdfBytes = createSyntheticPdf([
+      "Ananya Verma",
+      "ananya.verma@example.org | Bengaluru, India | github.com/ananyav",
+      "Education: B.Tech Computer Science, IIT Bombay (2022 - 2026)",
+      "Experience: Backend Intern at Razorpay",
+      "Skills: Python, TypeScript, PostgreSQL",
+    ]);
+
+    const extracted = await extractTextFromPdfBuffer(pdfBytes);
+    const profile = extractProfileFromText(extracted, { email: "" });
+
+    expect(profile.name).toBe("Ananya Verma");
+    expect(profile.email).toBe("ananya.verma@example.org");
+    expect(profile.headline).not.toMatch(/^Education:/i);
+    expect(profile.education.some((e) => e.includes("IIT Bombay"))).toBe(true);
   });
 
   it("merges user overrides cleanly while preserving schema validity", () => {

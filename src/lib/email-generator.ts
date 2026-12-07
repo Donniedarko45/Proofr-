@@ -22,7 +22,6 @@ import {
   getFirstName,
   normalizeToken,
   shortSchoolName,
-  uniqueStrings,
 } from "./utils";
 
 export { evaluateEmailQuality, hasCorporateBuzzwords };
@@ -156,11 +155,21 @@ function formatProjectPhrase(rawProject: string): string {
   const dashSplit = cleaned.split(/\s*[—–]\s*/);
   if (dashSplit.length >= 2 && dashSplit[0].length <= 40) {
     const title = dashSplit[0].trim();
-    const desc = truncateWords(dashSplit.slice(1).join(" — ").trim(), 14);
-    // Title-case descriptions ("Self-Healing Distributed Object Storage") keep their capitals
-    const leadingWords = desc.split(/\s+/).slice(0, 3);
-    const isTitleCase = leadingWords.filter((w) => /^[A-Z]/.test(w)).length >= 2;
-    return `${title} (${isTitleCase ? desc : lowerFirst(desc)})`;
+    let desc = truncateWords(dashSplit.slice(1).join(" — ").trim(), 14);
+    // Flatten inner parentheticals so we never emit nested parens like "SpecDiff (... (2.4k stars))"
+    desc = desc
+      .replace(/\s*\(([^)]+)\)/g, ", $1")
+      .replace(/\s*\([^)]*$/, "")
+      .replace(/\s+,/g, ",")
+      .replace(/[,;:-]+$/, "")
+      .trim();
+    // Preserve true Title Case product names ("Self-Healing Distributed Object Storage"),
+    // but lowercase normal sentence-case or hyphenated-adjective leads ("Sub-300ms ...", "Open-source ...").
+    const words = desc.split(/\s+/);
+    const isTrueTitleCase =
+      words.length >= 3 &&
+      words.every((w) => /^[A-Z][A-Za-z-]*$/.test(w) && !/\d/.test(w));
+    return `${title} (${isTrueTitleCase ? desc : lowerFirst(desc)})`;
   }
   return lowerFirst(truncateWords(cleaned, 18));
 }
@@ -171,14 +180,33 @@ function truncateWords(text: string, maxWords: number): string {
   return words.slice(0, maxWords).join(" ").replace(/[,;:-]+$/, "");
 }
 
-function pickShortCredential(profile: UserProfile): string {
-  const company = profile.pastCompanies[0];
-  const edu = shortSchoolName(profile.education[0]);
+function pickShortCredential(
+  profile: UserProfile,
+  sharedCompany?: string | null,
+  sharedCollege?: string | null
+): string {
+  const company = sharedCompany || profile.pastCompanies[0];
+  const edu = sharedCollege || shortSchoolName(profile.education[0]);
   if (company && edu) return `ex-${company} / ${edu}`;
   if (company) return `ex-${company}`;
   if (edu) return edu;
   if (profile.targetRoles[0]) return profile.targetRoles[0];
   return "Engineer";
+}
+
+function roleIntro(targetRole: string, shortCred: string): string {
+  const roleLower = targetRole.toLowerCase();
+  const credLower = shortCred.toLowerCase();
+  const isRedundant =
+    !credLower ||
+    credLower === roleLower ||
+    roleLower.includes(credLower) ||
+    credLower.includes(roleLower) ||
+    (credLower === "engineer" && /\b(?:engineer|developer|builder)\b/i.test(roleLower));
+  if (isRedundant) {
+    return `I'm ${aOrAn(targetRole)} ${targetRole}`;
+  }
+  return `I'm ${aOrAn(targetRole)} ${targetRole} (${shortCred})`;
 }
 
 const ROLE_TITLE_REGEX = /\b(?:engineers?|developers?|staff|designers?|scientists?|architects?|leads?)\b/i;
@@ -238,15 +266,256 @@ function sinceYouDid(hook: string): string {
 }
 
 const SUBJECT_TRAILING_STOPWORDS = new Set([
-  "a", "an", "and", "across", "as", "at", "by", "for", "from", "in", "into", "of", "on", "the", "to", "while", "with",
+  "a", "an", "and", "or", "across", "after", "ahead", "alongside", "as", "at", "backed", "before",
+  "by", "closed", "co-led", "concurrent", "digital", "during", "enabling", "first", "focused",
+  "following", "for", "from", "global", "growing", "her", "highlighting", "his", "in", "including",
+  "into", "its", "leading", "led", "listing", "modern", "multi-currency", "of", "okta", "on",
+  "our", "out", "outbound", "over", "past", "powering", "running", "scaling", "series",
+  "supporting", "that", "the", "their", "this", "through", "to", "under", "up", "via",
+  "while", "with", "your",
 ]);
 
-function subjectSnippet(text: string, maxWords: number): string {
-  const words = stripTrailingPeriod(text).split(/\s+/).slice(0, maxWords);
-  while (words.length > 2 && SUBJECT_TRAILING_STOPWORDS.has(words[words.length - 1].toLowerCase())) {
-    words.pop();
+function escapeRegexLiteral(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function stripDuplicateStartupPrefix(text: string, startupName: string): string {
+  const trimmed = stripTrailingPeriod(text);
+  const firstWord = startupName.trim().split(/\s+/)[0] ?? "";
+  const variants = Array.from(
+    new Set(
+      [startupName.trim(), firstWord.length >= 3 ? firstWord : ""].filter(Boolean)
+    )
+  ).sort((a, b) => b.length - a.length);
+
+  let out = trimmed;
+  for (const variant of variants) {
+    const escaped = escapeRegexLiteral(variant);
+    // "Scaled Bolna's real-time voice..." -> "Real-time voice..."
+    const possessiveLead = new RegExp(
+      `^(?:(?:co-?)?led|scaled|shared|closed|secured|guid(?:ed|ing)|steered|spearhead(?:ed|ing)|architect(?:ed|ing)|oversee(?:ing)?|leading|growing|built(?:\\s+out)?|expanded|announced|launched|engineered|helped\\s+scale|highlighted|rang\\s+the\\s+bell\\s+on)\\s+${escaped}(?:['’]s|['’])\\s+`,
+      "i"
+    );
+    if (possessiveLead.test(out)) {
+      out = out.replace(possessiveLead, "");
+      break;
+    }
+
+    // "Led Sarvam AI to unicorn status..." -> "Unicorn status..."
+    const targetLead = new RegExp(
+      `^(?:(?:co-?)?led|scaled|guid(?:ed|ing)|steered|spearhead(?:ed|ing)|helped\\s+scale)\\s+${escaped}\\s+(?:to|into|through)\\s+(?:its\\s+|a\\s+|an\\s+)?`,
+      "i"
+    );
+    if (targetLead.test(out)) {
+      out = out.replace(targetLead, "");
+      break;
+    }
+
+    // "Scaled Emergent past 12M user-built apps..." -> "Scaling past 12M user-built apps..."
+    const pastLead = new RegExp(
+      `^(?:(?:co-?)?led|scaled|guid(?:ed|ing)|steered)\\s+${escaped}\\s+past\\s+`,
+      "i"
+    );
+    if (pastLead.test(out)) {
+      out = out.replace(pastLead, "Scaling past ");
+      break;
+    }
+
+    // "Took Swiggy public..." -> "Going public..."
+    const tookPublic = new RegExp(`^took\\s+${escaped}\\s+public\\b`, "i");
+    if (tookPublic.test(out)) {
+      out = out.replace(tookPublic, "Going public");
+      break;
+    }
+
+    // "Growing SigNoz Cloud..." / "Shipped ToolJet 4.0..." -> drop repeated brand prefix
+    const verbBrand = new RegExp(
+      `^(?:growing|shipped|launched|leading)\\s+${escaped}\\s+`,
+      "i"
+    );
+    if (verbBrand.test(out)) {
+      out = out.replace(verbBrand, "");
+      break;
+    }
   }
-  return words.join(" ").replace(/[,;:—–-]+$/, "");
+
+  return out.trim();
+}
+
+function subjectSnippet(text: string, startupName: string, maxWords = 8): string {
+  let cleaned = stripDuplicateStartupPrefix(text, startupName);
+
+  // Stop before trailing subordinate/secondary clauses when a complete core phrase already precedes it
+  const clauseBreak = cleaned.match(
+    /^(.{14,}?)(?:,\s+(?:highlighting|growing|listing|while|after|following)|(?:\s+(?:as\s+the\s+|led\s+by|co-led\s+by|backed\s+by|focused\s+on|enabling|highlighting|while|after\s+scaling|after\s+hitting|concurrent\s+with|leading\s+into|ahead\s+of|without\s+raising|and\s+(?:closed|unveiled|spoke|announced|launched|steered|scaled|shared)|to\s+launch|to\s+expand|to\s+build|to\s+integrate|in\s+(?:January|February|March|April|May|June|July|August|September|October|November|December|mid-|late\s+|early\s+))))/i
+  );
+  if (clauseBreak && clauseBreak[1].trim().split(/\s+/).length >= 3) {
+    cleaned = clauseBreak[1].trim();
+  }
+
+  const rawWords = cleaned.split(/\s+/);
+  let words = rawWords.slice(0, maxWords);
+
+  // Never split atomic tokens like "Series A", "Gen 2", "Voice 4.0", "up to $600M"
+  if (words.length < rawWords.length) {
+    const last = words[words.length - 1]?.toLowerCase() ?? "";
+    if (last === "series" || last === "gen" || last === "voice" || last === "yc") {
+      words.push(rawWords[words.length]);
+    } else if (
+      last === "up" &&
+      rawWords[words.length]?.toLowerCase() === "to" &&
+      rawWords[words.length + 1]
+    ) {
+      words.push(rawWords[words.length], rawWords[words.length + 1]);
+    }
+  }
+
+  let joined = words.join(" ");
+  // Remove any unclosed opening parenthesis or stray closing parenthesis
+  joined = joined.replace(/\s*\([^)]*$/, "");
+  if (!joined.includes("(") && joined.includes(")")) {
+    joined = joined.replace(/\)/g, "");
+  }
+
+  // Trim trailing dangling prepositions, articles, conjunctions, and participles
+  // (preserving "Series A" where "A" is a funding round letter, not an article!)
+  words = joined.trim().split(/\s+/).filter(Boolean);
+  while (words.length > 2) {
+    const tail = words[words.length - 1].replace(/[,;:—–-]+$/, "").toLowerCase();
+    const prev = words[words.length - 2]?.replace(/[,;:—–-]+$/, "").toLowerCase() ?? "";
+    if (tail === "a" && prev === "series") break;
+    if (SUBJECT_TRAILING_STOPWORDS.has(tail) || tail.endsWith("-integrated")) {
+      words.pop();
+    } else {
+      break;
+    }
+  }
+
+  const final = words.join(" ").replace(/[,;:—–-]+$/, "").trim();
+  if (!final) return stripTrailingPeriod(text).split(/\s+/).slice(0, 6).join(" ");
+  return final.charAt(0).toUpperCase() + final.slice(1);
+}
+
+/**
+ * Filter candidate grounded facts so ONLY facts genuinely cited in `subject` or `body`
+ * are returned. Prevents phantom citations like listing a prior company that the chosen
+ * tone never mentioned.
+ */
+function filterCitedGroundedFacts(
+  candidates: GroundedFact[],
+  subject: string,
+  body: string
+): GroundedFact[] {
+  const combined = `${subject}\n${body}`;
+  const lowerCombined = combined.toLowerCase();
+  const normalizedCombined = normalizeToken(combined);
+
+  const kept: GroundedFact[] = [];
+  const seenKeys = new Set<string>();
+
+  const pushUnique = (source: "user" | "founder", fact: string) => {
+    const cleaned = fact.trim();
+    if (!cleaned) return;
+    const key = `${source}:${cleaned.toLowerCase()}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      kept.push({ source, fact: cleaned });
+    }
+  };
+
+  for (const item of candidates) {
+    const { source, fact } = item;
+
+    if (fact.startsWith("Skills: ")) {
+      const skills = fact
+        .slice("Skills: ".length)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const cited = skills.filter((s) => lowerCombined.includes(s.toLowerCase()));
+      if (cited.length > 0) {
+        pushUnique(source, `Skills: ${cited.join(", ")}`);
+      }
+      continue;
+    }
+
+    if (fact.startsWith("Education: ") || fact.startsWith("Founder alma mater: ")) {
+      const value = fact.replace(/^(?:Education|Founder alma mater):\s*/, "").trim();
+      const short = shortSchoolName(value).toLowerCase();
+      if (
+        lowerCombined.includes(value.toLowerCase()) ||
+        (short && lowerCombined.includes(short))
+      ) {
+        pushUnique(source, fact);
+      }
+      continue;
+    }
+
+    if (fact.startsWith("Prior company: ") || fact.startsWith("Founder prior company: ")) {
+      const company = fact.replace(/^(?:Prior company|Founder prior company):\s*/, "").trim();
+      if (company && lowerCombined.includes(company.toLowerCase())) {
+        pushUnique(source, fact);
+      }
+      continue;
+    }
+
+    if (fact.startsWith("Project: ")) {
+      const rawProj = fact.slice("Project: ".length).trim();
+      const title = rawProj.split(/\s*[—–]\s*/)[0]?.trim() ?? rawProj;
+      const titleTokens = normalizeToken(title)
+        .split(/\s+/)
+        .filter((t) => t.length >= 3);
+      if (
+        (title && lowerCombined.includes(title.toLowerCase())) ||
+        (titleTokens.length >= 2 &&
+          titleTokens.slice(0, 2).every((t) => normalizedCombined.includes(t)))
+      ) {
+        pushUnique(source, fact);
+      }
+      continue;
+    }
+
+    if (fact.startsWith("Hiring focus: ")) {
+      const focuses = fact
+        .slice("Hiring focus: ".length)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const cited = focuses.filter((focus) => {
+        const role = asRoleTitle(focus);
+        return (
+          lowerCombined.includes(focus.toLowerCase()) ||
+          (role !== null && lowerCombined.includes(role.toLowerCase()))
+        );
+      });
+      if (cited.length > 0) {
+        pushUnique(source, `Hiring focus: ${cited.join(", ")}`);
+      }
+      continue;
+    }
+
+    if (fact.includes(" hook: ")) {
+      const hookVal = fact.slice(fact.indexOf(" hook: ") + " hook: ".length);
+      const hookTokens = normalizeToken(hookVal)
+        .split(/\s+/)
+        .filter((t) => t.length >= 4);
+      const hits = hookTokens.filter((t) => normalizedCombined.includes(t)).length;
+      if (hits >= 2 || lowerCombined.includes(hookVal.slice(0, 24).toLowerCase())) {
+        pushUnique(source, fact);
+      }
+      continue;
+    }
+
+    // Generic fallback: require significant tokens from the fact to appear
+    const tokens = normalizeToken(fact)
+      .split(/\s+/)
+      .filter((t) => t.length >= 4);
+    if (tokens.length === 0 || tokens.some((t) => normalizedCombined.includes(t))) {
+      pushUnique(source, fact);
+    }
+  }
+
+  return kept;
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +535,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
   const sharedCompany = extractSharedCompany(match);
   const sharedStack = extractSharedStack(match);
   const bestProject = selectBestProject(profile, startup, founder);
-  const shortCred = pickShortCredential(profile);
+  const shortCred = pickShortCredential(profile, sharedCompany, sharedCollege);
   const targetRole = pickTargetRole(profile, startup);
   const hook = pickConcreteHook(founder, startup);
   const cleanCustomNote = customNote?.trim()
@@ -343,7 +612,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
     } else {
       subject = `${shortCred} → ${startup.name}`;
       paragraphs.push(
-        `Hi ${founderFirst}, I'm ${aOrAn(targetRole)} ${targetRole} (${shortCred}) and have been following ${startup.name} closely, especially ${sinceYouDid(hook)}.`
+        `Hi ${founderFirst}, ${roleIntro(targetRole, shortCred)} and have been following ${startup.name} closely, especially ${sinceYouDid(hook)}.`
       );
     }
 
@@ -363,7 +632,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
       `Open to a quick 15-min chat next week? Happy to send over a short walkthrough of my work.\n\nBest,\n${userFirst}`
     );
   } else if (tone === "product-hook") {
-    subject = `${startup.name}: ${subjectSnippet(hook, 7)}`;
+    subject = `${startup.name}: ${subjectSnippet(hook, startup.name, 8)}`;
 
     paragraphs.push(
       `Hi ${founderFirst}, saw that ${youDid(hook)} — that's what made me want to reach out.`
@@ -373,7 +642,7 @@ function composeLocalEmail(input: GenerateEmailInput): {
       ? `Fellow ${sharedCollege} builder here.`
       : sharedCompany
         ? `Fellow ex-${sharedCompany} engineer here.`
-        : `I'm ${aOrAn(targetRole)} ${targetRole} (${shortCred}).`;
+        : `${roleIntro(targetRole, shortCred)}.`;
 
     const proofSentence = bestProject
       ? `I recently shipped ${formatProjectPhrase(bestProject)}${stackText ? `, and I work daily in ${stackText}` : ""}.`
@@ -467,10 +736,11 @@ function composeLocalEmail(input: GenerateEmailInput): {
     .trim();
 
   const cleanSubject = subject.trim();
+  const formattedSubject = cleanSubject.charAt(0).toUpperCase() + cleanSubject.slice(1);
   return {
-    subject: cleanSubject.charAt(0).toUpperCase() + cleanSubject.slice(1),
+    subject: formattedSubject,
     body,
-    groundedFacts,
+    groundedFacts: filterCitedGroundedFacts(groundedFacts, formattedSubject, body),
   };
 }
 
@@ -635,16 +905,8 @@ export async function generateGroundedEmail(
     input.startup
   );
 
-  // Deduplicate groundedFacts
-  const uniqueFacts: GroundedFact[] = [];
-  const seenKeys = new Set<string>();
-  for (const item of local.groundedFacts) {
-    const key = `${item.source}:${item.fact.toLowerCase()}`;
-    if (!seenKeys.has(key)) {
-      seenKeys.add(key);
-      uniqueFacts.push(item);
-    }
-  }
+  // Re-verify grounded facts against the final subject & body (handles optional LLM rewrites too)
+  const citedFacts = filterCitedGroundedFacts(local.groundedFacts, subject, body);
 
   return EmailDraftSchema.parse({
     id: `draft-${crypto.randomUUID().slice(0, 12)}`,
@@ -654,13 +916,10 @@ export async function generateGroundedEmail(
     body,
     tone: input.tone,
     wordCount,
-    groundedFacts: uniqueFacts.slice(0, 8),
+    groundedFacts: citedFacts.slice(0, 8),
     qualityChecks,
     generatedBy,
     createdAt: now,
     updatedAt: now,
   });
 }
-
-// Re-export uniqueStrings helper use check avoided
-export { uniqueStrings };
