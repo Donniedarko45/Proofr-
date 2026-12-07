@@ -7,7 +7,7 @@ import { ApiError } from "./api";
 import { requireDb } from "./db/client";
 import { type StoredLlmSettings, type StoredSmtpSettings, userSettings } from "./db/schema";
 import { getServerEnv } from "./env";
-import { assertAllowedUrl, BlockedTargetError } from "./net-guard";
+import { assertAllowedHost, assertAllowedUrl, BlockedTargetError } from "./net-guard";
 import { decryptSecret, encryptSecret } from "./secrets";
 
 const DEFAULT_LLM: StoredLlmSettings = {
@@ -54,7 +54,7 @@ export async function getAccountSettings(userId: string): Promise<AccountSetting
 }
 
 /** Reject endpoints the server would refuse to call anyway, so users find out when saving. */
-function validateEndpoints(update: AccountSettingsUpdate): void {
+export function validateEndpoints(update: AccountSettingsUpdate): void {
   const env = getServerEnv();
   const policy = {
     allowPrivate: env.allowPrivateNetworkTargets,
@@ -63,6 +63,16 @@ function validateEndpoints(update: AccountSettingsUpdate): void {
   try {
     if (update.llm.provider === "ollama") assertAllowedUrl(update.llm.ollamaBaseUrl, policy);
     if (update.llm.provider === "byok") assertAllowedUrl(update.llm.byokBaseUrl, policy);
+    if (update.smtp.enabled) {
+      assertAllowedHost(update.smtp.host, policy.allowPrivate);
+      if (
+        !Number.isInteger(update.smtp.port) ||
+        update.smtp.port < 1 ||
+        update.smtp.port > 65535
+      ) {
+        throw new ApiError(400, "SMTP port must be between 1 and 65535.");
+      }
+    }
   } catch (error) {
     if (error instanceof BlockedTargetError) throw new ApiError(400, error.message);
     throw error;

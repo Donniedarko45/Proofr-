@@ -2,6 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as sendTestPost } from "@/app/api/send-test/route";
 import {
+  ownInboxAddresses,
   sendSafeTestEmail,
   validateSafeTestRecipient,
 } from "../mailer";
@@ -69,6 +70,26 @@ describe("Safe Test-Send Guardrail (validateSafeTestRecipient)", () => {
     expect(knownListMatch.allowed).toBe(false);
   });
 
+  it("BLOCKS trailing-dot startupDomain and +tag plus-addressing bypasses", () => {
+    const trailingDot = validateSafeTestRecipient({
+      to: "harshil@razorpay.com",
+      startupDomain: "razorpay.com.",
+      testMode: true,
+    });
+    expect(trailingDot.allowed).toBe(false);
+
+    const plusTag = validateSafeTestRecipient({
+      to: "harshil+outreach@gmail.com",
+      startupDomain: "razorpay.com",
+      knownFounderEmails: ["harshil@gmail.com"],
+      testMode: true,
+    });
+    expect(plusTag.allowed).toBe(false);
+    expect(plusTag.reason).toMatch(/founder email/i);
+    expect(plusTag.reason).toContain("Reach");
+    expect(plusTag.reason).not.toContain("Proofr");
+  });
+
   it("ALLOWS sending to user's own test inbox when testMode is true and domain differs", () => {
     const verdict = validateSafeTestRecipient({
       to: "kartik.test@example.com",
@@ -81,12 +102,12 @@ describe("Safe Test-Send Guardrail (validateSafeTestRecipient)", () => {
 });
 
 describe("sendSafeTestEmail", () => {
-  it("delivers via zero-config Ethereal test account with X-Proofr-Test-Mode header and previewUrl", async () => {
+  it("delivers via zero-config Ethereal test account with X-Reach-Test-Mode header and previewUrl", async () => {
     const sendMailMock = vi.fn().mockResolvedValue({
       messageId: "<test-msg-123@ethereal.email>",
     });
     vi.spyOn(nodemailer, "createTestAccount").mockResolvedValue({
-      user: "proofr.test@ethereal.email",
+      user: "reach.test@ethereal.email",
       pass: "secret-pass",
       smtp: { host: "smtp.ethereal.email", port: 587, secure: false },
       imap: { host: "imap.ethereal.email", port: 993, secure: true },
@@ -121,9 +142,12 @@ describe("sendSafeTestEmail", () => {
 
     expect(sendMailMock).toHaveBeenCalledTimes(1);
     const mailArgs = sendMailMock.mock.calls[0][0];
-    expect(mailArgs.headers["X-Proofr-Test-Mode"]).toBe("true");
-    expect(mailArgs.subject).toContain("[Proofr Test · Sarvam AI]");
-    expect(mailArgs.text).toContain("PROOFR SAFE TEST MODE");
+    expect(mailArgs.headers["X-Reach-Test-Mode"]).toBe("true");
+    expect(mailArgs.headers["X-Reach-Intended-Founder"]).toBe("Vivek Raghavan <Sarvam AI>");
+    expect(mailArgs.subject).toContain("[Reach Test · Sarvam AI]");
+    expect(mailArgs.text).toContain("REACH SAFE TEST MODE");
+    expect(mailArgs.text).not.toContain("PROOFR");
+    expect(mailArgs.html).toContain("REACH SAFE TEST MODE");
     expect(mailArgs.html).toContain("Vivek Raghavan");
   });
 
@@ -189,6 +213,47 @@ describe("sendSafeTestEmail", () => {
       expect(res.error).toContain("mailer@example.org");
     }
     expect(createTransportSpy).not.toHaveBeenCalled();
+  });
+
+  it("does NOT trust caller-supplied smtpConfig.from to bypass own-inbox policy", async () => {
+    const createTransportSpy = vi.spyOn(nodemailer, "createTransport");
+
+    const res = await sendSafeTestEmail({
+      to: "victim@unrelated-company.com",
+      subject: "Relay via forged from",
+      body: "Should be blocked.",
+      founderName: "Nishant Modak",
+      startupName: "Last9",
+      startupDomain: "last9.io",
+      testMode: true,
+      smtpConfig: {
+        host: "smtp.sendgrid.net",
+        port: 587,
+        secure: false,
+        user: "apikey",
+        pass: "sg-key",
+        from: "victim@unrelated-company.com",
+      },
+    });
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.blocked).toBe(true);
+    }
+    expect(createTransportSpy).not.toHaveBeenCalled();
+
+    // ownInboxAddresses only includes config.from when explicitly opted in (env SMTP).
+    const baseConfig = {
+      host: "smtp.sendgrid.net",
+      port: 587,
+      secure: false,
+      user: "apikey",
+      pass: "sg-key",
+      from: "ops@reach.example",
+    };
+    expect(ownInboxAddresses(baseConfig).has("ops@reach.example")).toBe(false);
+    expect(ownInboxAddresses(baseConfig, ["verified@user.example"]).has("verified@user.example")).toBe(true);
+    expect(ownInboxAddresses(baseConfig, [], { includeFrom: true }).has("ops@reach.example")).toBe(true);
   });
 
   it("pins the SMTP connection to the resolved address and checks TLS against the hostname", async () => {
@@ -267,6 +332,27 @@ describe("POST /api/send-test", () => {
     const data = await res.json();
     expect(data.ok).toBe(false);
     expect(data.blocked).toBe(true);
+    expect(data.error).toContain("Reach");
+    expect(data.error).not.toContain("Proofr");
+  });
+
+  it("returns 413 when request body exceeds 256 KB cap", async () => {
+    const req = new Request("http://localhost/api/send-test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        to: "my.inbox@example.com",
+        subject: "Oversized",
+        body: "a".repeat(300 * 1024),
+        founderName: "Vivek Raghavan",
+        startupName: "Sarvam AI",
+        startupDomain: "sarvam.ai",
+        testMode: true,
+      }),
+    });
+
+    const res = await sendTestPost(req);
+    expect(res.status).toBe(413);
   });
 
   it("returns 200 with Ethereal previewUrl on valid safe test send", async () => {

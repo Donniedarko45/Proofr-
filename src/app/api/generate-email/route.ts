@@ -10,7 +10,7 @@ import {
   StartupSchema,
   UserProfileSchema,
 } from "@/lib/types";
-import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
+import { type ApiContext, apiRoute, DAY, MINUTE, readJson } from "@/server/api";
 import { resolveUserLlmConfig } from "@/server/user-settings";
 
 export const runtime = "nodejs";
@@ -26,51 +26,27 @@ const GenerateEmailRequestSchema = z.object({
 });
 
 async function handle({ request, user }: ApiContext) {
-  try {
-    const body = await request.json();
-    const parsed = GenerateEmailRequestSchema.safeParse(body);
+  const data = await readJson(request, GenerateEmailRequestSchema, 256 * 1024);
+  const { profile, startup, founder, tone, customNote } = data;
+  // Signed-in users' LLM settings (and decrypted key) come from their account,
+  // never from the request.
+  const llmConfig = user ? await resolveUserLlmConfig(user.id) : data.llmConfig;
+  const match = data.match ?? scoreFounderMatch(profile, startup, founder);
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: parsed.error.issues
-            .map((i) => `${i.path.join(".") || "body"}: ${i.message}`)
-            .join("; "),
-        },
-        { status: 400 }
-      );
-    }
+  const draft = await generateGroundedEmail({
+    profile,
+    startup,
+    founder,
+    match,
+    tone,
+    customNote,
+    llmConfig,
+  });
 
-    const { profile, startup, founder, tone, customNote } = parsed.data;
-    // Signed-in users' LLM settings (and decrypted key) come from their account,
-    // never from the request.
-    const llmConfig = user ? await resolveUserLlmConfig(user.id) : parsed.data.llmConfig;
-    const match =
-      parsed.data.match ?? scoreFounderMatch(profile, startup, founder);
-
-    const draft = await generateGroundedEmail({
-      profile,
-      startup,
-      founder,
-      match,
-      tone,
-      customNote,
-      llmConfig,
-    });
-
-    return NextResponse.json({
-      ok: true,
-      draft,
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to generate email draft.";
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: 422 }
-    );
-  }
+  return NextResponse.json({
+    ok: true,
+    draft,
+  });
 }
 
 export const POST = apiRoute(

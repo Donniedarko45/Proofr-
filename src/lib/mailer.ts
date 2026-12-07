@@ -8,25 +8,25 @@ import { BlockedTargetError, resolvePublicAddress } from "@/server/net-guard";
 // ---------------------------------------------------------------------------
 
 export const SmtpConfigSchema = z.object({
-  host: z.string().trim().min(1),
+  host: z.string().trim().min(1).max(255),
   port: z.number().int().min(1).max(65535).default(587),
   secure: z.boolean().default(false),
-  user: z.string().trim().min(1),
-  pass: z.string().min(1),
-  from: z.string().trim().optional(),
+  user: z.string().trim().min(1).max(320),
+  pass: z.string().min(1).max(500),
+  from: z.string().trim().max(320).optional(),
 });
 
 export type SmtpConfig = z.infer<typeof SmtpConfigSchema>;
 
 export const SendSafeTestEmailInputSchema = z.object({
-  to: z.email("Recipient must be a valid email address."),
+  to: z.email("Recipient must be a valid email address.").max(320),
   subject: z.string().trim().min(1, "Subject is required.").max(200),
   body: z.string().trim().min(1, "Body is required.").max(10000),
-  founderName: z.string().trim().min(1, "founderName is required."),
-  startupName: z.string().trim().min(1, "startupName is required."),
-  startupDomain: z.string().trim().min(1, "startupDomain is required."),
-  founderInferredEmail: z.string().trim().optional(),
-  knownFounderEmails: z.array(z.string().trim()).optional(),
+  founderName: z.string().trim().min(1, "founderName is required.").max(200),
+  startupName: z.string().trim().min(1, "startupName is required.").max(200),
+  startupDomain: z.string().trim().min(1, "startupDomain is required.").max(255),
+  founderInferredEmail: z.string().trim().max(320).optional(),
+  knownFounderEmails: z.array(z.string().trim().max(320)).max(200).optional(),
   testMode: z.boolean().optional(),
   smtpConfig: SmtpConfigSchema.optional(),
 });
@@ -62,7 +62,17 @@ export function normalizeDomain(domain: string): string {
     .replace(/^www\./, "")
     .split("/")[0]
     .split(":")[0]
+    .replace(/\.+$/, "")
     .trim();
+}
+
+function canonicalizeEmailForBlocklist(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  const atIdx = normalized.lastIndexOf("@");
+  if (atIdx <= 0) return normalized;
+  const local = normalized.slice(0, atIdx).replace(/\+.*$/, "");
+  const domain = normalized.slice(atIdx + 1).replace(/\.+$/, "");
+  return `${local}@${domain}`;
 }
 
 export interface SafetyGuardrailVerdict {
@@ -85,7 +95,7 @@ export function validateSafeTestRecipient(params: {
     return {
       allowed: false,
       reason:
-        "Safety guardrail blocked send: explicit testMode: true confirmation is required. Proofr only sends test emails to your own test inbox.",
+        "Safety guardrail blocked send: explicit testMode: true confirmation is required. Reach only sends test emails to your own test inbox.",
     };
   }
 
@@ -98,7 +108,7 @@ export function validateSafeTestRecipient(params: {
   }
 
   const recipient = emailCheck.data.toLowerCase();
-  const recipientDomain = recipient.split("@")[1]?.toLowerCase() ?? "";
+  const recipientDomain = (recipient.split("@")[1]?.toLowerCase() ?? "").replace(/\.+$/, "");
   const blockedDomain = normalizeDomain(params.startupDomain);
 
   if (!blockedDomain || !blockedDomain.includes(".")) {
@@ -121,18 +131,18 @@ export function validateSafeTestRecipient(params: {
 
   const blockedEmails = new Set<string>();
   if (params.founderInferredEmail?.trim()) {
-    blockedEmails.add(params.founderInferredEmail.trim().toLowerCase());
+    blockedEmails.add(canonicalizeEmailForBlocklist(params.founderInferredEmail));
   }
   if (params.knownFounderEmails) {
     for (const email of params.knownFounderEmails) {
-      if (email.trim()) blockedEmails.add(email.trim().toLowerCase());
+      if (email.trim()) blockedEmails.add(canonicalizeEmailForBlocklist(email));
     }
   }
 
-  if (blockedEmails.has(recipient)) {
+  if (blockedEmails.has(canonicalizeEmailForBlocklist(recipient))) {
     return {
       allowed: false,
-      reason: `Safety guardrail blocked send: recipient (${recipient}) matches a known founder email address. Proofr never emails founders automatically.`,
+      reason: `Safety guardrail blocked send: recipient (${recipient}) matches a known founder email address. Reach never emails founders automatically.`,
     };
   }
 
@@ -157,20 +167,20 @@ function buildSafeTestMessage(input: SendSafeTestEmailInput): {
   html: string;
   headers: Record<string, string>;
 } {
-  const prefix = `[Proofr Test · ${input.startupName}]`;
+  const prefix = `[Reach Test · ${input.startupName}]`;
   const subject = input.subject.startsWith(prefix)
     ? input.subject
     : `${prefix} ${input.subject}`;
 
   const bannerLines = [
     "================================================================",
-    `PROOFR SAFE TEST MODE — Draft prepared for ${input.founderName} (${input.startupName})`,
+    `REACH SAFE TEST MODE — Draft prepared for ${input.founderName} (${input.startupName})`,
     `Target startup domain: ${normalizeDomain(input.startupDomain)} (BLOCKED from sending)`,
     `Delivered ONLY to your test inbox: ${input.to}`,
     "================================================================",
   ].join("\n");
 
-  const footer = `\n\n---\nSent via Proofr Safe Test Mode. No email was sent to ${input.founderName} or ${normalizeDomain(input.startupDomain)}.`;
+  const footer = `\n\n---\nSent via Reach Safe Test Mode. No email was sent to ${input.founderName} or ${normalizeDomain(input.startupDomain)}.`;
 
   const text = `${bannerLines}\n\n${input.body.trim()}${footer}`;
 
@@ -188,13 +198,13 @@ function buildSafeTestMessage(input: SendSafeTestEmailInput): {
   <body style="font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;background:#fafaf9;padding:24px;color:#18181b;">
     <div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;border-radius:10px;overflow:hidden;">
       <div style="background:#fef3c7;border-bottom:1px solid #fde68a;padding:12px 18px;font-size:12px;color:#92400e;">
-        <strong>PROOFR SAFE TEST MODE</strong> · Draft prepared for <strong>${escapeHtml(input.founderName)}</strong> at <strong>${escapeHtml(input.startupName)}</strong>. Sent only to <code>${escapeHtml(input.to)}</code>.
+        <strong>REACH SAFE TEST MODE</strong> · Draft prepared for <strong>${escapeHtml(input.founderName)}</strong> at <strong>${escapeHtml(input.startupName)}</strong>. Sent only to <code>${escapeHtml(input.to)}</code>.
       </div>
       <div style="padding:22px 24px;font-size:15px;">
         ${bodyHtml}
       </div>
       <div style="background:#fafaf9;border-top:1px solid #e4e4e7;padding:12px 18px;font-size:12px;color:#71717a;">
-        Header <code>X-Proofr-Test-Mode: true</code> applied. Domain <code>${escapeHtml(normalizeDomain(input.startupDomain))}</code> is blocked from test sends.
+        Header <code>X-Reach-Test-Mode: true</code> applied. Domain <code>${escapeHtml(normalizeDomain(input.startupDomain))}</code> is blocked from test sends.
       </div>
     </div>
   </body>
@@ -205,8 +215,8 @@ function buildSafeTestMessage(input: SendSafeTestEmailInput): {
     text,
     html,
     headers: {
-      "X-Proofr-Test-Mode": "true",
-      "X-Proofr-Intended-Founder": `${input.founderName} <${input.startupName}>`,
+      "X-Reach-Test-Mode": "true",
+      "X-Reach-Intended-Founder": `${input.founderName} <${input.startupName}>`,
     },
   };
 }
@@ -248,12 +258,21 @@ function addressOf(value: string | undefined): string | null {
 
 /**
  * Addresses a real SMTP account may send test emails to: the account's own
- * login and From address, plus any extra addresses the operator allows. Any
- * other recipient is refused, so the server cannot be used as a mail relay.
+ * login (when it is a valid email) plus verified/operator-allowed extras.
+ * Caller-supplied `config.from` is NOT trusted unless `includeFrom: true`
+ * (used only for server-controlled env SMTP config). Any other recipient is
+ * refused, so the server cannot be used as a mail relay.
  */
-export function ownInboxAddresses(config: SmtpConfig, extra: string[] = []): Set<string> {
+export function ownInboxAddresses(
+  config: SmtpConfig,
+  extra: string[] = [],
+  options: { includeFrom?: boolean } = {}
+): Set<string> {
   const set = new Set<string>();
-  for (const value of [config.user, config.from, ...extra]) {
+  const candidates = options.includeFrom
+    ? [config.user, config.from, ...extra]
+    : [config.user, ...extra];
+  for (const value of candidates) {
     const address = addressOf(value);
     if (address) set.add(address);
   }
@@ -332,7 +351,7 @@ export async function sendSafeTestEmail(
     return {
       ok: false,
       blocked: true,
-      error: verdict.reason ?? "Blocked by Proofr safety guardrail.",
+      error: verdict.reason ?? "Blocked by Reach safety guardrail.",
     };
   }
 
@@ -355,13 +374,16 @@ export async function sendSafeTestEmail(
         blocked: true,
         error: own
           ? `Safety guardrail blocked send: test emails through your SMTP account can only go to your own inbox (${own}).`
-          : "Safety guardrail blocked send: test emails through your SMTP account can only go to your own inbox. Set the SMTP username or From address to your email.",
+          : "Safety guardrail blocked send: test emails through your SMTP account can only go to your own inbox. Use an email address as your SMTP username or sign in with a verified email.",
       };
     }
     smtpConfig = input.smtpConfig;
   } else {
     const envConfig = resolveEnvSmtpConfig();
-    if (envConfig && ownInboxAddresses(envConfig, serverAllowedRecipients()).has(recipient)) {
+    if (
+      envConfig &&
+      ownInboxAddresses(envConfig, serverAllowedRecipients(), { includeFrom: true }).has(recipient)
+    ) {
       smtpConfig = envConfig;
     }
   }
@@ -372,7 +394,7 @@ export async function sendSafeTestEmail(
       const transporter = await createGuardedTransport(smtpConfig);
 
       const info = await transporter.sendMail({
-        from: smtpConfig.from || `Proofr Test Mode <${smtpConfig.user}>`,
+        from: smtpConfig.from || `Reach Test Mode <${smtpConfig.user}>`,
         to: input.to,
         subject: message.subject,
         text: message.text,
@@ -405,7 +427,7 @@ export async function sendSafeTestEmail(
     });
 
     const info = await transporter.sendMail({
-      from: `Proofr Test Mode <${testAccount.user}>`,
+      from: `Reach Test Mode <${testAccount.user}>`,
       to: input.to,
       subject: message.subject,
       text: message.text,

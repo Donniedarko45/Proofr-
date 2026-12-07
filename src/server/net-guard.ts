@@ -13,7 +13,7 @@ import { BlockList, isIP } from "node:net";
  * is the one actually connected to, so DNS rebinding cannot swap it afterwards.
  */
 
-const blocked = new BlockList();
+const blockedV4 = new BlockList();
 // IPv4
 for (const [net, prefix] of [
   ["0.0.0.0", 8], // "this" network
@@ -32,20 +32,30 @@ for (const [net, prefix] of [
   ["224.0.0.0", 4], // multicast
   ["240.0.0.0", 4], // reserved, broadcast
 ] as const) {
-  blocked.addSubnet(net, prefix, "ipv4");
+  blockedV4.addSubnet(net, prefix, "ipv4");
 }
+
+// Keep IPv6 in a separate BlockList: Node's BlockList maps IPv4 lookups into
+// ::ffff:0:0/96, so sharing a single BlockList with ::ffff:0:0/96 would block
+// every public IPv4 address.
+const blockedV6 = new BlockList();
 // IPv6
 for (const [net, prefix] of [
-  ["::", 128], // unspecified
-  ["::1", 128], // loopback
+  ["::", 96], // IPv4-compatible, unspecified (::), loopback (::1)
+  ["::ffff:0:0", 96], // IPv4-mapped IPv6
+  ["::ffff:0:0:0", 96], // IPv4-translated (RFC 2765)
+  ["64:ff9b::", 96], // NAT64 well-known prefix
   ["64:ff9b:1::", 48], // local-use NAT64
   ["100::", 64], // discard
+  ["2001::", 32], // Teredo tunneling
   ["2001:db8::", 32], // documentation
+  ["2002::", 16], // 6to4 tunneling
   ["fc00::", 7], // unique local
   ["fe80::", 10], // link-local
+  ["fec0::", 10], // deprecated site-local
   ["ff00::", 8], // multicast
 ] as const) {
-  blocked.addSubnet(net, prefix, "ipv6");
+  blockedV6.addSubnet(net, prefix, "ipv6");
 }
 
 /** Embedded IPv4 in ::ffff:a.b.c.d (mapped) and 64:ff9b::a.b.c.d (NAT64). */
@@ -65,10 +75,11 @@ function embeddedIpv4(address: string): string | null {
 export function isPublicAddress(address: string): boolean {
   const family = isIP(address);
   if (family === 0) return false;
-  if (family === 4) return !blocked.check(address, "ipv4");
+  if (family === 4) return !blockedV4.check(address, "ipv4");
+  if (blockedV6.check(address, "ipv6")) return false;
   const v4 = embeddedIpv4(address);
-  if (v4) return isIP(v4) === 4 && !blocked.check(v4, "ipv4");
-  return !blocked.check(address, "ipv6");
+  if (v4) return isIP(v4) === 4 && !blockedV4.check(v4, "ipv4");
+  return true;
 }
 
 export class BlockedTargetError extends Error {
@@ -144,6 +155,9 @@ export interface UrlPolicy {
   allowHttp: boolean;
 }
 
+const LOCAL_HOSTNAME_REGEX =
+  /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.arpa)$/i;
+
 /** Static checks before any network I/O: scheme, credentials in URL, IP literals. */
 export function assertAllowedUrl(raw: string, policy: UrlPolicy): URL {
   let url: URL;
@@ -158,12 +172,50 @@ export function assertAllowedUrl(raw: string, policy: UrlPolicy): URL {
   if (url.username || url.password) {
     throw new BlockedTargetError("Endpoint URL must not contain credentials.");
   }
-  const host = url.hostname.replace(/^\[|\]$/g, "");
+  const host = url.hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (!host) {
+    throw new BlockedTargetError("Endpoint URL has an empty hostname.");
+  }
   if (isIP(host) && !policy.allowPrivate && !isPublicAddress(host)) {
     throw new BlockedTargetError("Endpoint points at a private or reserved address.");
   }
-  if (!policy.allowPrivate && /^(localhost|.*\.localhost|.*\.local|.*\.internal)$/i.test(host)) {
+  if (!policy.allowPrivate && LOCAL_HOSTNAME_REGEX.test(host)) {
     throw new BlockedTargetError("Endpoint points at a local hostname.");
   }
   return url;
+}
+
+/** Static hostname validation for non-URL targets such as SMTP servers. */
+export function assertAllowedHost(rawHost: string, allowPrivate: boolean): string {
+  const trimmed = rawHost.trim();
+  if (!trimmed || /\s|[/?#@]/.test(trimmed)) {
+    throw new BlockedTargetError("Host must be a valid hostname.");
+  }
+  const host = trimmed.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (!host) {
+    throw new BlockedTargetError("Host must be a valid hostname.");
+  }
+  if (isIP(host)) {
+    if (!allowPrivate && !isPublicAddress(host)) {
+      throw new BlockedTargetError("Host points at a private or reserved address.");
+    }
+    return host;
+  }
+  if (
+    /[^a-z0-9.-]/i.test(host) ||
+    host.startsWith("-") ||
+    host.endsWith("-") ||
+    host.includes("..")
+  ) {
+    throw new BlockedTargetError("Host must be a valid hostname.");
+  }
+  if (!allowPrivate) {
+    if (LOCAL_HOSTNAME_REGEX.test(host)) {
+      throw new BlockedTargetError("Host points at a local or internal hostname.");
+    }
+    if (!host.includes(".")) {
+      throw new BlockedTargetError("Host must be a fully qualified public hostname.");
+    }
+  }
+  return host;
 }

@@ -1,4 +1,5 @@
 import * as dns from "node:dns/promises";
+import { isIP } from "node:net";
 import {
   type EmailVerificationResult,
   EmailVerificationResultSchema,
@@ -29,6 +30,27 @@ const CATCH_ALL_PRONE_MX_PATTERNS = [
   /pobox\.com$/i,
   /registrar-servers\.com$/i,
 ];
+
+const DISALLOWED_VERIFICATION_HOST_REGEX =
+  /^(?:localhost|(?:.+\.)?(?:localhost|local|internal|arpa))$/i;
+
+/**
+ * Reject local/internal zones, single-label hosts, and IP literals so read-only
+ * verification never queries private or reverse-DNS namespaces.
+ */
+export function isDisallowedVerificationDomain(rawDomain: string): boolean {
+  const trimmed = rawDomain
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.+$/, "");
+  if (!trimmed) return true;
+  if (isIP(trimmed) !== 0) return true;
+  if (!trimmed.includes(".")) return true;
+  if (DISALLOWED_VERIFICATION_HOST_REGEX.test(trimmed)) return true;
+  if (/\.\d+$/.test(trimmed)) return true;
+  return false;
+}
 
 /**
  * Normalize a raw domain, URL, or email-domain fragment into a clean lowercase hostname.
@@ -321,6 +343,25 @@ export async function verifyDomainAndEmail(
       checkedAt,
       notes:
         "Email address failed syntax validation. Check spelling and domain formatting before running DNS verification.",
+    });
+  }
+
+  if (isDisallowedVerificationDomain(rawDomain) || isDisallowedVerificationDomain(domain)) {
+    return EmailVerificationResultSchema.parse({
+      email: normalizedEmail,
+      domain,
+      pattern: resolvedPattern,
+      syntaxValid: true,
+      hasMx: false,
+      mxRecords: [],
+      hasSpf: false,
+      hasDmarc: false,
+      isCatchAllLikely: false,
+      confidence: "low",
+      status: "invalid",
+      checkedAt,
+      notes:
+        `Domain ${domain} is a local, internal, or IP-literal host and cannot be verified via public DNS.`,
     });
   }
 

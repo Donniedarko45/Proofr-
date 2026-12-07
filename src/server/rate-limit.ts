@@ -22,19 +22,29 @@ export interface RateLimitResult {
 // Per-instance only, so on serverless it is a soft limit.
 // ---------------------------------------------------------------------------
 
-const memory = new Map<string, { windowStart: number; count: number }>();
-const MEMORY_MAX_KEYS = 10_000;
+const memory = new Map<string, { windowStart: number; expiresAt: number; count: number }>();
+export const MEMORY_MAX_KEYS = 10_000;
 
-export function memoryRateLimit(key: string, rule: RateLimitRule, now = Date.now()): RateLimitResult {
+export function memoryRateLimit(
+  key: string,
+  rule: RateLimitRule,
+  now = Date.now(),
+  maxKeys = MEMORY_MAX_KEYS
+): RateLimitResult {
   let entry = memory.get(key);
   if (!entry || now - entry.windowStart >= rule.windowMs) {
-    if (memory.size >= MEMORY_MAX_KEYS) {
+    if (entry) memory.delete(key);
+    if (memory.size >= maxKeys) {
       for (const [k, v] of memory) {
-        if (now - v.windowStart >= rule.windowMs) memory.delete(k);
+        if (now >= v.expiresAt) memory.delete(k);
       }
-      if (memory.size >= MEMORY_MAX_KEYS) memory.clear();
+      while (memory.size >= maxKeys) {
+        const oldest = memory.keys().next().value;
+        if (oldest === undefined) break;
+        memory.delete(oldest);
+      }
     }
-    entry = { windowStart: now, count: 0 };
+    entry = { windowStart: now, expiresAt: now + rule.windowMs, count: 0 };
     memory.set(key, entry);
   }
   entry.count += 1;
@@ -99,12 +109,39 @@ export async function checkRateLimit(key: string, rule: RateLimitRule): Promise<
   }
 }
 
-/** Client IP as set by the platform proxy (Vercel sets x-forwarded-for / x-real-ip). */
+/**
+ * Client IP as set by trusted platform/edge proxies.
+ * Prefer dedicated proxy headers (`x-vercel-forwarded-for`, `cf-connecting-ip`,
+ * `x-real-ip`) over `x-forwarded-for`, and when reading `x-forwarded-for`, take
+ * the rightmost hop appended by the nearest proxy rather than the spoofable
+ * leftmost value.
+ */
 export function clientIp(headers: Headers): string {
+  const vercelForwarded = headers.get("x-vercel-forwarded-for");
+  if (vercelForwarded) {
+    const hops = vercelForwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
+  }
+
+  const cfConnectingIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfConnectingIp) return cfConnectingIp;
+
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const hops = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost;
   }
-  return headers.get("x-real-ip")?.trim() || "unknown";
+
+  return "unknown";
 }

@@ -7,21 +7,73 @@ import {
   LlmConfigSchema,
 } from "@/lib/cv-parser";
 import { UserProfileSchema } from "@/lib/types";
-import { type ApiContext, apiRoute, DAY, MINUTE } from "@/server/api";
+import {
+  type ApiContext,
+  ApiError,
+  apiRoute,
+  DAY,
+  MINUTE,
+  readJson,
+} from "@/server/api";
 import { resolveUserLlmConfig } from "@/server/user-settings";
 
 export const runtime = "nodejs";
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_MULTIPART_BYTES = MAX_UPLOAD_BYTES + 256 * 1024;
+const MAX_JSON_BYTES = 256 * 1024;
 
 const PartialUserProfileSchema = UserProfileSchema.partial();
 
 const JsonParseRequestSchema = z.object({
-  rawText: z.string().optional().default(""),
+  rawText: z.string().max(100_000).optional().default(""),
   overrides: PartialUserProfileSchema.optional(),
   answers: PartialUserProfileSchema.optional(),
   llmConfig: LlmConfigSchema.optional(),
 });
+
+async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
+  const declaredBytes = Number(request.headers.get("content-length") ?? "0");
+  if (declaredBytes > maxBytes) {
+    throw new ApiError(413, "Uploaded file exceeds the 5 MB size limit.");
+  }
+
+  if (!request.body) {
+    const buf = new Uint8Array(await request.arrayBuffer());
+    if (buf.byteLength > maxBytes) {
+      throw new ApiError(413, "Uploaded file exceeds the 5 MB size limit.");
+    }
+    return buf;
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new ApiError(413, "Uploaded file exceeds the 5 MB size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
 
 function parseOptionalJson<T>(
   raw: FormDataEntryValue | null,
@@ -53,170 +105,135 @@ function parseOptionalJson<T>(
 }
 
 async function handle({ request, user }: ApiContext) {
-  try {
-    // Refuse oversized uploads before reading the body.
-    const declaredBytes = Number(request.headers.get("content-length") ?? "0");
-    if (declaredBytes > MAX_UPLOAD_BYTES + 256 * 1024) {
-      return NextResponse.json(
-        { ok: false, error: "Uploaded file exceeds the 5 MB size limit." },
-        { status: 413 }
-      );
+  const contentType = request.headers.get("content-type") ?? "";
+  let rawText = "";
+  let overrides: z.infer<typeof PartialUserProfileSchema> | undefined;
+  let llmConfig: z.infer<typeof LlmConfigSchema> | undefined;
+  let source: "pdf" | "text" | "manual" = "text";
+
+  if (contentType.includes("multipart/form-data")) {
+    const bodyBytes = await readBoundedBytes(request, MAX_MULTIPART_BYTES);
+    let formData: FormData;
+    try {
+      formData = await new Response(Buffer.from(bodyBytes), {
+        headers: { "content-type": contentType },
+      }).formData();
+    } catch {
+      throw new ApiError(400, "Invalid multipart form data.");
     }
 
-    const contentType = request.headers.get("content-type") ?? "";
-    let rawText = "";
-    let overrides: z.infer<typeof PartialUserProfileSchema> | undefined;
-    let llmConfig: z.infer<typeof LlmConfigSchema> | undefined;
-    let source: "pdf" | "text" | "manual" = "text";
+    const fileEntry = formData.get("file");
+    const rawTextEntry = formData.get("rawText");
+    const overridesField = formData.get("overrides") ?? formData.get("answers");
+    const llmConfigField = formData.get("llmConfig");
 
-    if (contentType.includes("multipart/form-data")) {
-      const formData = await request.formData();
-      const fileEntry = formData.get("file");
-      const rawTextEntry = formData.get("rawText");
-      const overridesField = formData.get("overrides") ?? formData.get("answers");
-      const llmConfigField = formData.get("llmConfig");
-
-      const parsedOverrides = parseOptionalJson(
-        overridesField,
-        PartialUserProfileSchema
-      );
-      if (!parsedOverrides.ok) {
-        return NextResponse.json(
-          { ok: false, error: `Invalid overrides: ${parsedOverrides.error}` },
-          { status: 400 }
-        );
-      }
-      overrides = parsedOverrides.data;
-
-      const parsedLlm = parseOptionalJson(llmConfigField, LlmConfigSchema);
-      if (!parsedLlm.ok) {
-        return NextResponse.json(
-          { ok: false, error: `Invalid llmConfig: ${parsedLlm.error}` },
-          { status: 400 }
-        );
-      }
-      llmConfig = parsedLlm.data;
-
-      if (fileEntry && fileEntry instanceof File && fileEntry.size > 0) {
-        if (fileEntry.size > MAX_UPLOAD_BYTES) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error: "Uploaded file exceeds the 5 MB size limit.",
-            },
-            { status: 413 }
-          );
-        }
-
-        const fileName = fileEntry.name.toLowerCase();
-        const mime = fileEntry.type.toLowerCase();
-        const isPdf =
-          mime === "application/pdf" || fileName.endsWith(".pdf");
-        const isText =
-          mime.startsWith("text/") ||
-          fileName.endsWith(".txt") ||
-          fileName.endsWith(".md");
-
-        if (!isPdf && !isText) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error:
-                "Unsupported file format. Please upload a PDF (.pdf), plain text (.txt), or Markdown (.md) CV.",
-            },
-            { status: 400 }
-          );
-        }
-
-        const arrayBuffer = await fileEntry.arrayBuffer();
-        const bytes = new Uint8Array(arrayBuffer);
-
-        if (isPdf) {
-          source = "pdf";
-          rawText = await extractTextFromPdfBuffer(bytes);
-        } else {
-          source = "text";
-          rawText = new TextDecoder("utf-8").decode(bytes);
-        }
-      }
-
-      if (typeof rawTextEntry === "string" && rawTextEntry.trim()) {
-        rawText = rawText
-          ? `${rawText}\n\n${rawTextEntry.trim()}`
-          : rawTextEntry.trim();
-      }
-
-      if (!rawText.trim() && overrides) {
-        source = "manual";
-      }
-    } else if (contentType.includes("application/json")) {
-      const json = await request.json();
-      const parsed = JsonParseRequestSchema.safeParse(json);
-      if (!parsed.success) {
-        return NextResponse.json(
-          {
-            ok: false,
-            error: parsed.error.issues
-              .map((i) => `${i.path.join(".") || "body"}: ${i.message}`)
-              .join("; "),
-          },
-          { status: 400 }
-        );
-      }
-      rawText = parsed.data.rawText ?? "";
-      overrides = parsed.data.overrides ?? parsed.data.answers;
-      llmConfig = parsed.data.llmConfig;
-      source = rawText.trim() ? "text" : "manual";
-    } else {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Unsupported Content-Type. Use multipart/form-data or application/json.",
-        },
-        { status: 415 }
-      );
-    }
-
-    if (!rawText.trim() && !overrides?.name) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error:
-            "Please upload a CV file, paste resume text, or provide your background details.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Signed-in users' LLM settings come from their account, not the request.
-    if (user) llmConfig = await resolveUserLlmConfig(user.id);
-
-    const baseProfile = extractProfileFromText(rawText, overrides);
-    const llmAttempted = Boolean(
-      llmConfig && llmConfig.provider !== "none"
+    const parsedOverrides = parseOptionalJson(
+      overridesField,
+      PartialUserProfileSchema
     );
-    const finalProfile = llmAttempted
-      ? await enhanceProfileWithLLM(rawText, baseProfile, llmConfig)
-      : baseProfile;
+    if (!parsedOverrides.ok) {
+      throw new ApiError(400, `Invalid overrides: ${parsedOverrides.error}`);
+    }
+    overrides = parsedOverrides.data;
 
-    return NextResponse.json({
-      ok: true,
-      profile: finalProfile,
-      meta: {
-        source,
-        charCount: rawText.length,
-        llmAttempted,
-      },
-    });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Failed to parse CV.";
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: 422 }
+    const parsedLlm = parseOptionalJson(llmConfigField, LlmConfigSchema);
+    if (!parsedLlm.ok) {
+      throw new ApiError(400, `Invalid llmConfig: ${parsedLlm.error}`);
+    }
+    llmConfig = parsedLlm.data;
+
+    if (fileEntry && fileEntry instanceof File && fileEntry.size > 0) {
+      if (fileEntry.size > MAX_UPLOAD_BYTES) {
+        throw new ApiError(413, "Uploaded file exceeds the 5 MB size limit.");
+      }
+
+      const fileName = fileEntry.name.toLowerCase();
+      const mime = fileEntry.type.toLowerCase();
+      const isPdf = mime === "application/pdf" || fileName.endsWith(".pdf");
+      const isText =
+        mime.startsWith("text/") ||
+        fileName.endsWith(".txt") ||
+        fileName.endsWith(".md");
+
+      if (!isPdf && !isText) {
+        throw new ApiError(
+          400,
+          "Unsupported file format. Please upload a PDF (.pdf), plain text (.txt), or Markdown (.md) CV."
+        );
+      }
+
+      const arrayBuffer = await fileEntry.arrayBuffer();
+      const bytes = new Uint8Array(arrayBuffer);
+
+      if (isPdf) {
+        source = "pdf";
+        try {
+          rawText = await extractTextFromPdfBuffer(bytes);
+        } catch (error) {
+          throw new ApiError(
+            422,
+            error instanceof Error
+              ? error.message
+              : "Failed to extract text from PDF."
+          );
+        }
+      } else {
+        source = "text";
+        rawText = new TextDecoder("utf-8").decode(bytes);
+      }
+    }
+
+    if (typeof rawTextEntry === "string" && rawTextEntry.trim()) {
+      rawText = rawText
+        ? `${rawText}\n\n${rawTextEntry.trim()}`
+        : rawTextEntry.trim();
+    }
+
+    if (rawText.length > 100_000) {
+      rawText = rawText.slice(0, 100_000);
+    }
+
+    if (!rawText.trim() && overrides) {
+      source = "manual";
+    }
+  } else if (contentType.includes("application/json")) {
+    const parsed = await readJson(request, JsonParseRequestSchema, MAX_JSON_BYTES);
+    rawText = parsed.rawText ?? "";
+    overrides = parsed.overrides ?? parsed.answers;
+    llmConfig = parsed.llmConfig;
+    source = rawText.trim() ? "text" : "manual";
+  } else {
+    throw new ApiError(
+      415,
+      "Unsupported Content-Type. Use multipart/form-data or application/json."
     );
   }
+
+  if (!rawText.trim() && !overrides?.name) {
+    throw new ApiError(
+      400,
+      "Please upload a CV file, paste resume text, or provide your background details."
+    );
+  }
+
+  // Signed-in users' LLM settings come from their account, not the request.
+  if (user) llmConfig = await resolveUserLlmConfig(user.id);
+
+  const baseProfile = extractProfileFromText(rawText, overrides);
+  const llmAttempted = Boolean(llmConfig && llmConfig.provider !== "none");
+  const finalProfile = llmAttempted
+    ? await enhanceProfileWithLLM(rawText, baseProfile, llmConfig)
+    : baseProfile;
+
+  return NextResponse.json({
+    ok: true,
+    profile: finalProfile,
+    meta: {
+      source,
+      charCount: rawText.length,
+      llmAttempted,
+    },
+  });
 }
 
 export const POST = apiRoute(

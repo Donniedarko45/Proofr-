@@ -197,6 +197,24 @@ describe("verifyDomainAndEmail (mocked DNS)", () => {
     expect(dnsMocks.resolveMx).not.toHaveBeenCalled();
     expect(dnsMocks.resolveTxt).not.toHaveBeenCalled();
   });
+
+  it("rejects internal, local, arpa, single-label, and IP-literal hosts without issuing DNS queries", async () => {
+    for (const target of [
+      "admin@service.local",
+      "ops@metadata.google.internal",
+      "dev@app.localhost",
+      "ptr@1.0.0.127.in-addr.arpa",
+      "user@intranet",
+      "user@127.0.0.1",
+      "user@169.254.169.254",
+    ]) {
+      const result = await verifyDomainAndEmail(target);
+      expect(result.status, target).toBe("invalid");
+      expect(result.hasMx, target).toBe(false);
+    }
+    expect(dnsMocks.resolveMx).not.toHaveBeenCalled();
+    expect(dnsMocks.resolveTxt).not.toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/verify-email route", () => {
@@ -249,6 +267,28 @@ describe("POST /api/verify-email route", () => {
     expect(body.verification.email).toBe("mukund@emergent.sh");
     expect(body.provider).toBe("Google Workspace");
     expect(body.candidates).toEqual([]);
+  });
+
+  it("returns 400 and skips DNS for internal/local/IP-literal domains", async () => {
+    for (const payload of [
+      { email: "ops@metadata.google.internal" },
+      { email: "dev@printer.local" },
+      { email: "test@sub.localhost" },
+      { email: "ptr@1.0.0.127.in-addr.arpa" },
+      { email: "user@127.0.0.1" },
+      { founderName: "Alice", domain: "intranet" },
+    ]) {
+      const res = await postVerifyEmailRoute(
+        new Request("http://localhost:3000/api/verify-email", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        })
+      );
+      expect(res.status, JSON.stringify(payload)).toBe(400);
+    }
+    expect(dnsMocks.resolveMx).not.toHaveBeenCalled();
+    expect(dnsMocks.resolveTxt).not.toHaveBeenCalled();
   });
 
   it("returns 400 when neither email nor founderName+domain is supplied", async () => {

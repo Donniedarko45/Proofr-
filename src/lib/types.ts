@@ -72,20 +72,20 @@ export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 // ---------------------------------------------------------------------------
 
 export const UserProfileSchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-  email: z.union([z.email(), z.literal("")]).default(""),
-  headline: z.string().trim().default(""),
-  location: z.string().trim().default(""),
-  education: z.array(z.string().trim().min(1)).default([]),
-  pastCompanies: z.array(z.string().trim().min(1)).default([]),
-  skills: z.array(z.string().trim().min(1)).default([]),
-  interests: z.array(z.string().trim().min(1)).default([]),
-  projects: z.array(z.string().trim().min(1)).default([]),
-  targetRoles: z.array(z.string().trim().min(1)).default([]),
-  targetStages: z.array(StartupStageSchema).default([]),
-  summary: z.string().trim().default(""),
-  rawCvText: z.string().optional(),
-  extractedFacts: z.array(z.string().trim().min(1)).default([]),
+  name: z.string().trim().min(1, "Name is required").max(200),
+  email: z.union([z.email().max(320), z.literal("")]).default(""),
+  headline: z.string().trim().max(300).default(""),
+  location: z.string().trim().max(200).default(""),
+  education: z.array(z.string().trim().min(1).max(200)).max(20).default([]),
+  pastCompanies: z.array(z.string().trim().min(1).max(200)).max(30).default([]),
+  skills: z.array(z.string().trim().min(1).max(100)).max(100).default([]),
+  interests: z.array(z.string().trim().min(1).max(150)).max(50).default([]),
+  projects: z.array(z.string().trim().min(1).max(500)).max(30).default([]),
+  targetRoles: z.array(z.string().trim().min(1).max(150)).max(20).default([]),
+  targetStages: z.array(StartupStageSchema).max(STARTUP_STAGES.length).default([]),
+  summary: z.string().trim().max(5_000).default(""),
+  rawCvText: z.string().max(100_000).optional(),
+  extractedFacts: z.array(z.string().trim().min(1).max(300)).max(100).default([]),
 });
 
 export type UserProfile = z.infer<typeof UserProfileSchema>;
